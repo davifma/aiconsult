@@ -1,0 +1,80 @@
+# Implementation Plan: [FEATURE]
+
+**Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
+
+**Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
+
+## Summary
+
+[Extract from the feature specification: primary requirement and technical approach]
+
+## Technical Context
+
+**Language/Version**: [e.g., Portuguese/Brazilian PT-BR by default; source language NEEDS CLARIFICATION]
+
+**Primary Dependencies**: [Dependencies]
+
+**Storage**: [Storage and data-classification details]
+
+**Testing**: [Automated test framework and planned authorization, i18n and privacy tests]
+
+**Target Platform**: [Platform]
+
+**Project Type**: [library/CLI/web-service/mobile]
+
+**Performance Goals**: [Metrics]
+
+**Constraints**: [Internationalization, privacy, security and LGPD constraints]
+
+**Scale/Scope**: [Scope and data volume]
+
+## Constitution Check *(mandatory; re-check after design)*
+
+The plan must evaluate every principle. A "Sim" entry requires evidence and a verification mechanism.
+A "Não" or exception is not acceptable without explicit approval from the product owner.
+
+| Principle | Aplicável | Conformidade pretendida/evidence | Mechanismo de verificação | Exceção | Justificativa/approval |
+|---|---|---|---|---|---|
+| I. Especificação antes da implementação | [Sim/Não] | [Evidence] | [Test/review] | [None/description] | [Justification or "Requires product-owner approval"] |
+| II. Verificação orientada por testes | [Sim/Não] | [Evidence] | [Automated test strategy] | [None/description] | [Justification or "Requires product-owner approval"] |
+| III. Mudanças pequenas, independentes e revisáveis | [Sim/Não] | [Evidence] | [Review/scope control] | [None/description] | [Justification or "Requires product-owner approval"] |
+| IV. Observabilidade e qualidade diagnóstica | [Sim/Não] | [Evidence] | [Log/diagnostic test] | [None/description] | [Justification or "Requires product-owner approval"] |
+| V. Segurança e confiabilidade por projeto | [Sim/Não] | [Evidence] | [Security test/review] | [None/description] | [Justification or "Requires product-owner approval"] |
+| VI. Colaboração desde a fundação | [Sim/Não] | [Evidence] | [Authorization/client-journey test] | [None/description] | [Justification or "Requires product-owner approval"] |
+| VII. Facilitador Digital como componente central | [Sim/Não] | [Evidence] | [Journey/UI/permission test] | [None/description] | [Justification or "Requires product-owner approval"] |
+| VIII. Controle compartilhado entre humanos e IA | [Sim/Não] | [Evidence] | [Control-state and recovery test] | [None/description] | [Justification or "Requires product-owner approval"] |
+| IX. Independência de fornecedores de IA | [Sim/Não] | [Evidence] | [Adapter/configuration test] | [None/description] | [Justification or "Requires product-owner approval"] |
+| X. Integridade metodológica | [Sim/Não] | [Evidence] | [Journey-method test] | [None/description] | [Justification or "Requires product-owner approval"] |
+| XI. Inteligência coletiva | [Sim/Não] | [Evidence] | [Collection/consolidation test] | [None/description] | [Justification or "Requires product-owner approval"] |
+| XII. Visibilidade e integridade dos resultados | [Sim/Não] | [Evidence] | [Map/authorization/export test] | [None/description] | [Justification or "Requires product-owner approval"] |
+| XIII. Experiência centrada no humano | [Sim/Não] | [Evidence] | [Usability and i18n test] | [None/description] | [Justification or "Requires product-owner approval"] |
+| XIV. Sustentabilidade econômica | [Sim/Não] | [Evidence] | [Cost/service review] | [None/description] | [Justification or "Requires product-owner approval"] |
+| XV. Desenvolvimento incremental orientado por especificações | [Sim/Não] | [Evidence] | [Traceability review] | [None/description] | [Justification or "Requires product-owner approval"] |
+| XVI. Internacionalização desde a concepção | [Sim/Não] | [Evidence for translation strings, regional formats, timezone, fallback and Unicode] | [Automated i18n test] | [None/description] | [Justification or "Requires product-owner approval"] |
+| XVII. Privacidade e proteção de dados desde a concepção | [Sim/Não] | [Evidence for minimization, access, retention, anonymization and provider sharing] | [Automated privacy/security test] | [None/description] | [Justification or "Requires product-owner approval"] |
+
+Before the plan is accepted:
+
+- Any high-risk personal-data flow must have minimization and access evidence.
+- i18n must not require business-rule reimplementation.
+- Authorization tests must include denied cross-profile and cross-journey attempts.
+- Automated tests must be planned whenever technically feasible.
+
+## Project Structure
+
+```text
+specs/[###-feature]/
+├── spec.md
+├── plan.md
+├── research.md
+├── data-model.md
+├── contracts/
+├── quickstart.md
+└── tasks.md
+```
+
+## Complexity Tracking
+
+| Violation | Why Needed | Simpler Alternative Rejected Because |
+|---|---|---|
+| [Only if an approved exception exists] | [Rationale] | [Alternative analysis] |
