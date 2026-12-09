@@ -1,0 +1,379 @@
+openapi: 3.1.0
+info:
+  title: Fundação Colaborativa VSM
+  version: 0.2.0
+  description: Contratos planejados; não representam implementação.
+servers:
+  - url: https://api.example.invalid
+paths:
+  /auth/password/reset:
+    post:
+      summary: Solicitar recuperação de senha
+      security: []
+      responses:
+        "202":
+          description: Solicitação processada sem divulgação de existência da conta
+  /users/me:
+    get:
+      summary: Consultar dados básicos próprios
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Dados próprios
+        "401":
+          description: Não autenticado
+    patch:
+      summary: Atualizar dados básicos próprios
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserSelfUpdate"
+      responses:
+        "200":
+          description: Dados atualizados
+        "400":
+          description: Dados inválidos
+        "401":
+          description: Não autenticado
+  /clients:
+    get:
+      summary: Listar clientes autorizados
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Clientes autorizados
+    post:
+      summary: Cadastrar cliente
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Cliente criado
+        "403":
+          description: Perfil ou permissão insuficiente
+  /journeys:
+    get:
+      summary: Consultar jornadas autorizadas
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Jornadas autorizadas
+        "403":
+          description: Contexto não autorizado
+    post:
+      summary: Criar jornada
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Jornada criada
+        "403":
+          description: Consultor não autorizado
+  /invitations/platform:
+    post:
+      summary: Emitir convite para novo consultor
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Convite criado
+        "403":
+          description: Permissão adicional ausente
+  /invitations/platform/{invitationId}/revoke:
+    post:
+      summary: Revogar convite de novo consultor pelo emissor
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/InvitationId"
+      responses:
+        "200":
+          description: Convite revogado
+        "403":
+          description: Emissor ou autorização inválida
+        "409":
+          description: Convite já utilizado, expirado ou revogado
+  /invitations/platform/{invitationId}/accept:
+    post:
+      summary: Aceitar convite de novo consultor
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: invitationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Convite aceito pelo destinatário legítimo
+        "403":
+          description: Destinatário ou estado do convite inválido
+  /journeys/{journeyId}/invitations:
+    post:
+      summary: Criar convite individual ou compartilhável de Governança/Operacional
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/JourneyId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JourneyInvitationCreate"
+      responses:
+        "200":
+          description: Convite criado
+        "403":
+          description: Consultor não administra a jornada
+        "422":
+          description: Perfil ou modo inválido
+  /journeys/{journeyId}/invitations/{invitationId}/accept:
+    post:
+      summary: Aceitar convite de jornada após autenticação individual
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/JourneyId"
+        - $ref: "#/components/parameters/InvitationId"
+      responses:
+        "200":
+          description: Participação criada ou solicitação aguardando aprovação
+        "403":
+          description: Convite não autorizado para o usuário
+        "409":
+          description: Convite expirado, revogado ou participação já existente
+  /journeys/{journeyId}/invitations/{invitationId}/revoke:
+    post:
+      summary: Revogar convite de jornada
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/JourneyId"
+        - $ref: "#/components/parameters/InvitationId"
+      responses:
+        "200":
+          description: Convite revogado
+        "403":
+          description: Consultor não administra a jornada
+        "409":
+          description: Convite já revogado ou expirado
+  /journeys/{journeyId}/join-requests/{requestId}/approve:
+    post:
+      summary: Aprovar solicitação individual de ingresso
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/JourneyId"
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "200":
+          description: Solicitação aprovada e participação criada
+        "403":
+          description: Consultor não administra a jornada
+        "409":
+          description: Solicitação não está pendente
+  /journeys/{journeyId}/join-requests/{requestId}/reject:
+    post:
+      summary: Rejeitar solicitação individual de ingresso
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/JourneyId"
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "200":
+          description: Solicitação rejeitada
+        "403":
+          description: Consultor não administra a jornada
+        "409":
+          description: Solicitação não está pendente
+  /consultant-inclusion-grants:
+    post:
+      summary: Conceder permissão adicional
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InclusionGrantCreate"
+      responses:
+        "201":
+          description: Concessão registrada
+        "403":
+          description: Titular ou concessão inválida
+  /consultant-inclusion-grants/{grantId}/revoke:
+    post:
+      summary: Revogar concessão pelo concedente ativo autorizado
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: grantId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Concessão revogada
+        "403":
+          description: Revogador não autorizado
+  /account-deletion/request:
+    post:
+      summary: Solicitar exclusão da própria conta
+      security:
+        - bearerAuth: []
+      responses:
+        "202":
+          description: Solicitação recebida ou encaminhada para sucessão
+        "403":
+          description: Identidade ou confirmação inválida
+  /account-deletion/status/{requestId}:
+    get:
+      summary: Consultar estado da solicitação de exclusão
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "200":
+          description: Estado atual sem dados pessoais desnecessários
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletionStatus"
+        "403":
+          description: Solicitação pertence a outro titular
+  /account-deletion/recovery/{requestId}/resume:
+    post:
+      summary: Retomar processamento interrompido de exclusão
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "202":
+          description: Retomada aceita
+        "409":
+          description: Estado não permite retomada
+  /account-succession/{requestId}/authorize:
+    post:
+      summary: Autorizar sucessão do último titular
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SuccessionAuthorization"
+      responses:
+        "200":
+          description: Sucessão autorizada
+        "403":
+          description: Autorização legítima não comprovada
+        "409":
+          description: Estado não permite sucessão
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    JourneyId:
+      name: journeyId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InvitationId:
+      name: invitationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    InclusionGrantCreate:
+      type: object
+      additionalProperties: false
+      required: [granteeIdentityId]
+      properties:
+        granteeIdentityId:
+          type: string
+          format: uuid
+    UserSelfUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName:
+          type: string
+        locale:
+          type: string
+        region:
+          type: string
+        timezone:
+          type: string
+    JourneyInvitationCreate:
+      type: object
+      additionalProperties: false
+      required: [profile, mode, approvalMode]
+      properties:
+        profile:
+          type: string
+          enum: [Governança, Operacional]
+        mode:
+          type: string
+          enum: [individual, shared]
+        approvalMode:
+          type: string
+          enum: [automatic, individualApproval]
+        validityHours:
+          type: integer
+          minimum: 1
+    DeletionStatus:
+      type: object
+      required: [state, updatedAt]
+      properties:
+        state:
+          type: string
+          enum:
+            - Solicitação recebida
+            - Aguardando sucessão
+            - Em processamento
+            - Falha recuperável
+            - Concluída
+        updatedAt:
+          type: string
+          format: date-time
+    SuccessionAuthorization:
+      type: object
+      additionalProperties: false
+      required: [incomingIdentityId]
+      properties:
+        incomingIdentityId:
+          type: string
+          format: uuid

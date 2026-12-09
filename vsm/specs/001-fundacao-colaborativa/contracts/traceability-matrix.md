@@ -1,0 +1,269 @@
+# Matriz central de rastreabilidade
+
+Status significa planejamento ou cobertura prevista, não teste executado.
+
+## Requisitos funcionais — 88 identificadores
+
+| ID | Tarefas | Evidência esperada |
+|---|---|---|
+| FR-001 | T031-T032, T039-T041 | Auth unit/e2e |
+| FR-002 | T039, T042 | OAuth integration/e2e |
+| FR-003 | T040, T043 | Reset test/e2e |
+| FR-004 | T039, T041 | Session test |
+| FR-005 | T039, T044, T046 | Perfil próprio test |
+| FR-006 | T022, T031, T039 | Persistência identity |
+| FR-007 | T015, T047-T050 | Setup inicial test |
+| FR-007-01 | T047-T049 | Origem inicial test |
+| FR-007-02 | T051-T052 | Não concessão automática test |
+| FR-007-03 | T054-T055 | Concessão delegável test |
+| FR-007-04 | T054-T055 | Delegação pelo recebente test |
+| FR-007-05 | T051-T052 | Bloqueio consultor sem permissão |
+| FR-007-06 | T025, T047-T048 | Origem sem concedente ativo |
+| FR-008 | T047-T049 | Bloqueio espontâneo test |
+| FR-009 | T051-T053, T057 | Convite individual test |
+| FR-010 | T023, T025 | Distinção cadastro/permissão test |
+| FR-011 | T025, T051-T055 | Histórico concessões test |
+| FR-011-01 | T016, T051, T054 | Concedente único test |
+| FR-011-02 | T051, T054 | Histórico anterior test |
+| FR-011-03 | T016, T051, T054 | Ciclo bloqueado test |
+| FR-011-04 | T051, T054 | Hierarquia exclusiva test |
+| FR-011A | T052, T055-T056 | Revogação pelo concedente test |
+| FR-011B | T052, T055-T056 | Histórico revogação test |
+| FR-011C | T049, T051, T056 | Último titular test |
+| FR-012 | T051-T058 | Convite consultor/jornada test |
+| FR-013 | T024, T059, T062 | Cadastro cliente test |
+| FR-014 | T059, T062 | Consulta clientes autorizados |
+| FR-015 | T059, T062 | Múltiplas jornadas test |
+| FR-016 | T024, T060, T063 | Jornada vinculada test |
+| FR-016A | T060, T063 | Criação pelo consultor |
+| FR-016B | T060, T063 | Governança/Operacional não obrigatórios |
+| FR-016C | T060, T064 | Administração igualitária |
+| FR-016D | T060, T064 | Sem acesso lateral |
+| FR-017 | T060, T063 | Dados da jornada test |
+| FR-018 | T058, T066-T073 | Inclusão consultor journey |
+| FR-019 | T066-T073 | Inclusão Governança/Operacional |
+| FR-020 | T074-T076 | Perfis em jornadas diferentes |
+| FR-021 | T027, T066-T069 | Convite individual |
+| FR-022 | T027, T066-T073 | Convite compartilhável |
+| FR-023 | T066-T070 | Autenticação individual |
+| FR-024 | T066-T072 | Bloqueio contexto/perfil |
+| FR-024A | T066, T069 | Validade configurável |
+| FR-024B | T066, T069, T072 | Expirado/revogado bloqueado |
+| FR-024C | T066-T070 | Link reutilizável sem duplicação |
+| FR-024D | T067, T071 | Modo automático/aprovado |
+| FR-024E | T067, T071 | Pendente sem dados |
+| FR-024F | T067, T071 | Administração solicitações |
+| FR-024G | T066, T072 | Revogação por administrador |
+| FR-024H | T066, T072 | Participação não removida |
+| FR-025 | T030, T074-T076 | Área autenticada por contexto |
+| FR-026 | T074-T076 | Área Governança/Operacional |
+| FR-027 | T022-T030, T126 | Persistência entre sessões |
+| FR-028 | T029-T033, T107 | Rejeição direta por autorização |
+| FR-029 | T092-T097 | Solicitação exclusão |
+| FR-029A | T092-T099 | Preservação legítima |
+| FR-029B | T100-T101 | Direito não impedido |
+| FR-029C | T114, T116 | Procedimento excepcional |
+| FR-029D | T114, T119-T131 | Exceções retenção/exclusão |
+| FR-030 | T020, T036, T088-T091 | Revogação cascata |
+| FR-030-01 | T085, T088 | Eventos definitivos |
+| FR-030-02 | T085, T088 | Ausência não definitiva |
+| FR-030-03 | T086, T089 | Cascata dependente |
+| FR-030A | T089, T091 | Cadastro/jornadas preservados |
+| FR-030B | T086, T091 | Auditoria cascata |
+| FR-030C | T017, T033, T090 | Sessão ativa |
+| FR-030D | T085, T088 | Inatividade não revoga |
+| FR-030E | T086, T089 | Concorrência/falha |
+| FR-031 | T051-T057 | Emissor revoga convite plataforma |
+| FR-031A | T051-T057 | Emissor sem autorização |
+| FR-031B | T051-T057 | Convite expirado/revogado |
+| FR-032 | T092-T103 | Exclusão automatizada |
+| FR-032-01 | T021, T092, T096 | Estados |
+| FR-032-02 | T092, T096 | Transições protegidas |
+| FR-032A | T093, T097 | Identidade/confirmação/fraude |
+| FR-032B | T094, T098, T129-T131 | Dados externos/backups |
+| FR-032C | T097, T102 | Comunicação titular |
+| FR-032D | T094, T099 | Recuperação falha |
+| FR-033 | T104-T105, T128-T131 | Retenção somente necessária |
+| FR-033A | T092-T103 | Fluxo sem intervenção regular |
+| FR-034 | T100-T103, T116 | Sucessão |
+| FR-034-01 | T100 | Autoridade independente |
+| FR-034-02 | T100 | Sucessor não revogado |
+| FR-034-03 | T101 | Convite novo consultor |
+| FR-034-04 | T101 | Aceite antes da exclusão |
+| FR-034-05 | T100-T101 | Nunca zero titulares |
+| FR-034-06 | T100-T101 | Direito não impedido |
+| FR-034A | T100-T101 | Sucessão legítima |
+| FR-034B | T100-T103 | Direito à exclusão |
+
+## Requisitos não funcionais — 27 identificadores
+
+| ID | Tarefas | Evidência esperada |
+|---|---|---|
+| NFR-001 | T008, T034, T077 | Catálogo pt-BR/preferência |
+| NFR-002 | T008, T034 | Separação textos/código |
+| NFR-003 | T008, T034 | Adição futura sem reimplementação |
+| NFR-004 | T078 | Mensagens/notificações/convites i18n |
+| NFR-005 | T009, T034, T077 | Regiões, timezone, formatos |
+| NFR-006 | T034, T078 | Fallback |
+| NFR-007 | T079, T081 | Minimização |
+| NFR-008 | T111 | TLS/armazenamento seguro |
+| NFR-009 | T010, T084, T112 | Secrets protegidos |
+| NFR-010 | T010 | Sem senha em texto puro |
+| NFR-011 | T014, T029-T030 | Menor privilégio |
+| NFR-012 | T014, T029, T107 | Isolamento |
+| NFR-013 | T038, T079, T084 | Logs seguros |
+| NFR-014 | T079, T081 | Autoria/anonimização contextual |
+| NFR-015 | T012, T123 | Dados sintéticos |
+| NFR-016 | T038, T080, T083 | Auditoria sem PII |
+| NFR-017 | T114, T119-T131 | LGPD/retention |
+| NFR-017A | T019, T104-T105 | Política central |
+| NFR-017B | T104-T105 | Sem retenção por cliente |
+| NFR-017C | T104-T105 | Sem prazos inventados |
+| NFR-017D | T104-T105 | Categorias completas |
+| NFR-017E | T104-T105 | Campos da política |
+| NFR-017F | T115 | Gate antes da publicação |
+| NFR-018 | T013, T109-T110 | CI automatizado |
+| NFR-019 | T117-T118 | Publicação ambiente |
+| NFR-020 | T117 | Nenhum serviço pago automático |
+| NFR-021 | T117 | Limitações documentadas |
+
+## Critérios de aceitação — 76 identificadores
+
+Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
+
+| AC | Tarefas/evidência |
+|---|---|
+| AC1 | T039-T041 |
+| AC2 | T039, T042 |
+| AC3 | T040, T043 |
+| AC4 | T047-T050 |
+| AC5 | T051-T053, T057 |
+| AC6 | T051-T053, T057 |
+| AC7 | T051-T055 |
+| AC8 | T051-T055 |
+| AC9 | T051-T056 |
+| AC10 | T051, T057 |
+| AC11 | T059, T062 |
+| AC12 | T060, T063 |
+| AC13 | T060, T063 |
+| AC14 | T066-T069 |
+| AC15 | T066-T073 |
+| AC16 | T066-T073 |
+| AC17 | T074-T076 |
+| AC18 | T074-T076 |
+| AC19 | T107 |
+| AC20 | T107 |
+| AC21 | T107 |
+| AC22 | T126 |
+| AC23 | T075, T080, T083 |
+| AC24 | T075-T078 |
+| AC25 | T046, T075-T077 |
+| AC26 | T079-T084 |
+| AC27 | T079-T084 |
+| AC28 | T127 |
+| AC29 | T052, T055-T056 |
+| AC30 | T052, T056 |
+| AC31 | T049, T055-T056 |
+| AC32 | T058, T064 |
+| AC33 | T058, T064 |
+| AC34 | T064 |
+| AC35 | T060-T063 |
+| AC36 | T066-T069 |
+| AC37 | T070 |
+| AC38 | T071 |
+| AC39 | T071 |
+| AC40 | T072 |
+| AC41 | T072 |
+| AC42 | T092-T097 |
+| AC43 | T100-T103 |
+| AC44 | T104-T105 |
+| AC45 | T085-T090 |
+| AC46 | T085-T089 |
+| AC47 | T089, T091 |
+| AC48 | T088, T090 |
+| AC49 | T086, T089 |
+| AC50 | T089 |
+| AC51 | T088 |
+| AC52 | T086, T089 |
+| AC53 | T092-T097 |
+| AC54 | T093, T097 |
+| AC55 | T098 |
+| AC56 | T098 |
+| AC57 | T099 |
+| AC58 | T051-T057 |
+| AC59 | T051-T057 |
+| AC60 | T100 |
+| AC61 | T100 |
+| AC62 | T100 |
+| AC63 | T104-T105 |
+| AC64 | T094, T129-T131 |
+| AC65 | T094, T099 |
+| AC66 | T093 |
+| AC67 | T104, T128 |
+| AC68 | T100-T103 |
+| AC69 | T100 |
+| AC70 | T100 |
+| AC71 | T101 |
+| AC72 | T101 |
+| AC73 | T100-T101 |
+| AC74 | T100-T103 |
+| AC75 | T087, T092, T096 |
+| AC76 | T092, T096 |
+
+## Critérios de sucesso — 16 identificadores
+
+| SC | Medição | Evidência | Tarefas |
+|---|---|---|---|
+| SC-001 | Percentual de cenários com evidência | Relatório AC | T108 |
+| SC-002 | 100% das negativas bloqueadas | Pytest/RLS/Playwright | T107-T108 |
+| SC-003 | 100% das sessões preservam contexto | Integração sessão | T126 |
+| SC-004 | Nenhuma fixture real | Scan de fixtures | T123 |
+| SC-005 | Primeiro acesso concluído por participantes elegíveis | Métrica Playwright | T127 |
+| SC-006 | Toda interface internacionalizável coberta | i18n report | T113 |
+| SC-007 | Cascatas preservam cadastro/jornadas/histórico | Integration report | T085-T091 |
+| SC-008 | Operações simultâneas retornam estado íntegro | Concurrency report | T086, T089 |
+| SC-009 | Exclusão completa ou retomada sem intervenção regular | Integration report | T092-T103 |
+| SC-010 | Solicitações fraudulentas bloqueadas | Security test | T093 |
+| SC-011 | Dados preservados com categoria/finalidade/fundamento | Retention report | T128 |
+| SC-012 | Último titular preservado antes da exclusão | Succession integration | T100-T103 |
+| SC-013 | Máximo um concedente ativo | Permission test | T051, T054 |
+| SC-014 | 100% dos ciclos bloqueados | Unit test | T051, T054 |
+| SC-015 | Eventos definitivos disparam cascata | Cascade test | T085-T089 |
+| SC-016 | Cascata preserva cadastro/participações/histórico | Cascade/audit test | T089, T091 |
+
+## Histórias de usuário — 10
+
+| US | Tarefas | Evidência |
+|---|---|---|
+| US1 | T039-T046 | Login, OAuth, reset, dados próprios, preferência |
+| US2 | T047-T050 | Setup protegido primeiro consultor |
+| US3 | T051-T058 | Permissões, hierarquia, convites plataforma |
+| US4 | T059-T065 | Clientes e jornadas |
+| US5 | T066-T073 | Convites jornada e solicitações |
+| US6 | T074-T078 | Perfis e i18n |
+| US7 | T079-T084 | Privacidade e auditoria |
+| US8 | T085-T091 | Cascata |
+| US9 | T092-T105 | Exclusão, retenção e sucessão |
+| US10 | T106-T132 | Integração e publicação |
+
+## Princípios constitucionais — 17
+
+| Princípio | Tarefas de conformidade |
+|---|---|
+| I | T001-T125 |
+| II | T005-T007, T014-T125 |
+| III | T001-T125 |
+| IV | T038, T083, T122 |
+| V | T011, T029-T033, T107 |
+| VI | T022-T030, T106-T107 |
+| VII | Fora do incremento; escopo preservado |
+| VIII | Fora do incremento; escopo preservado |
+| IX | Fora do incremento; escopo preservado |
+| X | Fora do incremento; escopo preservado |
+| XI | Fora do incremento; escopo preservado |
+| XII | T059-T103 |
+| XIII | T003, T074-T78, T121 |
+| XIV | T117 |
+| XV | T106, T125 |
+| XVI | T008-T009, T034, T113 |
+| XVII | T010, T079-T084, T114-T131 |
