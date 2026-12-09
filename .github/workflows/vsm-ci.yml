@@ -1,0 +1,57 @@
+name: VSM CI
+
+on:
+  pull_request:
+    paths:
+      - "vsm/**"
+      - ".github/workflows/vsm-ci.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "vsm/**"
+      - ".github/workflows/vsm-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vsm-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: vsm/frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: vsm/.nvmrc
+          cache: npm
+          cache-dependency-path: vsm/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: vsm/backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: vsm/backend/uv.lock
+      - run: python -m pip install --disable-pip-version-check uv==0.13.13
+      - run: uv sync --locked
+      - run: uv run --locked pytest
