@@ -12,7 +12,7 @@ It does not mean implementation is complete.
 
 ## Constitution and Requirements Quality
 
-- [ ] CHK001 All applicable principles I through XVII are identified.
+- [ ] CHK001 All applicable principles I through XIX are identified.
 - [ ] CHK002 Each requirement has an acceptance criterion or a documented N/A justification.
 - [ ] CHK003 Vague requirements are converted into measurable, testable criteria.
 - [ ] CHK004 Specification, plan and tasks have consistent terminology and scope.
@@ -63,6 +63,24 @@ It does not mean implementation is complete.
 - [ ] CHK034 Anonymization and pseudonymization requirements address re-identification risks.
 - [ ] CHK035 External AI providers receive only explicit, minimized and approved information.
 - [ ] CHK036 Credentials and secrets are blocked from AI-provider communications.
+
+## Visual Identity, Design System and Accessibility (Principle XVIII)
+
+- [ ] CHK037 Institutional color palette (`#3997F0` Gestão/Governança, `#FACC15` Criatividade, `#808080` Tarefas, `#FFFFFF` Educação, `#F97316` Pessoas) preserves semantic meaning across interfaces, maps, charts, reports and exports.
+- [ ] CHK038 Alpha proMpto AI usage types follow the mandatory color mapping (Tarefeiro=cinza, Conselheiro=azul, Criativo=amarelo) when applicable.
+- [ ] CHK039 Centralized Design Tokens and shared Design System components are reused and evolved incrementally without creating premature components.
+- [ ] CHK040 Applicable WCAG 2.2 Level AA criteria (contrast, legibility, keyboard navigation and usability) are specified and verifiable.
+- [ ] CHK041 Color is never the sole means of communicating meaning, classification, state or availability.
+- [ ] CHK042 Institutional semantic colors are clearly distinguished from functional state colors (success, error, warning, info, unavailability).
+
+## Incremental Acceptance and Development Continuity (Principle XIX)
+
+- [ ] CHK043 The nine official Spec Kit skills are prioritized without modifying them or introducing a custom incremental-acceptance skill.
+- [ ] CHK044 Increment scope is decomposed into small, coherent, testable, user-perceptible vertical slices respecting test-first.
+- [ ] CHK045 Slice acceptance criteria require proportional automated/manual evidence and explicit product-owner approval without implying full user-story/increment completion.
+- [ ] CHK046 Pending items are classified into real delivery blockers, technical debts allowing continuity, and mandatory pre-publication requirements.
+- [ ] CHK047 Agent-independent continuity documents (`AGENTS.md`, `HANDOFF.md`, `TEST-STATUS.md`, `TECHNICAL-DEBT.md`) remain aligned with official Spec Kit artifacts.
+- [ ] CHK048 Full convergence verification via `/speckit-converge` is planned before closing the increment, distinct from incremental acceptance, versioning, CI approval and publication authorization.
 
 ## Notes
 

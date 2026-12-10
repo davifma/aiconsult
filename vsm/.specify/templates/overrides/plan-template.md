@@ -52,6 +52,8 @@ A "Não" or exception is not acceptable without explicit approval from the produ
 | XV. Desenvolvimento incremental orientado por especificações | [Sim/Não] | [Evidence] | [Traceability review] | [None/description] | [Justification or "Requires product-owner approval"] |
 | XVI. Internacionalização desde a concepção | [Sim/Não] | [Evidence for translation strings, regional formats, timezone, fallback and Unicode] | [Automated i18n test] | [None/description] | [Justification or "Requires product-owner approval"] |
 | XVII. Privacidade e proteção de dados desde a concepção | [Sim/Não] | [Evidence for minimization, access, retention, anonymization and provider sharing] | [Automated privacy/security test] | [None/description] | [Justification or "Requires product-owner approval"] |
+| XVIII. Identidade Visual e Coerência Semântica | [Sim/Não] | [Evidence for institutional palette (#3997F0/#FACC15/#808080/#FFFFFF/#F97316), Alpha proMpto color mapping, centralized Design Tokens / incremental Design System, WCAG 2.2 AA and semantic vs functional state color separation] | [Design token review, automated/manual a11y and UI test] | [None/description] | [Justification or "Requires product-owner approval"] |
+| XIX. Aceite Incremental e Continuidade do Desenvolvimento | [Sim/Não] | [Evidence for small vertical slices, proportional 3-tier pending classification, official Spec Kit skills priority without modification, continuity docs update and full convergence plan] | [Incremental acceptance evidence, continuity docs and /speckit-converge] | [None/description] | [Justification or "Requires product-owner approval"] |
 
 Before the plan is accepted:
 
@@ -59,6 +61,8 @@ Before the plan is accepted:
 - i18n must not require business-rule reimplementation.
 - Authorization tests must include denied cross-profile and cross-journey attempts.
 - Automated tests must be planned whenever technically feasible.
+- UI changes must reuse and incrementally evolve centralized Design Tokens / shared Design System without premature components, preserving institutional color semantics and WCAG 2.2 AA compliance.
+- Vertical slices must define identifiable acceptance criteria, proportional classification of pending items, continuity-document updates (`AGENTS.md`, `HANDOFF.md`, `TEST-STATUS.md`, `TECHNICAL-DEBT.md`), and full convergence via `/speckit-converge` prior to increment closure.
 
 ## Project Structure
 

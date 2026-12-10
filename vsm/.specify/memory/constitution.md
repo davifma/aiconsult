@@ -1,20 +1,20 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 -> 1.1.0
-- Modified principles:
-  I (internacionalização desde a concepção),
-  IV (diagnóstico sem exposição de dados),
-  V (Privacy by Design, Privacy by Default e Security by Design),
-  VII (Facilitador Digital multilíngue),
-  IX (proteção de dados em provedores de IA),
-  XI (anonimização e proteção da autoria),
-  XIII (experiência internacionalizada),
-  XV (considerações obrigatórias de i18n e privacidade)
+- Version change: 1.1.0 -> 1.2.0
+- Modified principles: nenhuma alteração nos 17 princípios existentes (I–XVII preservados integralmente)
 - Added sections:
-  XVI. Internacionalização desde a concepção,
-  XVII. Privacidade e proteção de dados desde a concepção
+  XVIII. Identidade Visual e Coerência Semântica,
+  XIX. Aceite Incremental e Continuidade do Desenvolvimento
 - Removed sections: nenhuma
-- Follow-up TODOs: nenhuma
+- Templates and governance docs synchronized:
+  .specify/templates/overrides/spec-template.md,
+  .specify/templates/overrides/plan-template.md,
+  .specify/templates/overrides/tasks-template.md,
+  .specify/templates/overrides/checklist-template.md,
+  AGENTS.md,
+  HANDOFF.md,
+  TECHNICAL-DEBT.md
+- Follow-up TODOs: adequar os artefatos do incremento 001-fundacao-colaborativa (spec.md, plan.md, tasks.md e checklists) via skills oficiais do Spec Kit para incorporar XVIII e XIX sem reabrir o primeiro recorte já aceito.
 -->
 
 # Constituição da Plataforma VSM
@@ -285,6 +285,167 @@ As medidas de proteção devem considerar riscos de reidentificação, inclusive
 de informações aparentemente anônimas. Nenhum incremento pode postergar mecanismos fundamentais
 de proteção de dados sob a justificativa de se tratar de um MVP.
 
+### XVIII. Identidade Visual e Coerência Semântica
+A plataforma DEVE possuir uma identidade visual institucional consistente, acessível,
+centralizada e semanticamente significativa.
+
+#### Identidade cromática
+A paleta institucional é composta pelas seguintes cores e seus respectivos significados:
+
+| Conceito | Cor | Código hexadecimal |
+|---|---|---|
+| Gestão e Governança | Azul | #3997F0 |
+| Criatividade | Amarelo | #FACC15 |
+| Tarefas | Cinza | #808080 |
+| Educação | Branco | #FFFFFF |
+| Pessoas | Laranja | #F97316 |
+
+O azul `#3997F0` é a cor institucional principal da plataforma.
+
+As cores DEVEM preservar seus significados em todas as funcionalidades, interfaces, mapas,
+gráficos, relatórios, documentos e exportações.
+
+Os tipos de uso de IA definidos pelo Alpha proMpto DEVEM respeitar a seguinte associação
+cromática:
+
+- Tarefeiro: cinza.
+- Conselheiro: azul.
+- Criativo: amarelo.
+
+A associação cromática NÃO implica que todos os elementos de uma determinada área ou perfil
+devam utilizar exclusivamente uma única cor.
+
+#### Design System
+A plataforma DEVE possuir um Design System compartilhado, desenvolvido incrementalmente
+conforme as necessidades reais das funcionalidades.
+
+O Design System DEVE contemplar:
+
+- Design Tokens centralizados.
+- Paleta institucional e variantes funcionais.
+- Tipografia e hierarquia visual.
+- Espaçamentos e alinhamentos.
+- Componentes reutilizáveis.
+- Iconografia.
+- Formulários e mensagens.
+- Estados de interação.
+- Representações gráficas.
+- Responsividade.
+- Acessibilidade.
+
+As cores, os espaçamentos e os demais atributos visuais DEVEM ser centralizados sempre que
+tecnicamente aplicável, evitando valores dispersos e inconsistentes nos componentes.
+
+Novas funcionalidades DEVEM reutilizar e evoluir o Design System existente.
+
+Não devem ser desenvolvidos antecipadamente componentes sem necessidade funcional identificada.
+
+#### Acessibilidade e usabilidade
+A plataforma DEVE atender aos critérios aplicáveis da WCAG 2.2 nível AA.
+
+A identidade visual NÃO DEVE comprometer a legibilidade, o contraste, a navegação por teclado,
+a compreensão das informações ou a usabilidade.
+
+Variações de luminosidade, saturação, transparência e contraste são permitidas para garantir
+acessibilidade, preservando as cores institucionais originais como referência.
+
+A cor NÃO DEVE ser o único recurso utilizado para comunicar significado, classificação, estado
+ou disponibilidade.
+
+As cores semânticas institucionais DEVEM ser diferenciadas das cores utilizadas para comunicar
+estados funcionais, como sucesso, erro, alerta, informação e indisponibilidade.
+
+#### Governança da identidade visual
+Alterações na paleta institucional ou nos significados atribuídos às cores exigem aprovação
+explícita do responsável pelo produto.
+
+As especificações, os planejamentos, as tarefas e os testes DEVEM contemplar os requisitos de
+identidade visual e acessibilidade sempre que aplicáveis.
+
+A identidade visual DEVE evoluir de maneira consistente em todos os perfis, idiomas, jornadas
+e funcionalidades da plataforma.
+
+### XIX. Aceite Incremental e Continuidade do Desenvolvimento
+O desenvolvimento DEVE ser orientado por especificações, entregas verticais incrementais,
+ciclos de feedback e evidências verificáveis.
+
+#### Utilização do Spec Driven Development
+As nove skills oficiais do Spec Kit DEVEM ser priorizadas sempre que existir uma skill
+correspondente à atividade realizada.
+
+ProMpts diretos podem ser utilizados para atividades complementares não contempladas pelas
+skills oficiais.
+
+As skills oficiais NÃO DEVEM ser modificadas para acomodar procedimentos particulares do
+produto.
+
+Não será criada uma skill personalizada de aceite incremental.
+
+#### Entregas incrementais
+Cada incremento DEVE ser dividido, sempre que viável, em recortes verticais pequenos,
+coerentes, testáveis e perceptíveis pelo usuário.
+
+A ordem de implementação pode ser ajustada para antecipar a entrega de valor, preservando as
+dependências técnicas, os requisitos aprovados, a segurança e a integridade do produto.
+
+O desenvolvimento DEVE respeitar o ciclo test-first estabelecido na Constituição.
+
+#### Aceite e evidências
+Cada recorte funcional DEVE possuir critérios de aceite identificáveis e evidências
+proporcionais ao seu escopo.
+
+O aceite DEVE considerar:
+
+- Requisitos e critérios de aceitação aplicáveis.
+- Tarefas efetivamente concluídas.
+- Evidências dos testes automatizados.
+- Evidências dos testes manuais aplicáveis.
+- Limitações e pendências conhecidas.
+- Aprovação humana explícita.
+
+O agente NÃO DEVE declarar o aceite humano em nome do responsável pelo produto.
+
+O aceite de um recorte funcional NÃO implica automaticamente a conclusão integral de uma
+história de usuário, fase ou incremento.
+
+Testes anteriormente aprovados NÃO DEVEM ser repetidos sem justificativa técnica, necessidade
+de regressão ou alteração relevante no comportamento validado.
+
+#### Proporcionalidade
+As pendências DEVEM ser classificadas em:
+
+1. Impedimentos reais para a entrega atual.
+2. Dívidas técnicas que permitem a continuidade.
+3. Requisitos obrigatórios antes da publicação.
+
+Pendências que não comprometam a entrega atual NÃO DEVEM impedir injustificadamente o
+desenvolvimento de novas funcionalidades.
+
+Essa classificação NÃO autoriza o descumprimento dos requisitos constitucionais aplicáveis ao
+ambiente e ao escopo em execução.
+
+#### Continuidade independente do agente
+O repositório versionado DEVE ser a fonte de verdade do desenvolvimento.
+
+A continuidade NÃO DEVE depender exclusivamente do histórico de conversas de um agente de IA.
+
+Os documentos `AGENTS.md`, `HANDOFF.md`, `TEST-STATUS.md` e `TECHNICAL-DEBT.md` DEVEM ser
+mantidos atualizados conforme suas respectivas finalidades, sem substituir ou contradizer os
+artefatos oficiais do Spec Kit.
+
+Os registros DEVEM permitir a continuidade do desenvolvimento por outros agentes ou
+profissionais, preservando as decisões, especificações, tarefas, evidências, aceites e
+pendências.
+
+#### Convergência e versionamento
+A convergência integral DEVE ser avaliada antes do encerramento definitivo de cada incremento,
+utilizando a skill oficial correspondente.
+
+O aceite incremental NÃO substitui a convergência integral.
+
+O aceite funcional, o versionamento, a aprovação do pipeline de integração contínua e a
+autorização de publicação DEVEM ser tratados como eventos distintos.
+
 ## Restrições técnicas e de qualidade
 
 - O frontend deve utilizar React, TypeScript e Vite como referências iniciais.
@@ -307,21 +468,28 @@ de proteção de dados sob a justificativa de se tratar de um MVP.
   manual não pode substituir testes automatizados viáveis.
 - A ausência de testes automatizados deve ser explicada e aprovada pela revisão responsável.
 - Especificações, planejamentos e testes devem incluir critérios verificáveis de
-  internacionalização e privacidade quando aplicáveis.
+  internacionalização, privacidade, identidade visual, acessibilidade (WCAG 2.2 nível AA)
+  e aceite incremental quando aplicáveis.
+- O Design System compartilhado deve centralizar Design Tokens, paleta institucional e
+  componentes reutilizáveis de forma incremental, sem antecipar componentes sem necessidade
+  funcional identificada.
 
 ## Fluxo de desenvolvimento
 
 - Cada trabalho deve iniciar a partir de uma especificação aprovada pelo responsável pelo
   produto e avançar por planejamento, implementação, revisão e verificação dos critérios
-  de aceitação.
-- Pull requests e revisões finais devem verificar conformidade com esta constituição e
-  registrar os testes ou validações realizados.
+  de aceitação, priorizando as nove skills oficiais do Spec Kit sem modificá-las.
+- Entregas verticais incrementais exigem critérios de aceite identificáveis, evidências
+  proporcionais, aprovação humana explícita e classificação proporcional das pendências;
+  a convergência integral deve ser verificada antes do encerramento definitivo do incremento.
+- Pull requests e revisões finais devem verificar conformidade com os 19 princípios desta
+  constituição e registrar os testes ou validações realizados.
 - Complexidade além da menor solução viável deve possuir justificativa documentada e pode
   ser simplificada ou adiada quando não atender a um requisito declarado.
 - Exceções intencionais devem ser aprovadas por escrito pelos responsáveis antes da
   integração.
 - A rastreabilidade entre requisitos, implementação e testes deve ser preservada em todos
-  os incrementos.
+  os incrementos, com atualização dos documentos de continuidade independentes do agente.
 
 ## Governança do desenvolvimento do produto
 
@@ -343,6 +511,8 @@ revisão da governança.
 O responsável pelo produto deve aprovar esta constituição antes do início da implementação.
 Esta constituição foi aprovada e ratificada pelo responsável pelo produto na versão 1.0.0.
 A ratificação original entrou em vigor em 2026-12-09. A emenda da versão 1.1.0 foi
-aprovada e ratificada expressamente pelo responsável pelo produto em 2026-12-09.
+aprovada e ratificada expressamente pelo responsável pelo produto em 2026-12-09. A emenda
+da versão 1.2.0 (incorporação dos princípios XVIII e XIX) foi aprovada e ratificada
+expressamente pelo responsável pelo produto em 2026-12-10.
 
-**Versão**: 1.1.0 | **Ratificada**: 2026-12-09 | **Emenda 1.1.0 ratificada**: 2026-12-09
+**Versão**: 1.2.0 | **Ratificada**: 2026-12-09 | **Última emenda (1.2.0)**: 2026-12-10

@@ -39,6 +39,8 @@ Constitution principle identifiers.
 - [ ] T011 [P] Add automated authorization tests for allowed access and denied cross-profile/cross-client/cross-journey access
 - [ ] T012 [P] Add automated privacy tests for minimization, masking, anonymization and provider-data sharing
 - [ ] T013 [P] Add automated i18n tests for pt-BR, user preference, regional formats and fallback
+- [ ] T014 [P] Define or incrementally evolve centralized Design Tokens and shared Design System primitives needed by the slice (Principle XVIII; no premature components)
+- [ ] T015 [P] Add visual-identity and WCAG 2.2 AA accessibility verification tasks (contrast, keyboard navigation, non-color-only cues, semantic vs functional state colors) when UI is affected
 
 ## Test-First Requirement
 
@@ -80,9 +82,19 @@ or approved documented exception, is complete.
 - [ ] TN02 [P] Security hardening and secret scan
 - [ ] TN03 [P] Internationalization consistency and fallback verification
 - [ ] TN04 [P] Privacy, LGPD and re-identification risk verification
-- [ ] TN05 [P] Accessibility and user-facing clarity verification
-- [ ] TN06 [P] Run full relevant automated test suite
+- [ ] TN05 [P] Accessibility (WCAG 2.2 AA), visual identity coherence and user-facing clarity verification
+- [ ] TN06 [P] Run full relevant automated test suite (without repeating already approved tests lacking regression or relevant change)
 - [ ] TN07 [P] Verify traceability from FR/NFR/AC to implementation and tests
+- [ ] TN08 [P] Update continuity documents (`AGENTS.md`, `HANDOFF.md`, `TEST-STATUS.md`, `TECHNICAL-DEBT.md`) with proportional 3-tier classification of pending items
+- [ ] TN09 Run full increment convergence verification via `/speckit-converge` before increment closure (Principle XIX)
+
+## Incremental Acceptance and Continuity (Principle XIX)
+
+- Prioritize the nine official Spec Kit skills without modifying them or creating a custom incremental-acceptance skill.
+- Each vertical slice must record identifiable acceptance criteria, automated and applicable manual evidence, known limitations, and explicit product-owner acceptance (never declared by the agent).
+- Accepting a vertical slice does not automatically conclude a user story, phase, or increment, and is distinct from versioning, CI approval, and publication authorization.
+- Classify pending items strictly into: (1) real blockers for the current delivery, (2) technical debts allowing continuity, and (3) mandatory pre-publication requirements.
+- Do not repeat previously approved tests without technical justification, regression need, or relevant behavioral change.
 
 ## Exception Register
 

@@ -21,39 +21,27 @@ A conta inicial sintética configurada localmente pelo usuário deve ser preserv
 
 ## Integração Spec Kit e ambiente de agentes
 
-Em 2026-12-10, com autorização expressa, a integração do GitHub Spec Kit foi migrada de `copilot` para `agy` (Antigravity) por meio de `specify integration switch agy --script ps` (sem `--force` e sem `--refresh-shared-infra`). As 9 skills oficiais (`speckit-analyze`, `speckit-checklist`, `speckit-clarify`, `speckit-constitution`, `speckit-converge`, `speckit-implement`, `speckit-plan`, `speckit-specify`, `speckit-tasks`) estão disponíveis em `.agents/skills/`, com `Integration status: OK`. A Constituição 1.1.0, os quatro templates personalizados em `.specify/templates/overrides/`, as especificações e o histórico Git foram integralmente preservados.
+Em 2026-12-10, com autorização expressa, a integração do GitHub Spec Kit foi migrada de `copilot` para `agy` (Antigravity) por meio de `specify integration switch agy --script ps` (sem `--force` e sem `--refresh-shared-infra`). As 9 skills oficiais (`speckit-analyze`, `speckit-checklist`, `speckit-clarify`, `speckit-constitution`, `speckit-converge`, `speckit-implement`, `speckit-plan`, `speckit-specify`, `speckit-tasks`) estão disponíveis em `.agents/skills/`, com `Integration status: OK`. Na mesma data, a Constituição foi atualizada para a versão `1.2.0` (incorporando os Princípios XVIII e XIX) e os quatro templates personalizados em `.specify/templates/overrides/` foram sincronizados, preservando integralmente os 17 princípios anteriores, as especificações, os aceites existentes e o histórico Git.
 
 ## Git e alterações pendentes
 
-Último commit: `eb351fbb80cd835693c1a0c1c396e80f72a29737` — `feat(vsm): implementar fundacao da identidade e cadastro de consultores`, em 2026-12-10. A branch `main` estava alinhada com `origin/main` na última inspeção. O commit inclui a fundação de identidade e cadastro de consultor, testes de dados e migrations base. Histórico anterior relevante: `0e872d8` infraestrutura inicial, `19d13b4` especificação e planejamento, `c219658` ratificação da Constituição 1.1.0.
+Últimos commits em `main` (alinhada com `origin/main`):
+- `9d663d7e3026bc83386a8b852618ee2228300f6f` — `chore(vsm): migrar integracao do Spec Kit para Antigravity` (2026-12-10);
+- `af0a9e82e348253ac238f92a73a76f366214cd7f` — `feat(vsm): entregar e validar configuracao do primeiro consultor` (2026-12-10);
+- Histórico anterior relevante: `eb351fb` fundação de identidade/consultores, `0e872d8` infraestrutura inicial, `19d13b4` especificação e planejamento, `c219658` ratificação da Constituição 1.1.0.
 
-As alterações do recorte atual, da migração Spec Kit para Antigravity e das correções documentais ainda não estão versionadas. Arquivos alterados/removidos:
+Alterações locais ainda não versionadas (emenda constitucional `1.2.0` e sincronização de templates/governança):
+- `.specify/memory/constitution.md`;
+- `.specify/templates/overrides/spec-template.md`, `plan-template.md`, `tasks-template.md`, `checklist-template.md`;
+- `AGENTS.md`, `HANDOFF.md`, `TECHNICAL-DEBT.md`.
 
-- `.specify/init-options.json`, `.specify/integration.json`, remoção de `.specify/integrations/copilot.manifest.json` e `.github/skills/speckit-*/SKILL.md` (substituídos pela integração `agy`);
-- `backend/.env.example`, `backend/app/main.py`;
-- `frontend/package.json`, `frontend/package-lock.json`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`, `frontend/src/i18n/pt-BR.json`, `frontend/src/styles.css`, `frontend/vite.config.ts`, `frontend/tests/e2e/foundation.spec.ts`;
-- `specs/001-fundacao-colaborativa/spec.md`, `specs/001-fundacao-colaborativa/contracts/openapi.yaml`, `specs/001-fundacao-colaborativa/quickstart.md`, `specs/001-fundacao-colaborativa/tasks.md`;
-- `supabase/tests/authorization.sql`.
-
-Arquivos novos não versionados:
-
-- `.agents/skills/speckit-*/SKILL.md` (9 skills) e `.specify/integrations/agy.manifest.json`;
-- `AGENTS.md`, `HANDOFF.md`, `TEST-STATUS.md`, `TECHNICAL-DEBT.md`;
-- `backend/tests/unit/consultant/test_initial_setup.py`;
-- `frontend/src/lib/supabase.ts`, `frontend/tests/e2e/initial-consultant.spec.ts`;
-- `scripts/start-local.ps1` (os scripts legados `scripts/Iniciar-VSM.*`, `scripts/Encerrar-VSM.*` e `scripts/README.md` já estavam versionados);
-- `supabase/migrations/20261210102000_inclusion_permission.sql`;
-- `supabase/migrations/20261210102100_first_consultant_rls.sql`;
-- `supabase/migrations/20261210102200_auth_identity_trigger_fix.sql`;
-- `supabase/tests/first_consultant.sql`.
-
-Não houve commit ou push. As chaves locais e o código de bootstrap não devem ser incluídos em documentação ou no controle de versão.
+Não houve commit ou push desta emenda constitucional. As chaves locais e o código de bootstrap não devem ser incluídos em documentação ou no controle de versão.
 
 ## Funcionalidades e aprovações
 
 ### Decisões aprovadas
 
-- Constituição 1.1.0 ratificada em 2026-12-09.
+- Constituição 1.0.0 e 1.1.0 ratificadas em 2026-12-09; **Constituição 1.2.0** (incorporação dos Princípios XVIII e XIX) aprovada e ratificada em 2026-12-10.
 - Desenvolvimento local com dados sintéticos autorizado; isso não autoriza publicação ou usuários reais.
 - **Primeira entrega funcional formalmente aprovada em 2026-12-10** (recorte de cadastro/autenticação por e-mail e senha, bootstrap protegido do primeiro consultor, Área da Consultoria, logout e retomada de sessão). A especificação e os requisitos aprovados continuam sendo a fonte do negócio; histórias de usuário não concluídas permanecem abertas.
 
@@ -97,8 +85,8 @@ As inconsistências de dependência, contrato OpenAPI, status de `spec.md`, `T05
 
 ## Próximas atividades autorizadas
 
-1. **Próxima atividade imediata — Atualização da Constituição para v1.2.0**: formalizar a identidade visual do produto na Constituição (Princípio XVIII, incluindo o azul institucional `#3997F0` e a paleta definitiva), submetendo a proposta à aprovação expressa do responsável pelo produto.
-2. **Próxima entrega funcional — Gerenciamento de Clientes e Jornadas** (`T059–T065`, `T024` com RLS e núcleo da matriz de autorização `T030`), a ser iniciada após a ratificação da Constituição v1.2.0.
+1. **Adequação documental do incremento `001-fundacao-colaborativa` à Constituição 1.2.0** (via skills oficiais do Spec Kit: `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`), incorporando requisitos de identidade visual, base incremental do Design System (Design Tokens) e WCAG 2.2 AA sem alterar decisões de negócio aprovadas nem reabrir o primeiro recorte aceito.
+2. **Próxima entrega funcional — Gerenciamento de Clientes e Jornadas** (`T059–T065`, `T024` com RLS e núcleo da matriz de autorização `T030`), aplicando já os Design Tokens e a paleta institucional da Constituição 1.2.0 (incluindo adequação visual incremental da interface existente).
 
 ## Ambiente local
 
@@ -144,7 +132,7 @@ Não use comandos genéricos por nome de processo. Não execute `supabase stop`,
 
 ## Leituras prioritárias do próximo agente
 
-1. [Constituição 1.1.0](./.specify/memory/constitution.md);
+1. [Constituição 1.2.0](./.specify/memory/constitution.md);
 2. [especificação](./specs/001-fundacao-colaborativa/spec.md), [plano](./specs/001-fundacao-colaborativa/plan.md) e [tarefas](./specs/001-fundacao-colaborativa/tasks.md);
 3. [modelo de dados](./specs/001-fundacao-colaborativa/data-model.md), [matriz de autorização](./specs/001-fundacao-colaborativa/contracts/authorization-matrix.md), [OpenAPI](./specs/001-fundacao-colaborativa/contracts/openapi.yaml), [estratégia de testes](./specs/001-fundacao-colaborativa/contracts/test-strategy.md) e [rastreabilidade](./specs/001-fundacao-colaborativa/contracts/traceability-matrix.md);
 4. [estado de testes](./TEST-STATUS.md) e [dívida técnica](./TECHNICAL-DEBT.md);

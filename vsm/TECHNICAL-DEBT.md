@@ -4,9 +4,9 @@
 
 ## Impedimentos reais para a entrega atual
 
-**Não há impedimento técnico local comprovado** para continuar o desenvolvimento de Clientes e Jornadas: Pytest, Vitest, Playwright, SQL/RLS e build passaram nas evidências registradas, e o usuário validou a configuração inicial e o acesso à Área da Consultoria no navegador.
+**Não há impedimento técnico nem de governança bloqueando a próxima etapa**: Pytest, Vitest, Playwright, SQL/RLS e build passaram nas evidências registradas, a primeira entrega funcional foi formalmente aceita em 2026-12-10 e a **Constituição 1.2.0** (Princípios XVIII e XIX) foi ratificada em 2026-12-10.
 
-Existe uma **pré-condição de governança definida pelo responsável** antes da implementação da próxima entrega: formalizar o Princípio XVIII e a paleta definitiva na Constituição (incluindo o azul institucional `#3997F0`) e aguardar aprovação expressa.
+Antes de iniciar a codificação de **Clientes e Jornadas**, resta apenas adequar os artefatos do incremento `001-fundacao-colaborativa` (`spec.md`, `plan.md`, `tasks.md`) à Constituição 1.2.0 por meio das skills oficiais do Spec Kit para incluir os critérios de identidade visual, Design Tokens incrementais e WCAG 2.2 AA.
 
 O ambiente Python apresenta uma dívida conhecida de integridade de metadados (`uv pip check` não consegue ler o METADATA do pacote local `vsm-backend`), mas a suíte Pytest executou normalmente; portanto, permanece classificada como dívida que permite continuidade local (não reparar nem reinstalar dependências sem autorização).
 
@@ -23,7 +23,8 @@ O ambiente Python apresenta uma dívida conhecida de integridade de metadados (`
 | Baixa | Build Vite passou com bundle principal de cerca de 509,21 kB, acima do limite de aviso de 500 kB. | Pode afetar carregamento inicial; não impediu o build. Acompanhar quando houver evidência de impacto. | T110, T118. |
 | Média | Histórico base das migrations de identidade/cadastro foi aplicado/registrado manualmente; CLI lista as versões, mas replay integral em banco vazio não foi verificado. As três migrations posteriores do onboarding foram aplicadas pela CLI, sem reset. | Risco de reprodutibilidade do banco; não alterar histórico nem executar reset sem autorização. | T022–T025, T029, T110. |
 | Média | RLS está habilitada, mas não usa `FORCE ROW LEVEL SECURITY`; owner/superusuário e service role mantêm capacidade privilegiada. O uso de service role no app foi limitado à RPC de bootstrap neste recorte. | Defesa de banco não substitui controle de acesso privilegiado e gestão de secrets. Rever para a implantação, sem bloquear o fluxo local validado. | T029–T032, T107, T111–T112. |
-| Média | Playwright e API usam mocks para Auth/API; não houve cadastro persistente real no Supabase. | A experiência visual e os contratos foram cobertos, mas a integração HTTP real do fluxo de ponta a ponta permanece sem evidência. | T039, T047, T050, T108, T110. |
+| Média | Playwright e API usam mocks para Auth/API; o fluxo real foi validado manualmente no navegador e formalmente aceito em 2026-12-10, mas ainda falta integração automatizada sem mocks com limpeza controlada. | A experiência real já tem aceite humano; permanece a dívida de automatizar a integração real sem resíduos (`T126`). | T039, T047, T050, T108, T110, T126. |
+| Média | Pipeline remoto `VSM CI` (Run #3 `48612076992`) falhou nos jobs `backend` (`test_identity_consultant.py` exige container `supabase_db_vsm-local` ausente no runner) e `frontend` (`test:e2e` sem `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` sintéticos no workflow, enquanto `npm run test` e `npm run build` passaram). | Dívida de integração do CI remoto; não invalida o aceite local nem impede adequação constitucional ou a próxima entrega funcional local, mas deve ser tratada antes de considerar CI verde/publicação. | T013, `../.github/workflows/vsm-ci.yml`. |
 
 ## Riscos aceitos somente no desenvolvimento local
 
@@ -60,14 +61,14 @@ Referências principais: [decisões e riscos](./specs/001-fundacao-colaborativa/
 - A matriz de autorização geral `T030–T032` permanece pendente. Não generalizar a validação de identidade do onboarding como autorização pronta para clientes e jornadas.
 - Algumas tarefas de fases diferentes em `tasks.md` apontam para o mesmo arquivo-alvo (ex.: `T018`/`T075`, `T019`/`T105`/`T128`, `T035`/`T104`, `T036`/`T089`, `T037`/`T096`); observar essa sobreposição ao planejar cada recorte futuro para evitar retrabalho.
 
-## Identidade visual — decisão pendente (pré-requisito da próxima entrega)
+## Identidade visual — ratificada na Constituição 1.2.0 (adequação incremental pendente)
 
-Formalização constitucional pendente (a ser aprovada antes de iniciar Clientes e Jornadas):
+O **Princípio XVIII (Identidade Visual e Coerência Semântica)** foi ratificado na Constituição 1.2.0 em 2026-12-10:
 
-- azul institucional `#3997F0` para gestão e governança;
-- amarelo para criatividade;
-- cinza para tarefas;
-- branco para educação;
-- laranja para assuntos relacionados a pessoas.
+- **Azul `#3997F0`** (cor institucional principal) — Gestão e Governança / Alpha proMpto: Conselheiro;
+- **Amarelo `#FACC15`** — Criatividade / Alpha proMpto: Criativo;
+- **Cinza `#808080`** — Tarefas / Alpha proMpto: Tarefeiro;
+- **Branco `#FFFFFF`** — Educação;
+- **Laranja `#F97316`** — Pessoas.
 
-A Constituição vigente contém 17 princípios. O Princípio XVIII **ainda não está aprovado**. Os códigos hexadecimais das cores além do azul também **ainda não estão aprovados**. Não inventar valores nem atualizar a Constituição sem aprovação expressa. A interface atual usa acentos em teal.
+**Dívida visual de transição (permite continuidade; a ser tratada incrementalmente na próxima entrega):** a interface já aceita da primeira entrega ([frontend/src/styles.css](./frontend/src/styles.css) e [frontend/src/App.tsx](./frontend/src/App.tsx)) ainda utiliza acentos dispersos em `teal` (`#115e59`, `#134e4a`, `#0f766e`, `bg-teal-800`, `text-teal-800`, `bg-teal-50`) e não possui ainda os Design Tokens centralizados. A migração para Design Tokens e azul institucional `#3997F0` (com contraste WCAG 2.2 AA e diferenciação de cores de estados funcionais) deverá ocorrer incrementalmente junto à adequação do incremento 001 e à entrega de Clientes e Jornadas, sem reabrir o aceite funcional do primeiro recorte.

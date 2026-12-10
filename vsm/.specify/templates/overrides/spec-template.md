@@ -48,6 +48,13 @@ For every item below, mark **Aplicável** or **Não aplicável** and provide a j
 | PRIV-006 | Author identification for authorized Consultoria; anonymized maps for Governança and Operacional | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
 | PRIV-007 | Credentials, secrets and confidential information protected and never sent to AI providers | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
 | PRIV-008 | External-provider sharing is explicit and limited to minimized data | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
+| VIS-001 | Identidade cromática institucional (`#3997F0`, `#FACC15`, `#808080`, `#FFFFFF`, `#F97316`), preservação semântica e associação Alpha proMpto (Tarefeiro=cinza, Conselheiro=azul, Criativo=amarelo) | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
+| VIS-002 | Reutilização e evolução incremental do Design System compartilhado com Design Tokens centralizados (sem componentes antecipados) | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
+| VIS-003 | Conformidade aplicável com WCAG 2.2 nível AA, contraste, navegação por teclado e não dependência exclusiva de cor | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
+| VIS-004 | Diferenciação entre cores semânticas institucionais e cores de estados funcionais (sucesso, erro, alerta, informação, indisponibilidade) | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
+| INC-001 | Divisão em recortes verticais pequenos, coerentes, testáveis e perceptíveis pelo usuário, com critérios de aceite identificáveis | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
+| INC-002 | Classificação proporcional de pendências (impedimentos reais, dívidas que permitem continuidade, requisitos obrigatórios antes da publicação) | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
+| INC-003 | Continuidade independente do agente, priorização das nove skills oficiais do Spec Kit e convergência integral antes do encerramento do incremento | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
 
 Any **Não aplicável** entry must include the reason and reference the affected requirement or scope boundary.
 
@@ -76,6 +83,8 @@ For each acceptance criterion, identify an automated test or an explicit, justif
 - **AC-002**: [Authorization denial scenario, including an unauthorized cross-profile or cross-client attempt]
 - **AC-003**: [Internationalization, regional format or translation fallback scenario, when applicable]
 - **AC-004**: [Privacy, minimization, masking or anonymization scenario, when applicable]
+- **AC-005**: [Visual identity, Design Tokens reuse, WCAG 2.2 AA contrast/keyboard and non-color-only communication scenario, when applicable]
+- **AC-006**: [Incremental vertical slice acceptance criteria, proportional evidence and explicit distinction from full user story/increment closure]
 
 ## Success Criteria *(mandatory)*
 
