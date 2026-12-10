@@ -7,6 +7,17 @@ import httpx
 from fastapi import FastAPI, Header, HTTPException, status
 from pydantic import BaseModel, ConfigDict
 
+from app.services.client_service import (
+    ClientCreateRequest,
+    ClientListResponse,
+    ClientResponse,
+    ClientUpdateRequest,
+    create_authorized_client,
+    get_authorized_client,
+    list_authorized_clients,
+    update_authorized_client,
+)
+
 
 app = FastAPI(title="VSM Backend", version="0.1.0")
 
@@ -57,7 +68,10 @@ def _auth_user(access_token: str, url: str, anon_key: str) -> dict[str, Any]:
             detail="authentication_service_unavailable",
         ) from None
 
-    if response.status_code == status.HTTP_401_UNAUTHORIZED:
+    if response.status_code in (
+        status.HTTP_401_UNAUTHORIZED,
+        status.HTTP_403_FORBIDDEN,
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="invalid_session",
@@ -206,3 +220,67 @@ def configure_initial_consultant(
         bearer_token=service_role_key,
     )
     return {"status": "consultant_created"}
+
+
+@app.get("/api/clients", response_model=ClientListResponse)
+def list_clients(
+    authorization: Annotated[str | None, Header()] = None,
+) -> ClientListResponse:
+    token = _request_access_token(authorization)
+    url, anon_key = _supabase_configuration()
+    _auth_user(token, url, anon_key)
+    return list_authorized_clients(url=url, anon_key=anon_key, access_token=token)
+
+
+@app.post(
+    "/api/clients",
+    status_code=status.HTTP_201_CREATED,
+    response_model=ClientResponse,
+)
+def create_client(
+    request: ClientCreateRequest,
+    authorization: Annotated[str | None, Header()] = None,
+) -> ClientResponse:
+    token = _request_access_token(authorization)
+    url, anon_key = _supabase_configuration()
+    _auth_user(token, url, anon_key)
+    return create_authorized_client(
+        request,
+        url=url,
+        anon_key=anon_key,
+        access_token=token,
+    )
+
+
+@app.get("/api/clients/{client_id}", response_model=ClientResponse)
+def get_client(
+    client_id: UUID,
+    authorization: Annotated[str | None, Header()] = None,
+) -> ClientResponse:
+    token = _request_access_token(authorization)
+    url, anon_key = _supabase_configuration()
+    _auth_user(token, url, anon_key)
+    return get_authorized_client(
+        client_id,
+        url=url,
+        anon_key=anon_key,
+        access_token=token,
+    )
+
+
+@app.patch("/api/clients/{client_id}", response_model=ClientResponse)
+def update_client(
+    client_id: UUID,
+    request: ClientUpdateRequest,
+    authorization: Annotated[str | None, Header()] = None,
+) -> ClientResponse:
+    token = _request_access_token(authorization)
+    url, anon_key = _supabase_configuration()
+    _auth_user(token, url, anon_key)
+    return update_authorized_client(
+        client_id,
+        request,
+        url=url,
+        anon_key=anon_key,
+        access_token=token,
+    )

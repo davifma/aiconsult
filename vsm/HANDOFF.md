@@ -8,9 +8,11 @@
 O incremento vigente é a fundação colaborativa (`001-fundacao-colaborativa`), alinhada à Constituição **`1.2.0`** (19 princípios).
 
 - **Primeira entrega funcional (formalmente aceita em 2026-12-10, preservada sem reabertura)**: cadastro/autenticação por e-mail e senha, configuração protegida do primeiro consultor, identidade, cadastro de consultor, permissão inicial, Área da Consultoria, persistência no recarregamento, logout sem opção de cadastro espontâneo, rejeição de senha incorreta e novo login.
-- **Recorte 1 — Identidade visual e Design System incremental (`T133–T138` concluídas e formalmente aceitas em 2026-12-10)**: Design Tokens centralizados com fonte única em `frontend/src/styles/tokens.css` (paridade automatizada com `tokens.ts`), paleta institucional (`#3997F0` principal) + variantes acessíveis WCAG 2.2 AA + 5 estados funcionais independentes, 5 componentes reutilizáveis mínimos (`Button`, `FormField`, `Card`, `StatusBanner`, `Badge`) e adequação visual das telas existentes com remoção integral dos `teal` legados. Evidências automatizadas (`Vitest 7/7`, `Playwright 6/6`, `build GREEN`) e os cinco testes manuais (identidade visual institucional, navegação por teclado e foco visível, mensagens de erro independentes de cor, Área da Consultoria e responsividade) foram **formalmente aprovados pelo responsável pelo produto em 2026-12-10** ("Os cinco testes manuais funcionaram. Aprovo a identidade visual e o encerramento da T138.").
+- **Recorte 1 — Identidade visual e Design System incremental (`T133–T138` concluídas e formalmente aceitas em 2026-12-10)**: Design Tokens centralizados com fonte única em `frontend/src/styles/tokens.css` (paridade automatizada com `tokens.ts`), paleta institucional (`#3997F0` principal) + variantes acessíveis WCAG 2.2 AA + 5 estados funcionais independentes, 5 componentes reutilizáveis mínimos (`Button`, `FormField`, `Card`, `StatusBanner`, `Badge`) e adequação visual das telas existentes com remoção integral dos `teal` legados.
+- **Pipeline remoto `VSM CI` recuperado (2026-12-10 — `F6` / `T013` encerrado)**: confirmada via API do GitHub e visualmente pelo responsável a aprovação remota da execução **`VSM CI #6`** (run `48632643427`, commit `ff765d1`, branch `main`, 58s) com `conclusion=success` nos jobs `frontend` e `backend`.
+- **Recorte 2 — Gerenciamento de clientes (concluído e formalmente aceito em 2026-12-10 — `T139` encerrada)**: `T059`, `T062` e `T139` concluídas; **Parcela A concluída** (mantendo a tarefa integral aberta `[ ]` para os recortes seguintes) em `T024` (`20261210170000_clients.sql` com `client`, `client_consultant`, RLS e RPCs sem `service_role`), `T030` (`backend/app/security/authorization.py`), `T061` (`frontend/tests/e2e/clients-journeys.spec.ts`) e `T065` (`frontend/src/pages/management/ClientsSection.tsx` integrada à Área da Consultoria reutilizando exclusivamente o Design System do Recorte 1). Incluiu a correção do impedimento de validação de sessão (daemon local persistente na porta `8000`, mapeamento GoTrue `403 → 401` em `backend/app/main.py`, renovação automática via `refreshSession()` e ações de recuperação em `frontend/src/App.tsx`). Evidências: Pytest/RLS `15/15` (clientes + setup/auth), Vitest `9/9` (suíte completa), build TypeScript/Vite GREEN, Playwright `8/8` (suíte completa) + regressão focalizada `3/3`, validação da comunicação real local (Vite → FastAPI → Supabase Auth/PostgREST/PostgreSQL) e **aceite humano explícito em 2026-12-10** após os 6 testes manuais ("Os seis testes manuais funcionaram. Aprovo o gerenciamento de clientes e o encerramento da T139.").
 
-**Escopo dos aceites:** a aprovação da primeira entrega refere-se exclusivamente ao primeiro recorte funcional local, e o aceite visual do Recorte 1 (`T138`) refere-se exclusivamente às telas existentes adequadas — **nenhum deles declara conformidade integral com WCAG 2.2 AA nem conclusão integral de histórias de usuário ou do incremento**.
+**Escopo dos aceites:** a aprovação da primeira entrega refere-se exclusivamente ao primeiro recorte funcional local; o aceite visual do Recorte 1 (`T138`) refere-se às telas existentes adequadas; e o aceite do Recorte 2 (`T139`) refere-se exclusivamente ao gerenciamento de clientes e à correção de sessão — **nenhum deles declara integração automatizada ponta a ponta sem mocks (`T126`), conformidade integral com WCAG 2.2 AA (`T121`) nem conclusão integral de histórias de usuário ou do incremento**.
 
 A conta inicial sintética configurada localmente pelo usuário permanece preservada; não recriar a conta inicial nem reinicializar o banco de dados. A interface local pode ser avaliada em [http://127.0.0.1:5173](http://127.0.0.1:5173).
 
@@ -20,18 +22,18 @@ Em 2026-12-10, com autorização expressa, a integração do GitHub Spec Kit foi
 
 ## Git e alterações pendentes
 
-Últimos commits em `main` (alinhada com `origin/main` antes dos artefatos de adequação 1.2.0 e do Recorte 1):
-- `d4a93a8` — `docs(vsm): atualizar constituicao para v1.2.0` (2026-12-10);
-- `9d663d7e3026bc83386a8b852618ee2228300f6f` — `chore(vsm): migrar integracao do Spec Kit para Antigravity` (2026-12-10);
-- `af0a9e82e348253ac238f92a73a76f366214cd7f` — `feat(vsm): entregar e validar configuracao do primeiro consultor` (2026-12-10).
+Últimos commits em `main` (alinhada com `origin/main` antes do Recorte 2):
+- `ff765d17ad0ca5926ca8a89f27bab2857cb38fce` — correção do pipeline `.github/workflows/vsm-ci.yml` (`VSM CI #6` aprovado em 58s nos jobs `frontend` e `backend`);
+- `6c51e29` — `feat(vsm): aplicar identidade visual institucional e Design System inicial`;
+- `58820e3` — `docs(vsm): adequar incremento 01 a constituicao v1.2.0`.
 
-Alterações locais ainda não versionadas (Recorte 1 `T133–T138` encerrado e aceito + correção de `F1` + correção pontual de `VSM CI` / `F6`):
-- Recorte 1 (Design System incremental, adequação visual e testes): `frontend/src/styles/tokens.css`, `frontend/src/styles/tokens.ts`, `frontend/src/styles.css`, `frontend/src/lib/utils.ts`, `frontend/src/components/ui/{Button,FormField,Card,StatusBanner,Badge}.tsx`, `frontend/src/App.tsx`, `frontend/tests/unit/design-system/tokens.test.ts`, `frontend/tests/e2e/visual-accessibility.spec.ts`;
-- Pipeline CI (`T013` / `F6` — autorizado excepcionalmente na raiz do repositório pai): `../.github/workflows/vsm-ci.yml`;
-- Rastreabilidade, checklist e preparação `F1`: `specs/001-fundacao-colaborativa/tasks.md`, `specs/001-fundacao-colaborativa/checklists/requirements.md`;
-- Documentos de continuidade: `HANDOFF.md`, `TEST-STATUS.md`, `TECHNICAL-DEBT.md`.
+Alterações locais ainda não versionadas (Recorte 2 — Gerenciamento de clientes encerrado e aceito em `T139` + correções de validação/renovação de sessão):
+- Persistência e RLS (`T024` Parcela A): `supabase/migrations/20261210170000_clients.sql`, `supabase/tests/clients_rls.sql`;
+- Backend (`T030` Parcela A, `T059`, `T062` e correção GoTrue `403 → 401`): `backend/app/security/__init__.py`, `backend/app/security/authorization.py`, `backend/app/services/__init__.py`, `backend/app/services/client_service.py`, `backend/app/main.py`, `backend/tests/integration/clients/test_clients.py`, `backend/tests/unit/consultant/test_initial_setup.py`;
+- Frontend (`T061` Parcela A, `T065` Parcela A e correção de renovação/recuperação de sessão): `frontend/src/pages/management/ClientsSection.tsx`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`, `frontend/src/i18n/pt-BR.json`, `frontend/tests/e2e/clients-journeys.spec.ts`, `frontend/tests/unit/design-system/tokens.test.ts`;
+- Contratos, rastreabilidade (`F4` escopo clientes), checklist e continuidade: `specs/001-fundacao-colaborativa/contracts/openapi.yaml`, `specs/001-fundacao-colaborativa/contracts/traceability-matrix.md`, `specs/001-fundacao-colaborativa/checklists/requirements.md`, `specs/001-fundacao-colaborativa/tasks.md`, `HANDOFF.md`, `TEST-STATUS.md`, `TECHNICAL-DEBT.md`.
 
-Não houve commit ou push. A correção de `../.github/workflows/vsm-ci.yml` aguarda execução efetiva no GitHub Actions após push (não declarar o CI aprovado antes do resultado remoto). As chaves locais e o código de bootstrap não devem ser incluídos em documentação ou no controle de versão.
+Não houve commit ou push. As chaves locais e o código de bootstrap não devem ser incluídos em documentação ou no controle de versão.
 
 ## Funcionalidades e aprovações
 
@@ -41,6 +43,7 @@ Não houve commit ou push. A correção de `../.github/workflows/vsm-ci.yml` agu
 - Desenvolvimento local com dados sintéticos autorizado; isso não autoriza publicação ou usuários reais.
 - **Primeira entrega funcional formalmente aprovada em 2026-12-10** (recorte de cadastro/autenticação por e-mail e senha, bootstrap protegido do primeiro consultor, Área da Consultoria, logout e retomada de sessão). A especificação e os requisitos aprovados continuam sendo a fonte do negócio; histórias de usuário não concluídas permanecem abertas.
 - **Recorte 1 (Identidade visual e Design System incremental — `T133–T138`) formalmente aprovado em 2026-12-10** após os cinco testes manuais no navegador; preserva integralmente o aceite funcional anterior e não declara conformidade integral com WCAG 2.2 AA nem conclusão do incremento.
+- **Recorte 2 (Gerenciamento de clientes — `T059`, `T062`, `T139` e Parcela A de `T024`, `T030`, `T061`, `T065`) formalmente aprovado em 2026-12-10** após os seis testes manuais no navegador (incluindo validação pós-correção da sessão real); não declara integração automatizada sem mocks (`T126`), conformidade integral WCAG 2.2 AA (`T121`) nem conclusão integral de US4 ou do incremento.
 
 ### Implementado e formalmente aceito (recorte local)
 
@@ -54,19 +57,20 @@ Arquivos centrais: [backend/app/main.py](./backend/app/main.py), [frontend/src/A
 
 ### Ainda não implementado
 
-OAuth Google (`T042`), recuperação de senha (`T040, T043`), edição de perfil/preferências (`T044, T046`), convites de plataforma e de jornada, hierarquia e revogação delegada completa, clientes, jornadas, participação, matriz geral de autorização (`T030–T032`), áreas dos outros perfis, retenção, exclusão, sucessão, auditoria completa e publicação. Consulte a lista canônica em [tasks.md](./specs/001-fundacao-colaborativa/tasks.md).
+OAuth Google (`T042`), recuperação de senha (`T040, T043`), edição de perfil/preferências (`T044, T046`), convites de plataforma e de jornada, hierarquia e revogação delegada completa, jornadas, participação, parcelas B e C da matriz de autorização (`T030–T032`), áreas dos outros perfis, retenção, exclusão, sucessão, auditoria completa e publicação. Consulte a lista canônica em [tasks.md](./specs/001-fundacao-colaborativa/tasks.md).
 
 ## Tarefas, indicadores de progresso e dependências
 
-- **Tarefas**: **32 de 141 concluídas (22,7%)** e **109 pendentes**.
-  - Concluídas: `T001–T015, T022, T023, T025, T029, T039, T041, T045, T047–T050` (preservadas) + **`T133–T138`** (Recorte 1 encerrado e aceito).
-  - Por fase/recorte: Fase 1 `13/13`; Fase 2 `2/8`; Fase 3 `4/17`; Fase 4 (US1) `3/8` (parcial); Fase 5 (US2 primeiro consultor) `4/4` (recorte aceito); **Recorte 1 (`T133–T138`) `6/6` (concluído e aceito)**; Fases 6–13 (`T051–T132`, `T139–T141`) `0/85`.
-- **Checklist de requisitos**: **34 de 42 (81,0%)** atendidos — 8 pendentes (`L64` permanece aberta por aguardar validação de Design Tokens/WCAG 2.2 AA em Clientes e Jornadas e revisão integral `T121`).
-- **Critérios de aceitação (`spec.md`)**: **85** no total — `AC1` e `AC4` validados com aceite humano no 1º recorte (`AC25` parcial); `AC77`, `AC78`, `AC81`, `AC82` e a parcela da interface existente de `AC79`, `AC80`, `AC83` e `AC84` validados com aceite visual humano no Recorte 1 (sem declarar conformidade integral WCAG 2.2 AA); demais critérios e `SC-001–SC-020` pendentes.
+- **Tarefas**: **35 de 141 concluídas (24,8%)** e **106 pendentes**.
+  - Concluídas: `T001–T015, T022, T023, T025, T029, T039, T041, T045, T047–T050, T133–T138` (preservadas) + **`T059`, `T062`, `T139`** (Recorte 2 — Clientes encerrado e formalmente aceito em 2026-12-10).
+  - Parcelas concluídas com tarefa integral aberta `[ ]`: **Parcela A** de `T024`, `T030`, `T061` e `T065` (Recorte 2 — Clientes).
+  - Por fase/recorte: Fase 1 `13/13`; Fase 2 `2/8`; Fase 3 `4/17` (`T024` e `T030` com Parcela A concluída); Fase 4 (US1) `3/8` (parcial); Fase 5 (US2 primeiro consultor) `4/4` (recorte aceito); Recorte 1 (`T133–T138`) `6/6` (concluído e aceito); **Fase 7 — Recorte 2 (`T059`, `T062`, `T139` concluídas + Parcela A concluída em `T061`/`T065` — formalmente aceito)**; demais fases `0/77`.
+- **Checklist de requisitos**: **34 de 42 (81,0%)** atendidos — 8 pendentes (`L64` atualizada com aprovação do Recorte 2, mantida aberta até Jornadas no Recorte 3 e revisão integral `T121`).
+- **Critérios de aceitação (`spec.md`)**: **85** no total — `AC1` e `AC4` validados com aceite humano no 1º recorte (`AC25` parcial); `AC77`, `AC78`, `AC81`, `AC82` e parcela da interface existente de `AC79`, `AC80`, `AC83` e `AC84` validados com aceite visual humano no Recorte 1; **`AC14`, `AC22` e parcela de clientes de `AC21`, `AC79`, `AC80`, `AC83` e `AC84`** validados com evidências automatizadas, comunicação real local e aceite humano explícito no Recorte 2 (`T139`, 2026-12-10); demais critérios e `SC-001–SC-020` pendentes.
 - **Achados de `/speckit-analyze`**:
-  - `F1` (**corrigido em 2026-12-10**): dependências por parcela explicitadas em `T024`, `T030`, `T061`, `T062`, `T063`, `T065`, `T139` e `T140`, garantindo execução, teste e aceite independentes do Recorte 2 (Clientes) antes do Recorte 3 (Jornadas);
-  - `F4` (deslocamento legado de `AC11–AC63` na matriz): preservado para reconciliação em `T106` antes de `T141` (`/speckit-converge`);
-  - `F6` (correção pontual aplicada em `../.github/workflows/vsm-ci.yml` em 2026-12-10): **aguarda execução efetiva no GitHub Actions após push**; não declarar aprovado antes do resultado remoto.
+  - `F1` (**corrigido em 2026-12-10**): dependências por parcela explicitadas em `T024`, `T030`, `T061`, `T062`, `T063`, `T065`, `T139` e `T140`;
+  - `F4` (**parcialmente corrigido para clientes em 2026-12-10**): reconciliados `AC14`, `AC21`, `AC22` em `contracts/traceability-matrix.md` e a referência de `T061` em `tasks.md`; demais ACs legados deslocados permanecem para `T106` antes de `T141` (`/speckit-converge`);
+  - `F6` (**encerrado em 2026-12-10**): `VSM CI #6` (run `48632643427`, commit `ff765d1`, 58s) confirmado com sucesso remoto nos jobs `frontend` e `backend`.
 
 Dependências relevantes do recorte concluído:
 
@@ -86,9 +90,8 @@ As inconsistências de dependência, contrato OpenAPI, status de `spec.md`, `T05
 
 ## Próximas atividades autorizadas
 
-1. **Versionamento do Recorte 1** (mediante autorização expressa de commit/push).
-2. **Recorte 2 — Gerenciamento de clientes** (`T059`, `T061` Parcela A, `T024` Parcela A, `T030` Parcela A, `T062`, `T065` Parcela A, `T139`), independente de Jornadas e reutilizando o Design System aprovado no Recorte 1.
-3. **Recorte 3 — Gerenciamento de jornadas** (`T060`, `T061` Parcela B, `T024` Parcela B, `T030` Parcela B, `T063`, `T064`, `T065` Parcela B, `T140`).
+1. **Versionamento do Recorte 2 e das correções de autenticação** (mediante autorização expressa de commit/push).
+2. **Recorte 3 — Gerenciamento de jornadas** (`T060`, `T061` Parcela B, `T024` Parcela B, `T030` Parcela B, `T063`, `T064`, `T065` Parcela B, `T140`), sem impedimentos reais identificados e reutilizando o Design System aprovado e o vínculo de clientes entregue no Recorte 2.
 
 ## Ambiente local
 

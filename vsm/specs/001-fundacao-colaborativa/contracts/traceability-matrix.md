@@ -31,8 +31,8 @@ Status significa planejamento ou cobertura prevista, não teste executado.
 | FR-011B | T052, T055-T056 | Histórico revogação test |
 | FR-011C | T049, T051, T056 | Último titular test |
 | FR-012 | T051-T058 | Convite consultor/jornada test |
-| FR-013 | T024, T059, T062 | Cadastro cliente test |
-| FR-014 | T059, T062 | Consulta clientes autorizados |
+| FR-013 | T024 (Parcela A), T030 (Parcela A), T059, T061 (Parcela A), T062, T065 (Parcela A), T139 | Cadastro cliente test |
+| FR-014 | T024 (Parcela A), T030 (Parcela A), T059, T061 (Parcela A), T062, T065 (Parcela A), T139 | Consulta e atualização de clientes autorizados |
 | FR-015 | T059, T062 | Múltiplas jornadas test |
 | FR-016 | T024, T060, T063 | Jornada vinculada test |
 | FR-016A | T060, T063 | Criação pelo consultor |
@@ -155,15 +155,15 @@ Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
 | AC11 | T059, T062 |
 | AC12 | T060, T063 |
 | AC13 | T060, T063 |
-| AC14 | T066-T069 |
+| AC14 | T024 (Parcela A), T030 (Parcela A), T059, T061 (Parcela A), T062, T065 (Parcela A), T139 |
 | AC15 | T066-T073 |
 | AC16 | T066-T073 |
 | AC17 | T074-T076 |
 | AC18 | T074-T076 |
 | AC19 | T107 |
 | AC20 | T107 |
-| AC21 | T107 |
-| AC22 | T126 |
+| AC21 | T024 (Parcela A), T030 (Parcela A), T059, T061 (Parcela A), T062, T065 (Parcela A), T139, T107 |
+| AC22 | T024 (Parcela A), T030 (Parcela A), T059, T062, T139, T126 |
 | AC23 | T075, T080, T083 |
 | AC24 | T075-T078 |
 | AC25 | T046, T075-T077 |

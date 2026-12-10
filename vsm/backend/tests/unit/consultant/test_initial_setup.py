@@ -143,3 +143,27 @@ def test_initial_consultant_uses_service_role_only_for_bootstrap(
     assert response.json() == {"status": "consultant_created"}
     assert calls[0][1]["headers"]["Authorization"] == "Bearer synthetic-service-role"
     assert calls[0][1]["json"] == {"p_auth_subject": str(UUID(subject))}
+
+
+def test_session_returns_401_when_supabase_auth_rejects_expired_token_with_403(
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("VSM_SUPABASE_URL", "http://supabase.invalid")
+    monkeypatch.setenv("VSM_SUPABASE_ANON_KEY", "synthetic-anon-key")
+
+    def fake_get(url: str, headers: dict[str, str], timeout: float) -> httpx.Response:
+        assert url == "http://supabase.invalid/auth/v1/user"
+        assert headers["Authorization"] == "Bearer expired-synthetic-token"
+        return httpx.Response(403, json={"code": 403, "msg": "invalid JWT"})
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+
+    client = TestClient(app)
+    response = client.get(
+        "/api/session",
+        headers={"Authorization": "Bearer expired-synthetic-token"},
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "invalid_session"}
+    assert response.headers.get("www-authenticate") == "Bearer"

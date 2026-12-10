@@ -8,6 +8,7 @@ import { Card } from "./components/ui/Card";
 import { FormField } from "./components/ui/FormField";
 import { StatusBanner } from "./components/ui/StatusBanner";
 import { supabase } from "./lib/supabase";
+import { ClientsSection } from "./pages/management/ClientsSection";
 
 type ConsultantSession = {
   identity: {
@@ -39,6 +40,7 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [sessionRetryTick, setSessionRetryTick] = useState(0);
   const initialSessionResolved = useRef(false);
 
   useEffect(() => {
@@ -118,31 +120,56 @@ export default function App() {
     }
 
     let active = true;
-    void fetch(`${apiBaseUrl}/api/session`, {
-      headers: { Authorization: `Bearer ${session.access_token}` },
-    })
-      .then(async (response) => {
+    const currentSession = session;
+    setError("");
+
+    async function validateSession() {
+      try {
+        let activeSession = currentSession;
+        let response = await fetch(`${apiBaseUrl}/api/session`, {
+          headers: { Authorization: `Bearer ${activeSession.access_token}` },
+        });
+
+        if (response.status === 401 && supabase) {
+          const { data, error: refreshError } = await supabase.auth.refreshSession();
+          if (
+            active &&
+            !refreshError &&
+            data.session &&
+            data.session.access_token !== activeSession.access_token
+          ) {
+            activeSession = data.session;
+            response = await fetch(`${apiBaseUrl}/api/session`, {
+              headers: { Authorization: `Bearer ${activeSession.access_token}` },
+            });
+          }
+        }
+
         if (!response.ok) {
           throw new Error("session_unavailable");
         }
-        return (await response.json()) as ConsultantSession;
-      })
-      .then((result) => {
+
+        const result = (await response.json()) as ConsultantSession;
         if (active) {
+          if (activeSession.access_token !== currentSession.access_token) {
+            setSession(activeSession);
+          }
           setConsultant(result);
           setSetupAvailable(result.setup_available);
         }
-      })
-      .catch(() => {
+      } catch {
         if (active) {
           setError(t("app.sessionError"));
         }
-      });
+      }
+    }
+
+    void validateSession();
 
     return () => {
       active = false;
     };
-  }, [session, t]);
+  }, [session, sessionRetryTick, t]);
 
   async function handleAuthentication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -261,6 +288,7 @@ export default function App() {
     !loading && session && consultant && !consultant.is_consultant && consultant.setup_available;
   const showSetupClosed =
     !loading && session && consultant && !consultant.is_consultant && !consultant.setup_available;
+  const showConsultancyArea = !loading && Boolean(session) && Boolean(consultant?.is_consultant);
 
   return (
     <main className="min-h-screen bg-[var(--vsm-surface-canvas)] px-4 py-10 text-[var(--vsm-text-primary)] sm:py-16">
@@ -279,183 +307,217 @@ export default function App() {
           </div>
         </header>
 
-        <section className="grid flex-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
-          <div className="max-w-xl">
-            <p className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-[var(--vsm-brand-primary)]">
-              {t("app.eyebrow")}
-            </p>
-            <h2 className="text-3xl font-semibold leading-tight tracking-tight text-[var(--vsm-text-primary)] sm:text-5xl">
-              {t("app.headline")}
-            </h2>
-            <p className="mt-5 text-base leading-7 text-[var(--vsm-text-secondary)] sm:mt-6 sm:text-lg sm:leading-8">
-              {t("app.description")}
-            </p>
-          </div>
+        {showConsultancyArea && session && consultant ? (
+          <section className="grid flex-1 items-start gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:gap-10">
+            <Card className="border-t-4 border-t-[var(--vsm-brand-governance)]">
+              <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-[var(--vsm-radius-md)] bg-[var(--vsm-brand-surface-soft)] text-[var(--vsm-brand-primary)]">
+                <ShieldCheck aria-hidden="true" size={23} />
+              </div>
+              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[var(--vsm-brand-primary)]">
+                {t("app.consultancy")}
+              </p>
+              <h2 className="mt-2 text-2xl font-semibold text-[var(--vsm-text-primary)]">
+                {t("app.consultancyArea")}
+              </h2>
+              <p className="mt-2 break-words text-[var(--vsm-text-secondary)]">
+                {consultant.identity.display_name || consultant.identity.email}
+              </p>
+              <Badge
+                className="mt-6 w-full"
+                data-vsm-badge="permission"
+                icon={
+                  consultant.can_invite_consultants ? (
+                    <ShieldCheck aria-hidden="true" size={18} />
+                  ) : (
+                    <Info aria-hidden="true" size={18} />
+                  )
+                }
+                tone={consultant.can_invite_consultants ? "governance" : "unavailable"}
+              >
+                {consultant.can_invite_consultants
+                  ? t("app.invitePermission")
+                  : t("app.noInvitePermission")}
+              </Badge>
+              <Button
+                className="mt-6"
+                disabled={submitting}
+                fullWidth
+                onClick={handleSignOut}
+                variant="secondary"
+              >
+                <LogOut aria-hidden="true" size={17} />
+                {t("app.signOut")}
+              </Button>
 
-          <Card className="border-t-4 border-t-[var(--vsm-brand-governance)]">
-            {loading && <StatusBanner state="info">{t("app.loading")}</StatusBanner>}
-            {!loading && session && !consultant && !error && (
-              <StatusBanner state="info">{t("app.loading")}</StatusBanner>
-            )}
-
-            {showAuth && (
-              <>
-                <h2 className="text-2xl font-semibold text-[var(--vsm-text-primary)]">
-                  {isSignup ? t("app.createAccount") : t("app.signIn")}
-                </h2>
-                <p className="mt-2 text-sm leading-6 text-[var(--vsm-text-secondary)]">
-                  {isSignup ? t("app.signupDescription") : t("app.signinDescription")}
-                </p>
-                <form className="mt-6 space-y-4" onSubmit={handleAuthentication}>
-                  {isSignup && (
-                    <FormField
-                      autoComplete="name"
-                      label={t("app.name")}
-                      onChange={(event) => setName(event.target.value)}
-                      required
-                      value={name}
-                    />
-                  )}
-                  <FormField
-                    autoComplete="email"
-                    label={t("app.email")}
-                    onChange={(event) => setEmail(event.target.value)}
-                    required
-                    type="email"
-                    value={email}
-                  />
-                  <FormField
-                    autoComplete={isSignup ? "new-password" : "current-password"}
-                    label={t("app.password")}
-                    onChange={(event) => setPassword(event.target.value)}
-                    required
-                    type="password"
-                    value={password}
-                  />
-                  <Button disabled={submitting} fullWidth type="submit" variant="primary">
-                    {submitting
-                      ? t("app.working")
-                      : isSignup
-                        ? t("app.createAccount")
-                        : t("app.signIn")}
-                  </Button>
-                </form>
-                {setupAvailable === true && (
-                  <p className="mt-5 text-center text-sm text-[var(--vsm-text-secondary)]">
-                    {isSignup ? t("app.haveAccount") : t("app.needAccount")}{" "}
-                    <Button
-                      onClick={() => setMode(isSignup ? "signin" : "signup")}
-                      variant="link"
-                    >
-                      {isSignup ? t("app.signIn") : t("app.createAccount")}
-                    </Button>
-                  </p>
-                )}
-              </>
-            )}
-
-            {showInitialSetup && (
-              <>
-                <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-[var(--vsm-radius-md)] bg-[var(--vsm-brand-surface-soft)] text-[var(--vsm-brand-primary)]">
-                  <ShieldCheck aria-hidden="true" size={23} />
-                </div>
-                <h2 className="text-2xl font-semibold text-[var(--vsm-text-primary)]">
-                  {t("app.setupTitle")}
-                </h2>
-                <p className="mt-2 text-sm leading-6 text-[var(--vsm-text-secondary)]">
-                  {t("app.setupDescription")}
-                </p>
-                <form className="mt-6 space-y-4" onSubmit={handleInitialSetup}>
-                  <FormField
-                    autoComplete="off"
-                    label={t("app.setupCode")}
-                    onChange={(event) => setBootstrapCode(event.target.value)}
-                    required
-                    type="password"
-                    value={bootstrapCode}
-                  />
-                  <Button disabled={submitting} fullWidth type="submit" variant="primary">
-                    {submitting ? t("app.working") : t("app.configureConsultancy")}
-                  </Button>
-                </form>
-              </>
-            )}
-
-            {showSetupClosed && (
-              <>
-                <h2 className="text-2xl font-semibold text-[var(--vsm-text-primary)]">
-                  {t("app.setupClosedTitle")}
-                </h2>
-                <StatusBanner className="mt-4" state="unavailable">
-                  {t("app.setupClosedDescription")}
+              {error && (
+                <StatusBanner className="mt-5" state="error">
+                  {error}
                 </StatusBanner>
-                <Button
-                  className="mt-6"
-                  disabled={submitting}
-                  fullWidth
-                  onClick={handleSignOut}
-                  variant="primary"
-                >
-                  {t("app.signOut")}
-                </Button>
-              </>
-            )}
+              )}
+              {notice && (
+                <StatusBanner className="mt-5" state="info">
+                  {notice}
+                </StatusBanner>
+              )}
+            </Card>
 
-            {!loading && session && consultant?.is_consultant && (
-              <>
-                <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-[var(--vsm-radius-md)] bg-[var(--vsm-brand-surface-soft)] text-[var(--vsm-brand-primary)]">
-                  <ShieldCheck aria-hidden="true" size={23} />
+            <ClientsSection accessToken={session.access_token} apiBaseUrl={apiBaseUrl} />
+          </section>
+        ) : (
+          <section className="grid flex-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+            <div className="max-w-xl">
+              <p className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-[var(--vsm-brand-primary)]">
+                {t("app.eyebrow")}
+              </p>
+              <h2 className="text-3xl font-semibold leading-tight tracking-tight text-[var(--vsm-text-primary)] sm:text-5xl">
+                {t("app.headline")}
+              </h2>
+              <p className="mt-5 text-base leading-7 text-[var(--vsm-text-secondary)] sm:mt-6 sm:text-lg sm:leading-8">
+                {t("app.description")}
+              </p>
+            </div>
+
+            <Card className="border-t-4 border-t-[var(--vsm-brand-governance)]">
+              {loading && <StatusBanner state="info">{t("app.loading")}</StatusBanner>}
+              {!loading && session && !consultant && !error && (
+                <StatusBanner state="info">{t("app.loading")}</StatusBanner>
+              )}
+
+              {showAuth && (
+                <>
+                  <h2 className="text-2xl font-semibold text-[var(--vsm-text-primary)]">
+                    {isSignup ? t("app.createAccount") : t("app.signIn")}
+                  </h2>
+                  <p className="mt-2 text-sm leading-6 text-[var(--vsm-text-secondary)]">
+                    {isSignup ? t("app.signupDescription") : t("app.signinDescription")}
+                  </p>
+                  <form className="mt-6 space-y-4" onSubmit={handleAuthentication}>
+                    {isSignup && (
+                      <FormField
+                        autoComplete="name"
+                        label={t("app.name")}
+                        onChange={(event) => setName(event.target.value)}
+                        required
+                        value={name}
+                      />
+                    )}
+                    <FormField
+                      autoComplete="email"
+                      label={t("app.email")}
+                      onChange={(event) => setEmail(event.target.value)}
+                      required
+                      type="email"
+                      value={email}
+                    />
+                    <FormField
+                      autoComplete={isSignup ? "new-password" : "current-password"}
+                      label={t("app.password")}
+                      onChange={(event) => setPassword(event.target.value)}
+                      required
+                      type="password"
+                      value={password}
+                    />
+                    <Button disabled={submitting} fullWidth type="submit" variant="primary">
+                      {submitting
+                        ? t("app.working")
+                        : isSignup
+                          ? t("app.createAccount")
+                          : t("app.signIn")}
+                    </Button>
+                  </form>
+                  {setupAvailable === true && (
+                    <p className="mt-5 text-center text-sm text-[var(--vsm-text-secondary)]">
+                      {isSignup ? t("app.haveAccount") : t("app.needAccount")}{" "}
+                      <Button
+                        onClick={() => setMode(isSignup ? "signin" : "signup")}
+                        variant="link"
+                      >
+                        {isSignup ? t("app.signIn") : t("app.createAccount")}
+                      </Button>
+                    </p>
+                  )}
+                </>
+              )}
+
+              {showInitialSetup && (
+                <>
+                  <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-[var(--vsm-radius-md)] bg-[var(--vsm-brand-surface-soft)] text-[var(--vsm-brand-primary)]">
+                    <ShieldCheck aria-hidden="true" size={23} />
+                  </div>
+                  <h2 className="text-2xl font-semibold text-[var(--vsm-text-primary)]">
+                    {t("app.setupTitle")}
+                  </h2>
+                  <p className="mt-2 text-sm leading-6 text-[var(--vsm-text-secondary)]">
+                    {t("app.setupDescription")}
+                  </p>
+                  <form className="mt-6 space-y-4" onSubmit={handleInitialSetup}>
+                    <FormField
+                      autoComplete="off"
+                      label={t("app.setupCode")}
+                      onChange={(event) => setBootstrapCode(event.target.value)}
+                      required
+                      type="password"
+                      value={bootstrapCode}
+                    />
+                    <Button disabled={submitting} fullWidth type="submit" variant="primary">
+                      {submitting ? t("app.working") : t("app.configureConsultancy")}
+                    </Button>
+                  </form>
+                </>
+              )}
+
+              {showSetupClosed && (
+                <>
+                  <h2 className="text-2xl font-semibold text-[var(--vsm-text-primary)]">
+                    {t("app.setupClosedTitle")}
+                  </h2>
+                  <StatusBanner className="mt-4" state="unavailable">
+                    {t("app.setupClosedDescription")}
+                  </StatusBanner>
+                  <Button
+                    className="mt-6"
+                    disabled={submitting}
+                    fullWidth
+                    onClick={handleSignOut}
+                    variant="primary"
+                  >
+                    {t("app.signOut")}
+                  </Button>
+                </>
+              )}
+
+              {error && (
+                <StatusBanner className="mt-5" state="error">
+                  {error}
+                </StatusBanner>
+              )}
+              {!loading && session && !consultant && error && (
+                <div className="mt-5 flex flex-wrap gap-3">
+                  <Button
+                    disabled={submitting}
+                    onClick={() => setSessionRetryTick((value) => value + 1)}
+                    variant="primary"
+                  >
+                    {t("app.retrySession")}
+                  </Button>
+                  <Button
+                    disabled={submitting}
+                    onClick={handleSignOut}
+                    variant="secondary"
+                  >
+                    <LogOut aria-hidden="true" size={17} />
+                    {t("app.signOut")}
+                  </Button>
                 </div>
-                <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[var(--vsm-brand-primary)]">
-                  {t("app.consultancy")}
-                </p>
-                <h2 className="mt-2 text-2xl font-semibold text-[var(--vsm-text-primary)]">
-                  {t("app.consultancyArea")}
-                </h2>
-                <p className="mt-2 text-[var(--vsm-text-secondary)]">
-                  {consultant.identity.display_name || consultant.identity.email}
-                </p>
-                <Badge
-                  className="mt-6 w-full"
-                  data-vsm-badge="permission"
-                  icon={
-                    consultant.can_invite_consultants ? (
-                      <ShieldCheck aria-hidden="true" size={18} />
-                    ) : (
-                      <Info aria-hidden="true" size={18} />
-                    )
-                  }
-                  tone={consultant.can_invite_consultants ? "governance" : "unavailable"}
-                >
-                  {consultant.can_invite_consultants
-                    ? t("app.invitePermission")
-                    : t("app.noInvitePermission")}
-                </Badge>
-                <Button
-                  className="mt-6"
-                  disabled={submitting}
-                  fullWidth
-                  onClick={handleSignOut}
-                  variant="secondary"
-                >
-                  <LogOut aria-hidden="true" size={17} />
-                  {t("app.signOut")}
-                </Button>
-              </>
-            )}
-
-            {error && (
-              <StatusBanner className="mt-5" state="error">
-                {error}
-              </StatusBanner>
-            )}
-            {notice && (
-              <StatusBanner className="mt-5" state="info">
-                {notice}
-              </StatusBanner>
-            )}
-          </Card>
-        </section>
+              )}
+              {notice && (
+                <StatusBanner className="mt-5" state="info">
+                  {notice}
+                </StatusBanner>
+              )}
+            </Card>
+          </section>
+        )}
 
         <footer className="mt-12 border-t border-[var(--vsm-border-default)] pt-5 text-sm text-[var(--vsm-text-secondary)]">
           {t("app.localEnvironment")}
