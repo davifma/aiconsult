@@ -27,14 +27,14 @@ Configuração de ferramentas e infraestrutura não representa implementação c
 - [x] T010 [P] Configurar secrets, .gitignore e ambiente em backend/app/core/ | Princípio XVII, NFR-009 a NFR-010 | Dep: T004 | Arquivos: .gitignore, backend/.env.example | Conclusão: secrets reais não são versionados | Evidência: .gitignore e exemplos sem credenciais | Testes: configuração
 - [x] T011 [P] Configurar Supabase local e migrations em supabase/ | FR-027, Princípio V | Dep: T001, T007 | Arquivos: supabase/config.toml, supabase/migrations/ | Conclusão: banco temporário e migrations são reproduzíveis | Evidência: migration dry-run sem migrations de negócio | Testes: migration
 - [x] T012 [P] Configurar fixtures sintéticas em backend/tests/fixtures/ e frontend/tests/fixtures/ | NFR-015 | Dep: T005, T007 | Arquivos: backend/tests/fixtures/, frontend/tests/fixtures/ | Conclusão: somente dados sintéticos são usados | Evidência: fixtures sintéticas verificadas | Testes: fixtures
-- [x] T013 Configurar GitHub Actions em ../.github/workflows/vsm-ci.yml | NFR-018 | Dep: T005, T006, T007, T010 | Arquivos: ../.github/workflows/vsm-ci.yml | Conclusão: pipeline executa unitários, build, backend e E2E | Evidência: configuração e testes validados localmente; execução no GitHub pendente de push | Testes: CI smoke
+- [x] T013 Configurar GitHub Actions em ../.github/workflows/vsm-ci.yml | NFR-018 | Dep: T005, T006, T007, T010 | Arquivos: ../.github/workflows/vsm-ci.yml | Conclusão: pipeline executa unitários, build, backend e E2E | Evidência: configuração validada localmente; [VSM CI, execução #1](https://github.com/davifma/aiconsult/actions/runs/48413041403) no push de main do commit 0e872d8418a1d26310e8093ba4389b78663c6673 concluída com sucesso em 1m07s; jobs frontend e backend aprovados | Testes: CI smoke
 
-**Ponto de verificação 1**: ferramentas, banco temporário, i18n-base e secret handling estão operacionais; nenhum serviço externo foi configurado.
+**Ponto de verificação 1**: T001-T013 concluídas; ferramentas, banco temporário, i18n-base e secret handling estão operacionais; nenhum serviço externo foi configurado. A validação remota da T013 está registrada acima.
 
 ## Fase 2: RED dos fundamentos
 
-- [ ] T014 [P] Escrever RED RLS para identidade, perfil e isolamento em supabase/tests/authorization.sql | FR-025 a FR-028, NFR-011 a NFR-012 | Dep: T011, T012 | Arquivos: supabase/tests/authorization.sql | Conclusão: testes negativos falham antes das políticas | Evidência: relatório RED | Testes: RLS
-- [ ] T015 [P] Escrever RED de migrations identity/consultor em backend/tests/unit/data/test_identity_consultant.py | FR-006 a FR-010 | Dep: T007, T011 | Arquivos: backend/tests/unit/data/test_identity_consultant.py | Conclusão: entidades e distinções falham antes da migration | Evidência: relatório RED | Testes: unit
+- [x] T014 [P] Escrever RED RLS para identidade, perfil e isolamento em supabase/tests/authorization.sql | FR-025 a FR-028, NFR-011 a NFR-012 | Dep: T011, T012 | Arquivos: supabase/tests/authorization.sql | Conclusão: testes negativos falham antes das políticas | Evidência: RED pré-migration (psql exit 3: public.identity ausente); GREEN pós-migrations (psql passou; fixtures e grants revertidos; zero políticas definitivas); revalidação 2026-12-10 passou novamente e confirmou zero linhas de teste após ROLLBACK | Risco residual: policies finais seguem pendentes em T029; RLS não está FORCE, portanto proprietário/superusuário pode ignorá-la | Testes: RLS
+- [x] T015 [P] Escrever RED de migrations identity/consultor em backend/tests/unit/data/test_identity_consultant.py | FR-006 a FR-010 | Dep: T007, T011 | Arquivos: backend/tests/unit/data/test_identity_consultant.py | Conclusão: entidades e distinções falham antes da migration | Evidência: RED pré-migration (3 falhas por schema ausente); GREEN pós-migrations (3 testes passaram; suite backend 5/5); revalidação 2026-12-10: Pytest 5/5 | Risco residual: Pytest emite aviso de depreciação Starlette/HTTPX; uv pip check também detecta METADATA inválido do pacote local vsm-backend no ambiente virtual, sem impedir a suíte | Testes: Pytest
 - [ ] T016 [P] Escrever RED de hierarquia de concessões em backend/tests/unit/permissions/test_permission_hierarchy.py | FR-011-01 a FR-011-04 | Dep: T007 | Arquivos: backend/tests/unit/permissions/test_permission_hierarchy.py | Conclusão: único concedente, aciclicidade e origem falham antes da implementação | Evidência: relatório RED | Testes: unit
 - [ ] T017 [P] Escrever RED de autorização em sessão ativa em backend/tests/unit/security/test_current_authorization.py | FR-030C | Dep: T007 | Arquivos: backend/tests/unit/security/test_current_authorization.py | Conclusão: mudança vigente não é reconhecida antes da implementação | Evidência: relatório RED | Testes: unit
 - [ ] T018 [P] Escrever RED i18n em frontend/tests/unit/i18n/test_locale.ts | NFR-001 a NFR-006 | Dep: T005, T008 | Arquivos: frontend/tests/unit/i18n/test_locale.ts | Conclusão: catálogo, fallback e região falham antes da implementação | Evidência: relatório RED | Testes: Vitest
@@ -42,12 +42,12 @@ Configuração de ferramentas e infraestrutura não representa implementação c
 - [ ] T020 [P] Escrever RED de cascata em backend/tests/unit/cascade/test_cascade.py | FR-030 a FR-030E | Dep: T007 | Arquivos: backend/tests/unit/cascade/test_cascade.py | Conclusão: eventos definitivos e cascata falham antes da implementação | Evidência: relatório RED | Testes: unit
 - [ ] T021 [P] Escrever RED de estados da exclusão em backend/tests/unit/deletion/test_deletion_states.py | FR-032-01, FR-032-02 | Dep: T007 | Arquivos: backend/tests/unit/deletion/test_deletion_states.py | Conclusão: cinco estados e transições falham antes da implementação | Evidência: relatório RED | Testes: unit
 
-**Ponto de verificação 2**: evidências RED foram registradas antes das migrations e implementações comportamentais.
+**Ponto de verificação 2**: T014 e T015 têm RED/GREEN registrados antes e depois das migrations. T016-T021 continuam pendentes; este checkpoint não declara esses testes concluídos.
 
 ## Fase 3: GREEN das fundações
 
-- [ ] T022 Criar migration identity/user_locale_preference em supabase/migrations/ | FR-006, NFR-001, NFR-005 | Dep: T014, T015 | Arquivos: supabase/migrations/*_identity.sql | Conclusão: data-model.md identity.status, identity.auth_subject e user_locale_preference.identity_id passam o RED correspondente | Evidência: migration aplicada | Testes: T015
-- [ ] T023 [P] Criar migration consultant_registration em supabase/migrations/ | FR-007, FR-010 | Dep: T022 | Arquivos: supabase/migrations/*_consultant_registration.sql | Conclusão: cadastro consultor independente é persistido | Evidência: migration GREEN | Testes: T015
+- [x] T022 Criar migration identity/user_locale_preference em supabase/migrations/ | FR-006, NFR-001, NFR-005 | Dep: T014, T015 | Arquivos: supabase/migrations/*_identity.sql | Conclusão: data-model.md identity.status, identity.auth_subject e user_locale_preference.identity_id passam o RED correspondente | Evidência: migration 20261209223500 aplicada em transação local; versão registrada em supabase_migrations.schema_migrations; catálogo verificado; T015 GREEN; CLI Supabase 3.5.0 listou versão local e registrada iguais em 2026-12-10 | Risco residual: aplicação e registro foram manuais; listagem oficial confirmou compatibilidade do histórico, mas replay em banco limpo não foi executado | Testes: T015, migration list
+- [x] T023 [P] Criar migration consultant_registration em supabase/migrations/ | FR-007, FR-010 | Dep: T022 | Arquivos: supabase/migrations/*_consultant_registration.sql | Conclusão: cadastro consultor independente é persistido | Evidência: migration 20261209223600 aplicada em transação local; registro separado e opcional, sem papel/permissão implícitos; T015 GREEN; CLI Supabase 3.5.0 listou versão local e registrada iguais em 2026-12-10 | Risco residual: aplicação e registro foram manuais; listagem oficial confirmou compatibilidade do histórico, mas replay em banco limpo não foi executado | Testes: T015, migration list
 - [ ] T024 [P] Criar migrations client, journey e participation em supabase/migrations/ | FR-013 a FR-020 | Dep: T022 | Arquivos: supabase/migrations/*_client_journey.sql | Conclusão: data-model.md journey.client_id e participation.identity_id/journey_id/profile são persistidos conforme o modelo | Evidência: migration GREEN | Testes: RLS futuros
 - [ ] T025 Criar migrations inclusion_permission e permission_grant em supabase/migrations/ | FR-010, FR-011-01 a FR-011-04 | Dep: T023, T016 | Arquivos: supabase/migrations/*_permission.sql | Conclusão: data-model.md inclusion_permission.current_grantor_id e permission_grant.status/grantor_identity_id/grantee_identity_id representam hierarquia acíclica no RED | Evidência: migration GREEN | Testes: T016
 - [ ] T026 [P] Criar migration permission_revocation em supabase/migrations/ | FR-011A a FR-030E | Dep: T025 | Arquivos: supabase/migrations/*_permission_revocation.sql | Conclusão: manual, automática e sucessão são persistidas | Evidência: migration GREEN | Testes: T020
@@ -64,7 +64,32 @@ Configuração de ferramentas e infraestrutura não representa implementação c
 - [ ] T037 Implementar máquina dos cinco estados em backend/app/services/account_deletion_state_service.py | FR-032-01, FR-032-02 | Dep: T021, T028 | Arquivos: backend/app/services/account_deletion_state_service.py | Conclusão: T021 passa GREEN | Evidência: Pytest | Testes: T021
 - [ ] T038 Criar redação segura de logs em backend/app/observability/ | NFR-013, NFR-016 | Dep: T032 | Arquivos: backend/app/observability/logging.py | Conclusão: logs não expõem credenciais/dados desnecessários | Evidência: secret/log scan | Testes: unit
 
-**Ponto de verificação 3**: migrations, RLS, autorização, i18n, retenção, cascata e estados passaram RED/GREEN.
+**Ponto de verificação 3**: T022-T023 passaram e o catálogo foi verificado. T024-T038 permanecem pendentes; em particular, T029 (policies RLS finais), autorização, i18n, retenção, cascata e estados ainda não estão concluídos.
+
+## Registro de aceite local do segundo bloco (2026-12-10)
+
+O responsável aprovou a continuidade do desenvolvimento exclusivamente local, com dados sintéticos e sem usuários reais. O aceite não equivale a autorização de publicação. Na revalidação: SQL RLS passou com ROLLBACK; Pytest 5/5; Vitest 1/1; Playwright 1/1; build frontend passou; REST, Auth, Storage e Studio responderam HTTP 200; a CLI Supabase 3.5.0 listou `20261209223500` e `20261209223600` sem divergência entre arquivos e histórico. As três tabelas permaneceram vazias após os testes.
+
+### Impedimentos reais à continuidade local
+
+- Nenhum impedimento funcional foi demonstrado pelos testes. Existe, contudo, uma falha verificável de integridade do ambiente Python: `uv pip check` não consegue ler o METADATA de `vsm-backend` na `.venv`. Pytest continua executando; a verificação de consistência dos pacotes permanece não confiável até reparo autorizado do ambiente.
+
+### Dívidas técnicas do ambiente local
+
+- Codificação do terminal ainda apresenta caracteres acentuados corrompidos.
+- A exibição de credenciais na inicialização não foi revalidada de ponta a ponta. A varredura de arquivos versionáveis e logs locais não encontrou padrões de credenciais; isso não comprova o conteúdo exibido no console.
+- Vector reinicia repetidamente (40 reinícios observados); o log mostra falha de conectividade ao endpoint Docker IPv6 na porta 2375. Nenhum acesso Docker desprotegido foi habilitado.
+- A CLI Supabase 3.6.0 está disponível; a versão 3.5.0 foi mantida sem atualização.
+- O histórico das migrations foi registrado manualmente. A CLI oficial reconhece e lista as versões, mas a reprodução num banco limpo ainda não foi verificada; não executar reset nem alterar o histórico sem autorização.
+- Os serviços locais estão publicados em `0.0.0.0` e `::` nas portas 54321, 54322, 54323, 54324 e 54327. Considerado risco aceito para este ambiente local sintético; não implica exposição autorizada em ambientes compartilhados.
+
+### Requisitos obrigatórios antes da publicação
+
+- Restringir ou proteger as bindings de rede e validar a ausência de exposição indevida de serviços/credenciais.
+- Concluir T029 e os testes de autorização/RLS, além dos fluxos de autenticação e autorização previstos.
+- Aprovar e validar retenção, exclusão, sucessão, privacidade, auditoria, transporte seguro, gestão de segredos, backup/restauração e limites/custos, incluindo os gates correspondentes das tarefas T104-T122.
+
+Este aceite não altera requisitos, Constituição ou status das tarefas pendentes e não autoriza qualquer mudança no banco ou no ambiente.
 
 ## Fase 4 - US1 Identidade e autenticação
 
