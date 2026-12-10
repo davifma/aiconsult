@@ -1,20 +1,20 @@
 # Estado de testes e verificações
 
-**Última evidência automatizada registrada:** 2026-12-10, lote final da sessão anterior.  
-**Última evidência manual registrada:** 2026-12-10, validação completa no navegador e aceite formal da primeira entrega funcional pelo responsável pelo produto.  
-**Esta atualização foi produzida sem repetir testes automatizados.** Os resultados automatizados abaixo preservam as saídas já registradas; os resultados manuais refletem as validações confirmadas pelo responsável pelo produto.
+**Última evidência automatizada de frontend registrada:** 2026-12-10, Recorte 1 (`T133–T137`: Vitest `7/7`, build TypeScript/Vite GREEN, Playwright Chromium `6/6`).  
+**Última evidência automatizada de backend/SQL/RLS registrada:** 2026-12-10, primeira entrega funcional (não repetidos no Recorte 1 por ausência de alteração em backend, banco ou regras de negócio, conforme Princípio XIX).  
+**Última evidência manual registrada:** 2026-12-10, aceite formal da primeira entrega funcional (preservado) e **aceite visual humano explícito do Recorte 1 (`T138`)** após aprovação dos cinco testes manuais no navegador.
 
 ## Últimos resultados registrados
 
 | Verificação | Resultado registrado | Escopo e limites |
 |---|---|---|
-| Pytest | 12 passaram; 1 aviso de depreciação Starlette/HTTPX | Suíte backend existente; chamadas externas usadas pelos testes de setup são simuladas. |
-| Vitest | 1 passou | Renderização/formulário pt-BR; cliente Supabase e `fetch` são simulados. |
-| Playwright Chromium | 2 passaram | Página inicial e fluxo cadastro → bootstrap → área Consultoria → logout → login. No teste de fluxo, endpoints API/Auth são interceptados com dados sintéticos; não é prova de signup persistente pelo Supabase Auth real. |
-| SQL/RLS | `authorization.sql` e `first_consultant.sql` passaram | PostgreSQL/Supabase local real; operações em transação encerradas por `ROLLBACK`. O teste do trigger Auth→identity/locale e do bootstrap é sintético e transacional. |
-| Build frontend | TypeScript e Vite concluídos | Aviso: bundle JavaScript principal de aproximadamente 509,21 kB após minificação, acima do limite de aviso de 500 kB. |
+| Pytest | 12 passaram; 1 aviso de depreciação Starlette/HTTPX *(evidência preservada, não repetido no Recorte 1)* | Suíte backend existente; chamadas externas usadas pelos testes de setup são simuladas. Não repetido em `T133–T137` porque nenhuma regra de backend foi alterada (Princípio XIX). |
+| Vitest | **7 passaram** (`tokens.test.ts` 6/6 + `App.test.tsx` 1/1) | Fonte única `tokens.css` + paridade `tokens.ts`, 5 hex institucionais, contraste WCAG 2.2 AA, separação de 5 estados funcionais, ausência de `teal` legado e renderização pt-BR (`supabase` e `fetch` simulados). |
+| Playwright Chromium | **6 passaram** (`foundation.spec.ts` 1/1 + `initial-consultant.spec.ts` 1/1 + `visual-accessibility.spec.ts` 4/4) | Fluxo inicial + tokens institucionais aplicados (`#3997F0` / `#1269BC`), navegação por teclado e `:focus-visible`, estados com ícone+texto+ARIA e responsividade (`1280x800` e `375x812`). Endpoints API/Auth interceptados sinteticamente. |
+| SQL/RLS | `authorization.sql` e `first_consultant.sql` passaram *(evidência preservada, não repetido no Recorte 1)* | PostgreSQL/Supabase local real com `ROLLBACK`. Não repetido em `T133–T137` porque não houve alteração de banco/migrations (Princípio XIX). |
+| Build frontend | TypeScript e Vite concluídos (`BUILD_EXIT=0`, CSS `18,52 kB`, JS principal `545,23 kB`) | Aviso: bundle JavaScript principal acima do limite de aviso de 500 kB (dívida acompanhada em `TECHNICAL-DEBT.md`). |
 | Histórico de migrations | CLI Supabase 3.5.0 listou cinco versões locais iguais às registradas no stack local | Não prova replay completo em banco limpo. As migrations base T022/T023 tiveram registro/aplicação manual anteriormente. |
-| Browser manual | **Aceito formalmente (2026-12-10):** configuração inicial do primeiro consultor, acesso à Área da Consultoria com permissão de incluir consultores, persistência da sessão após reload (`F5`), encerramento de sessão sem exibição de cadastro espontâneo, rejeição de login com senha incorreta e novo login mantendo cadastro e permissão adicional em `127.0.0.1:5173` | Validação real ponta a ponta no ambiente local (Supabase Auth + FastAPI + PostgreSQL) com conta sintética. Aprova exclusivamente o primeiro recorte vertical (`AC1`, `AC4` e parte de `AC25`); não conclui integralmente US1 nem os demais critérios do incremento. |
+| Browser manual | **1ª entrega funcional:** aceita formalmente (2026-12-10, preservada). **Recorte 1 visual (`T138`):** **aceito formalmente em 2026-12-10** após os 5 testes manuais em `127.0.0.1:5173` (identidade visual institucional, navegação por teclado e foco visível, mensagens de erro independentes de cor, Área da Consultoria e responsividade) | Aceite restrito às telas existentes adequadas no Recorte 1; **não declara conformidade integral com WCAG 2.2 nível AA** (revisão integral permanece em `T121` e nas telas futuras) nem conclusão integral do incremento. |
 | Resíduos | Contagens registradas como zero após os testes SQL automatizados (antes da conta sintética criada pelo usuário no aceite manual) | Não apagar nem resetar a conta sintética criada pelo usuário para o aceite local. |
 
 O início da saída Vitest foi registrado às 11:18:47 em 2026-12-10. As outras saídas foram produzidas no mesmo lote, mas não contêm carimbo individual confiável; não inferir horário exato. A árvore do browser confirmou o formulário de criação de conta e o título Consultoria VSM.
@@ -26,9 +26,10 @@ O início da saída Vitest foi registrado às 11:18:47 em 2026-12-10. As outras 
 | Pytest | `backend/tests/test_health.py`, `backend/tests/test_localization.py` | Health e formatação pt-BR. |
 | Pytest + PostgreSQL | `backend/tests/unit/data/test_identity_consultant.py` | Colunas/restrições de identidade, preferência e cadastro; SQL usa transações com rollback. |
 | Pytest API | `backend/tests/unit/consultant/test_initial_setup.py` | Ausência de bearer, configuração/availability, status e serviço-role no bootstrap; dependências HTTPX são mockadas. |
-| Vitest | `frontend/src/App.test.tsx` | Formulário pt-BR; `supabase` e `fetch` simulados. |
+| Vitest | `frontend/src/App.test.tsx`, `frontend/tests/unit/design-system/tokens.test.ts` | Formulário pt-BR (`supabase`/`fetch` simulados); fonte única `tokens.css` + paridade `tokens.ts`, 5 hex institucionais, contraste WCAG 2.2 AA, separação de estados funcionais e ausência de `teal` legado. |
 | Playwright | `frontend/tests/e2e/foundation.spec.ts` | Carregamento local e formulário inicial. |
 | Playwright | `frontend/tests/e2e/initial-consultant.spec.ts` | Fluxo visual de auth/bootstrap/logout/login com respostas sintéticas interceptadas. |
+| Playwright | `frontend/tests/e2e/visual-accessibility.spec.ts` | Design Tokens institucionais aplicados, navegação por teclado + `:focus-visible`, estados/permissões com ícone+texto+ARIA e responsividade (`1280x800` e `375x812`). |
 | SQL | `supabase/tests/authorization.sql` | RLS positiva própria e negativa cruzada, anon e rollback. |
 | SQL | `supabase/tests/first_consultant.sql` | Trigger Auth→identity/preferência, origem, bootstrap único, status e RLS; rollback integral. |
 | Fixture | `backend/tests/fixtures/synthetic-user.json`, `frontend/tests/fixtures/synthetic-user.json` | Dados sintéticos do backend e do frontend. |
@@ -42,13 +43,15 @@ O início da saída Vitest foi registrado às 11:18:47 em 2026-12-10. As outras 
 
 ## Indicadores de cobertura (evidências existentes)
 
-- **Tarefas em `tasks.md`:** 26/132 concluídas (19,7%); 106 pendentes.
-- **Checklist de requisitos:** 29/36 atendidos (80,6%); 7 pendentes.
-- **Critérios de aceitação (`spec.md`):** 2/76 validados no recorte local (`AC1`, `AC4`), 1 parcialmente validado (`AC25` — persistência entre sessões no fluxo e-mail/senha) e 73 pendentes (`AC2, AC3, AC5–AC24, AC26–AC76`), além de `SC-001–SC-016` pendentes.
+- **Tarefas em `tasks.md`:** **32/141 concluídas (22,7%)**; **109 pendentes** (Recorte 1 `T133–T138` integralmente concluído e aceito).
+- **Checklist de requisitos:** **34/42 atendidos (81,0%)**; 8 pendentes.
+- **Critérios de aceitação (`spec.md` — 85 no total):** `AC1` e `AC4` validados com aceite humano no 1º recorte (`AC25` parcial); `AC77`, `AC78`, `AC81`, `AC82` e parcela da interface existente de `AC79`, `AC80`, `AC83` e `AC84` validados com evidências automatizadas e aceite visual humano no Recorte 1 (sem declarar conformidade integral WCAG 2.2 AA nem conclusão do incremento); demais critérios e `SC-001–SC-020` pendentes.
+- **Pipeline remoto `VSM CI`:** falha conhecida na execução #3 (`48612076992`) **permanece pendente de correção** como dívida técnica — não considerar resolvida.
 
 ## Critérios ainda não verificados
 
-- Cobertura integral dos 76 critérios de aceitação (73 ainda pendentes + conclusão integral de `AC25`) e dos SC-001–SC-016 da [especificação](./specs/001-fundacao-colaborativa/spec.md).
+- Revisão integral de acessibilidade WCAG 2.2 nível AA em todas as telas futuras do incremento (`T121`) — o aceite visual do Recorte 1 não comprova conformidade integral do produto.
+- Cobertura integral dos 85 critérios de aceitação e dos SC-001–SC-020 da [especificação](./specs/001-fundacao-colaborativa/spec.md).
 - Restante de US1: OAuth Google (`AC2`), recuperação de senha (`AC3`) e edição de dados próprios/preferências (`FR-005`).
 - Convites de plataforma e de jornada, aceitação por destinatário, delegação e não herança de clientes/jornadas.
 - Clientes, jornadas, participação, autorização completa por cliente/jornada/perfil e teste direto cross-profile.

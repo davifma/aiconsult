@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { BriefcaseBusiness, LogOut, ShieldCheck } from "lucide-react";
+import { BriefcaseBusiness, Info, LogOut, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Badge } from "./components/ui/Badge";
+import { Button } from "./components/ui/Button";
+import { Card } from "./components/ui/Card";
+import { FormField } from "./components/ui/FormField";
+import { StatusBanner } from "./components/ui/StatusBanner";
 import { supabase } from "./lib/supabase";
 
 type ConsultantSession = {
@@ -258,102 +263,92 @@ export default function App() {
     !loading && session && consultant && !consultant.is_consultant && !consultant.setup_available;
 
   return (
-    <main className="min-h-screen bg-[#f4f6f7] px-4 py-10 text-slate-900 sm:py-16">
+    <main className="min-h-screen bg-[var(--vsm-surface-canvas)] px-4 py-10 text-[var(--vsm-text-primary)] sm:py-16">
       <div className="mx-auto flex min-h-[70vh] max-w-5xl flex-col">
-        <header className="mb-12 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-800 text-white">
+        <header className="mb-10 flex items-center gap-3.5 sm:mb-12">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--vsm-radius-md)] bg-[var(--vsm-brand-governance)] text-[var(--vsm-text-primary)]">
             <BriefcaseBusiness aria-hidden="true" size={22} />
           </div>
           <div>
-            <p className="text-sm font-semibold tracking-[0.16em] text-teal-800">VSM</p>
-            <h1 className="text-xl font-semibold">{t("app.title")}</h1>
+            <p className="text-sm font-semibold tracking-[0.16em] text-[var(--vsm-brand-primary)]">
+              VSM
+            </p>
+            <h1 className="text-xl font-semibold text-[var(--vsm-text-primary)]">
+              {t("app.title")}
+            </h1>
           </div>
         </header>
 
-        <section className="grid flex-1 items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
+        <section className="grid flex-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
           <div className="max-w-xl">
-            <p className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-teal-800">
+            <p className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-[var(--vsm-brand-primary)]">
               {t("app.eyebrow")}
             </p>
-            <h2 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+            <h2 className="text-3xl font-semibold leading-tight tracking-tight text-[var(--vsm-text-primary)] sm:text-5xl">
               {t("app.headline")}
             </h2>
-            <p className="mt-6 text-lg leading-8 text-slate-600">{t("app.description")}</p>
+            <p className="mt-5 text-base leading-7 text-[var(--vsm-text-secondary)] sm:mt-6 sm:text-lg sm:leading-8">
+              {t("app.description")}
+            </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_20px_60px_-35px_rgba(15,23,42,0.35)] sm:p-8">
-            {loading && (
-              <p role="status" className="text-slate-600">
-                {t("app.loading")}
-              </p>
-            )}
+          <Card className="border-t-4 border-t-[var(--vsm-brand-governance)]">
+            {loading && <StatusBanner state="info">{t("app.loading")}</StatusBanner>}
             {!loading && session && !consultant && !error && (
-              <p role="status" className="text-slate-600">
-                {t("app.loading")}
-              </p>
+              <StatusBanner state="info">{t("app.loading")}</StatusBanner>
             )}
 
             {showAuth && (
               <>
-                <h2 className="text-2xl font-semibold">
+                <h2 className="text-2xl font-semibold text-[var(--vsm-text-primary)]">
                   {isSignup ? t("app.createAccount") : t("app.signIn")}
                 </h2>
-                <p className="mt-2 text-sm leading-6 text-slate-600">
+                <p className="mt-2 text-sm leading-6 text-[var(--vsm-text-secondary)]">
                   {isSignup ? t("app.signupDescription") : t("app.signinDescription")}
                 </p>
                 <form className="mt-6 space-y-4" onSubmit={handleAuthentication}>
                   {isSignup && (
-                    <label className="block text-sm font-medium">
-                      {t("app.name")}
-                      <input
-                        autoComplete="name"
-                        className="form-input mt-2"
-                        onChange={(event) => setName(event.target.value)}
-                        required
-                        value={name}
-                      />
-                    </label>
+                    <FormField
+                      autoComplete="name"
+                      label={t("app.name")}
+                      onChange={(event) => setName(event.target.value)}
+                      required
+                      value={name}
+                    />
                   )}
-                  <label className="block text-sm font-medium">
-                    {t("app.email")}
-                    <input
-                      autoComplete="email"
-                      className="form-input mt-2"
-                      onChange={(event) => setEmail(event.target.value)}
-                      required
-                      type="email"
-                      value={email}
-                    />
-                  </label>
-                  <label className="block text-sm font-medium">
-                    {t("app.password")}
-                    <input
-                      autoComplete={isSignup ? "new-password" : "current-password"}
-                      className="form-input mt-2"
-                      onChange={(event) => setPassword(event.target.value)}
-                      required
-                      type="password"
-                      value={password}
-                    />
-                  </label>
-                  <button className="primary-button w-full" disabled={submitting} type="submit">
+                  <FormField
+                    autoComplete="email"
+                    label={t("app.email")}
+                    onChange={(event) => setEmail(event.target.value)}
+                    required
+                    type="email"
+                    value={email}
+                  />
+                  <FormField
+                    autoComplete={isSignup ? "new-password" : "current-password"}
+                    label={t("app.password")}
+                    onChange={(event) => setPassword(event.target.value)}
+                    required
+                    type="password"
+                    value={password}
+                  />
+                  <Button disabled={submitting} fullWidth type="submit" variant="primary">
                     {submitting
                       ? t("app.working")
                       : isSignup
                         ? t("app.createAccount")
                         : t("app.signIn")}
-                  </button>
+                  </Button>
                 </form>
                 {setupAvailable === true && (
-                  <p className="mt-5 text-center text-sm text-slate-600">
+                  <p className="mt-5 text-center text-sm text-[var(--vsm-text-secondary)]">
                     {isSignup ? t("app.haveAccount") : t("app.needAccount")}{" "}
-                    <button
-                      className="font-semibold text-teal-800 underline-offset-4 hover:underline"
+                    <Button
                       onClick={() => setMode(isSignup ? "signin" : "signup")}
-                      type="button"
+                      variant="link"
                     >
                       {isSignup ? t("app.signIn") : t("app.createAccount")}
-                    </button>
+                    </Button>
                   </p>
                 )}
               </>
@@ -361,93 +356,108 @@ export default function App() {
 
             {showInitialSetup && (
               <>
-                <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-800">
+                <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-[var(--vsm-radius-md)] bg-[var(--vsm-brand-surface-soft)] text-[var(--vsm-brand-primary)]">
                   <ShieldCheck aria-hidden="true" size={23} />
                 </div>
-                <h2 className="text-2xl font-semibold">{t("app.setupTitle")}</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-600">
+                <h2 className="text-2xl font-semibold text-[var(--vsm-text-primary)]">
+                  {t("app.setupTitle")}
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-[var(--vsm-text-secondary)]">
                   {t("app.setupDescription")}
                 </p>
                 <form className="mt-6 space-y-4" onSubmit={handleInitialSetup}>
-                  <label className="block text-sm font-medium">
-                    {t("app.setupCode")}
-                    <input
-                      autoComplete="off"
-                      className="form-input mt-2"
-                      onChange={(event) => setBootstrapCode(event.target.value)}
-                      required
-                      type="password"
-                      value={bootstrapCode}
-                    />
-                  </label>
-                  <button className="primary-button w-full" disabled={submitting} type="submit">
+                  <FormField
+                    autoComplete="off"
+                    label={t("app.setupCode")}
+                    onChange={(event) => setBootstrapCode(event.target.value)}
+                    required
+                    type="password"
+                    value={bootstrapCode}
+                  />
+                  <Button disabled={submitting} fullWidth type="submit" variant="primary">
                     {submitting ? t("app.working") : t("app.configureConsultancy")}
-                  </button>
+                  </Button>
                 </form>
               </>
             )}
 
             {showSetupClosed && (
               <>
-                <h2 className="text-2xl font-semibold">{t("app.setupClosedTitle")}</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-600">
+                <h2 className="text-2xl font-semibold text-[var(--vsm-text-primary)]">
+                  {t("app.setupClosedTitle")}
+                </h2>
+                <StatusBanner className="mt-4" state="unavailable">
                   {t("app.setupClosedDescription")}
-                </p>
-                <button
-                  className="primary-button mt-6 w-full"
+                </StatusBanner>
+                <Button
+                  className="mt-6"
                   disabled={submitting}
+                  fullWidth
                   onClick={handleSignOut}
-                  type="button"
+                  variant="primary"
                 >
                   {t("app.signOut")}
-                </button>
+                </Button>
               </>
             )}
 
             {!loading && session && consultant?.is_consultant && (
               <>
-                <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-800">
+                <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-[var(--vsm-radius-md)] bg-[var(--vsm-brand-surface-soft)] text-[var(--vsm-brand-primary)]">
                   <ShieldCheck aria-hidden="true" size={23} />
                 </div>
-                <p className="text-sm font-semibold uppercase tracking-[0.12em] text-teal-800">
+                <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[var(--vsm-brand-primary)]">
                   {t("app.consultancy")}
                 </p>
-                <h2 className="mt-2 text-2xl font-semibold">
+                <h2 className="mt-2 text-2xl font-semibold text-[var(--vsm-text-primary)]">
                   {t("app.consultancyArea")}
                 </h2>
-                <p className="mt-2 text-slate-600">
+                <p className="mt-2 text-[var(--vsm-text-secondary)]">
                   {consultant.identity.display_name || consultant.identity.email}
                 </p>
-                <div className="mt-6 rounded-xl bg-teal-50 p-4 text-sm text-teal-950">
+                <Badge
+                  className="mt-6 w-full"
+                  data-vsm-badge="permission"
+                  icon={
+                    consultant.can_invite_consultants ? (
+                      <ShieldCheck aria-hidden="true" size={18} />
+                    ) : (
+                      <Info aria-hidden="true" size={18} />
+                    )
+                  }
+                  tone={consultant.can_invite_consultants ? "governance" : "unavailable"}
+                >
                   {consultant.can_invite_consultants
                     ? t("app.invitePermission")
                     : t("app.noInvitePermission")}
-                </div>
-                <button
-                  className="secondary-button mt-6 w-full"
+                </Badge>
+                <Button
+                  className="mt-6"
                   disabled={submitting}
+                  fullWidth
                   onClick={handleSignOut}
-                  type="button"
+                  variant="secondary"
                 >
                   <LogOut aria-hidden="true" size={17} />
                   {t("app.signOut")}
-                </button>
+                </Button>
               </>
             )}
 
             {error && (
-              <p className="mt-5 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
+              <StatusBanner className="mt-5" state="error">
                 {error}
-              </p>
+              </StatusBanner>
             )}
             {notice && (
-              <p className="mt-5 rounded-lg bg-teal-50 px-4 py-3 text-sm text-teal-900" role="status">
+              <StatusBanner className="mt-5" state="info">
                 {notice}
-              </p>
+              </StatusBanner>
             )}
-          </div>
+          </Card>
         </section>
-        <footer className="mt-12 border-t border-slate-200 pt-5 text-sm text-slate-500">
+
+        <footer className="mt-12 border-t border-[var(--vsm-border-default)] pt-5 text-sm text-[var(--vsm-text-secondary)]">
           {t("app.localEnvironment")}
         </footer>
       </div>

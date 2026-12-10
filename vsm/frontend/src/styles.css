@@ -1,62 +1,46 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
 
 :root {
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #0f172a;
-  background: #f4f6f7;
+  font-family: var(--vsm-font-sans);
+  color: var(--vsm-text-primary);
+  background-color: var(--vsm-surface-canvas);
 }
 
-.form-input {
+body {
+  margin: 0;
+  background-color: var(--vsm-surface-canvas);
+  color: var(--vsm-text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--vsm-focus-ring);
+  outline-offset: 2px;
+}
+
+.vsm-input {
   display: block;
   width: 100%;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.65rem;
-  background: white;
-  padding: 0.75rem 0.875rem;
-  color: #0f172a;
-  outline: none;
+  border: 1px solid var(--vsm-border-default);
+  border-radius: var(--vsm-radius-md);
+  background-color: var(--vsm-surface-card);
+  padding: var(--vsm-space-3) 0.875rem;
+  color: var(--vsm-text-primary);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
-.form-input:focus {
-  border-color: #0f766e;
-  box-shadow: 0 0 0 3px rgb(15 118 110 / 14%);
+.vsm-input:hover:not(:disabled) {
+  border-color: var(--vsm-border-strong);
 }
 
-.primary-button,
-.secondary-button {
-  display: inline-flex;
-  min-height: 2.9rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  border-radius: 0.65rem;
-  padding: 0.75rem 1rem;
-  font-weight: 600;
-  transition: background-color 150ms ease, border-color 150ms ease;
+.vsm-input:focus-visible {
+  border-color: var(--vsm-focus-ring);
+  box-shadow: 0 0 0 3px var(--vsm-focus-halo);
+  outline: 2px solid var(--vsm-focus-ring);
+  outline-offset: 1px;
 }
 
-.primary-button {
-  background: #115e59;
-  color: white;
-}
-
-.primary-button:hover:not(:disabled) {
-  background: #134e4a;
-}
-
-.secondary-button {
-  border: 1px solid #cbd5e1;
-  background: white;
-  color: #334155;
-}
-
-.secondary-button:hover:not(:disabled) {
-  border-color: #94a3b8;
-  background: #f8fafc;
-}
-
-.primary-button:disabled,
-.secondary-button:disabled {
-  cursor: wait;
-  opacity: 0.65;
+.vsm-input[aria-invalid="true"] {
+  border-color: var(--vsm-state-error-accent);
 }

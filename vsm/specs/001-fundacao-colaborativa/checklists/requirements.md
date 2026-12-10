@@ -60,8 +60,8 @@
 - [x] Acessibilidade WCAG 2.2 nível AA, comunicação independente de cor e separação entre cores institucionais e estados funcionais possuem critérios objetivos e verificáveis (`NFR-025`, `NFR-026`, `VIS-003`, `VIS-004`, `AC77` a `AC82`, `SC-017`, `SC-018`).
 - [x] Aplicação da identidade visual contempla expressamente a adequação incremental da interface existente e as próximas funcionalidades de clientes e jornadas, mantendo fora de escopo os mapas e tipos de uso do Alpha proMpto sem impedimento estrutural.
 - [x] Requisitos e critérios de aceite incremental com aprovação humana, classificação proporcional de pendências, continuidade independente do agente e convergência integral estão especificados (`NFR-027` a `NFR-030`, `INC-001` a `INC-003`, `AC83` a `AC85`, `SC-019`, `SC-020`).
-- [ ] Planejamento técnico (`plan.md`), tarefas (`tasks.md`) e contratos de rastreabilidade/testes ainda não foram adequados à Constituição 1.2.0.
-- [ ] Verificações de Design Tokens e acessibilidade WCAG 2.2 nível AA ainda não foram executadas sobre a interface existente adequada e sobre clientes e jornadas.
+- [x] Planejamento técnico (`plan.md`), tarefas (`tasks.md`) e contratos de rastreabilidade/testes foram adequados à Constituição 1.2.0 e validados em análise de consistência (`/speckit-analyze`).
+- [ ] Verificações de Design Tokens e acessibilidade WCAG 2.2 nível AA executadas e aprovadas sobre a interface existente adequada (Recorte 1, `T133–T138` em 2026-12-10); ainda pendentes sobre clientes e jornadas (Recortes 2 e 3) e revisão integral (`T121`).
 
 ## Notes
 

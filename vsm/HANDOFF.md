@@ -5,19 +5,14 @@
 
 ## Estado atual
 
-O incremento vigente é a fundação colaborativa. O recorte vertical mais recente implementa o primeiro acesso pelo navegador: cadastro e autenticação por e-mail/senha, configuração protegida do primeiro consultor, identidade, cadastro de consultor, permissão inicial, área da Consultoria, logout e novo login.
+O incremento vigente é a fundação colaborativa (`001-fundacao-colaborativa`), alinhada à Constituição **`1.2.0`** (19 princípios).
 
-O responsável pelo produto autorizou a continuidade local e esse recorte de implementação. A execução técnica passou pelos testes registrados em [TEST-STATUS.md](./TEST-STATUS.md), e o responsável concluiu integralmente os testes manuais no navegador contra o stack local real, **aprovando formalmente a primeira entrega funcional** em 2026-12-10:
+- **Primeira entrega funcional (formalmente aceita em 2026-12-10, preservada sem reabertura)**: cadastro/autenticação por e-mail e senha, configuração protegida do primeiro consultor, identidade, cadastro de consultor, permissão inicial, Área da Consultoria, persistência no recarregamento, logout sem opção de cadastro espontâneo, rejeição de senha incorreta e novo login.
+- **Recorte 1 — Identidade visual e Design System incremental (`T133–T138` concluídas e formalmente aceitas em 2026-12-10)**: Design Tokens centralizados com fonte única em `frontend/src/styles/tokens.css` (paridade automatizada com `tokens.ts`), paleta institucional (`#3997F0` principal) + variantes acessíveis WCAG 2.2 AA + 5 estados funcionais independentes, 5 componentes reutilizáveis mínimos (`Button`, `FormField`, `Card`, `StatusBanner`, `Badge`) e adequação visual das telas existentes com remoção integral dos `teal` legados. Evidências automatizadas (`Vitest 7/7`, `Playwright 6/6`, `build GREEN`) e os cinco testes manuais (identidade visual institucional, navegação por teclado e foco visível, mensagens de erro independentes de cor, Área da Consultoria e responsividade) foram **formalmente aprovados pelo responsável pelo produto em 2026-12-10** ("Os cinco testes manuais funcionaram. Aprovo a identidade visual e o encerramento da T138.").
 
-- configuração inicial protegida do primeiro consultor e acesso à Área da Consultoria com a permissão adicional de incluir consultores;
-- persistência da sessão após atualizar a página (`F5`);
-- encerramento da sessão (`logout`) e ausência da opção de cadastro espontâneo (`setup_available: false`);
-- rejeição de login com senha incorreta;
-- novo login com manutenção do cadastro de consultor e da permissão adicional.
+**Escopo dos aceites:** a aprovação da primeira entrega refere-se exclusivamente ao primeiro recorte funcional local, e o aceite visual do Recorte 1 (`T138`) refere-se exclusivamente às telas existentes adequadas — **nenhum deles declara conformidade integral com WCAG 2.2 AA nem conclusão integral de histórias de usuário ou do incremento**.
 
-**Escopo do aceite:** a aprovação formal refere-se **exclusivamente a este primeiro recorte funcional local** e **não equivale à conclusão integral das histórias de usuário** do incremento (US1 ainda mantém pendentes Google OAuth, recuperação de senha, edição de dados próprios e preferências; os cenários de convites, delegação e isolamento de clientes/jornadas permanecem pendentes).
-
-A conta inicial sintética configurada localmente pelo usuário deve ser preservada; não recriar a conta inicial nem reinicializar o banco de dados. O fluxo funcional pode ser experimentado em [http://127.0.0.1:5173](http://127.0.0.1:5173).
+A conta inicial sintética configurada localmente pelo usuário permanece preservada; não recriar a conta inicial nem reinicializar o banco de dados. A interface local pode ser avaliada em [http://127.0.0.1:5173](http://127.0.0.1:5173).
 
 ## Integração Spec Kit e ambiente de agentes
 
@@ -25,17 +20,18 @@ Em 2026-12-10, com autorização expressa, a integração do GitHub Spec Kit foi
 
 ## Git e alterações pendentes
 
-Últimos commits em `main` (alinhada com `origin/main`):
+Últimos commits em `main` (alinhada com `origin/main` antes dos artefatos de adequação 1.2.0 e do Recorte 1):
+- `d4a93a8` — `docs(vsm): atualizar constituicao para v1.2.0` (2026-12-10);
 - `9d663d7e3026bc83386a8b852618ee2228300f6f` — `chore(vsm): migrar integracao do Spec Kit para Antigravity` (2026-12-10);
-- `af0a9e82e348253ac238f92a73a76f366214cd7f` — `feat(vsm): entregar e validar configuracao do primeiro consultor` (2026-12-10);
-- Histórico anterior relevante: `eb351fb` fundação de identidade/consultores, `0e872d8` infraestrutura inicial, `19d13b4` especificação e planejamento, `c219658` ratificação da Constituição 1.1.0.
+- `af0a9e82e348253ac238f92a73a76f366214cd7f` — `feat(vsm): entregar e validar configuracao do primeiro consultor` (2026-12-10).
 
-Alterações locais ainda não versionadas (emenda constitucional `1.2.0` e sincronização de templates/governança):
-- `.specify/memory/constitution.md`;
-- `.specify/templates/overrides/spec-template.md`, `plan-template.md`, `tasks-template.md`, `checklist-template.md`;
-- `AGENTS.md`, `HANDOFF.md`, `TECHNICAL-DEBT.md`.
+Alterações locais ainda não versionadas (Recorte 1 `T133–T138` encerrado e aceito + correção de `F1` + correção pontual de `VSM CI` / `F6`):
+- Recorte 1 (Design System incremental, adequação visual e testes): `frontend/src/styles/tokens.css`, `frontend/src/styles/tokens.ts`, `frontend/src/styles.css`, `frontend/src/lib/utils.ts`, `frontend/src/components/ui/{Button,FormField,Card,StatusBanner,Badge}.tsx`, `frontend/src/App.tsx`, `frontend/tests/unit/design-system/tokens.test.ts`, `frontend/tests/e2e/visual-accessibility.spec.ts`;
+- Pipeline CI (`T013` / `F6` — autorizado excepcionalmente na raiz do repositório pai): `../.github/workflows/vsm-ci.yml`;
+- Rastreabilidade, checklist e preparação `F1`: `specs/001-fundacao-colaborativa/tasks.md`, `specs/001-fundacao-colaborativa/checklists/requirements.md`;
+- Documentos de continuidade: `HANDOFF.md`, `TEST-STATUS.md`, `TECHNICAL-DEBT.md`.
 
-Não houve commit ou push desta emenda constitucional. As chaves locais e o código de bootstrap não devem ser incluídos em documentação ou no controle de versão.
+Não houve commit ou push. A correção de `../.github/workflows/vsm-ci.yml` aguarda execução efetiva no GitHub Actions após push (não declarar o CI aprovado antes do resultado remoto). As chaves locais e o código de bootstrap não devem ser incluídos em documentação ou no controle de versão.
 
 ## Funcionalidades e aprovações
 
@@ -44,6 +40,7 @@ Não houve commit ou push desta emenda constitucional. As chaves locais e o cód
 - Constituição 1.0.0 e 1.1.0 ratificadas em 2026-12-09; **Constituição 1.2.0** (incorporação dos Princípios XVIII e XIX) aprovada e ratificada em 2026-12-10.
 - Desenvolvimento local com dados sintéticos autorizado; isso não autoriza publicação ou usuários reais.
 - **Primeira entrega funcional formalmente aprovada em 2026-12-10** (recorte de cadastro/autenticação por e-mail e senha, bootstrap protegido do primeiro consultor, Área da Consultoria, logout e retomada de sessão). A especificação e os requisitos aprovados continuam sendo a fonte do negócio; histórias de usuário não concluídas permanecem abertas.
+- **Recorte 1 (Identidade visual e Design System incremental — `T133–T138`) formalmente aprovado em 2026-12-10** após os cinco testes manuais no navegador; preserva integralmente o aceite funcional anterior e não declara conformidade integral com WCAG 2.2 AA nem conclusão do incremento.
 
 ### Implementado e formalmente aceito (recorte local)
 
@@ -61,11 +58,15 @@ OAuth Google (`T042`), recuperação de senha (`T040, T043`), edição de perfil
 
 ## Tarefas, indicadores de progresso e dependências
 
-- **Tarefas**: **26 de 132 concluídas (19,7%)** e **106 pendentes**.
-  - Concluídas: `T001–T015, T022, T023, T025, T029, T039, T041, T045, T047–T050` (`T051` permanece pendente por aguardar criação/execução do RED de `T016`).
-  - Por fase: Fase 1 `13/13`; Fase 2 `2/8`; Fase 3 `4/17`; Fase 4 (US1) `3/8` (parcial — e-mail/senha/sessão/logout aceito); Fase 5 (US2 primeiro consultor) `4/4` (recorte aceito); Fases 6–13 `0/82`.
-- **Checklist de requisitos**: **29 de 36 (80,6%)** atendidos — 7 pendentes (autorizado prosseguir localmente sem alterá-la).
-- **Critérios de aceitação (`spec.md`)**: **2 de 76** validados integralmente no recorte local (`AC1`, `AC4`), **1 parcial** (`AC25` — persistência entre sessões para e-mail/senha), **73 pendentes** (`AC2, AC3, AC5–AC24, AC26–AC76`) e `SC-001–SC-016` pendentes.
+- **Tarefas**: **32 de 141 concluídas (22,7%)** e **109 pendentes**.
+  - Concluídas: `T001–T015, T022, T023, T025, T029, T039, T041, T045, T047–T050` (preservadas) + **`T133–T138`** (Recorte 1 encerrado e aceito).
+  - Por fase/recorte: Fase 1 `13/13`; Fase 2 `2/8`; Fase 3 `4/17`; Fase 4 (US1) `3/8` (parcial); Fase 5 (US2 primeiro consultor) `4/4` (recorte aceito); **Recorte 1 (`T133–T138`) `6/6` (concluído e aceito)**; Fases 6–13 (`T051–T132`, `T139–T141`) `0/85`.
+- **Checklist de requisitos**: **34 de 42 (81,0%)** atendidos — 8 pendentes (`L64` permanece aberta por aguardar validação de Design Tokens/WCAG 2.2 AA em Clientes e Jornadas e revisão integral `T121`).
+- **Critérios de aceitação (`spec.md`)**: **85** no total — `AC1` e `AC4` validados com aceite humano no 1º recorte (`AC25` parcial); `AC77`, `AC78`, `AC81`, `AC82` e a parcela da interface existente de `AC79`, `AC80`, `AC83` e `AC84` validados com aceite visual humano no Recorte 1 (sem declarar conformidade integral WCAG 2.2 AA); demais critérios e `SC-001–SC-020` pendentes.
+- **Achados de `/speckit-analyze`**:
+  - `F1` (**corrigido em 2026-12-10**): dependências por parcela explicitadas em `T024`, `T030`, `T061`, `T062`, `T063`, `T065`, `T139` e `T140`, garantindo execução, teste e aceite independentes do Recorte 2 (Clientes) antes do Recorte 3 (Jornadas);
+  - `F4` (deslocamento legado de `AC11–AC63` na matriz): preservado para reconciliação em `T106` antes de `T141` (`/speckit-converge`);
+  - `F6` (correção pontual aplicada em `../.github/workflows/vsm-ci.yml` em 2026-12-10): **aguarda execução efetiva no GitHub Actions após push**; não declarar aprovado antes do resultado remoto.
 
 Dependências relevantes do recorte concluído:
 
@@ -85,8 +86,9 @@ As inconsistências de dependência, contrato OpenAPI, status de `spec.md`, `T05
 
 ## Próximas atividades autorizadas
 
-1. **Adequação documental do incremento `001-fundacao-colaborativa` à Constituição 1.2.0** (via skills oficiais do Spec Kit: `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`), incorporando requisitos de identidade visual, base incremental do Design System (Design Tokens) e WCAG 2.2 AA sem alterar decisões de negócio aprovadas nem reabrir o primeiro recorte aceito.
-2. **Próxima entrega funcional — Gerenciamento de Clientes e Jornadas** (`T059–T065`, `T024` com RLS e núcleo da matriz de autorização `T030`), aplicando já os Design Tokens e a paleta institucional da Constituição 1.2.0 (incluindo adequação visual incremental da interface existente).
+1. **Versionamento do Recorte 1** (mediante autorização expressa de commit/push).
+2. **Recorte 2 — Gerenciamento de clientes** (`T059`, `T061` Parcela A, `T024` Parcela A, `T030` Parcela A, `T062`, `T065` Parcela A, `T139`), independente de Jornadas e reutilizando o Design System aprovado no Recorte 1.
+3. **Recorte 3 — Gerenciamento de jornadas** (`T060`, `T061` Parcela B, `T024` Parcela B, `T030` Parcela B, `T063`, `T064`, `T065` Parcela B, `T140`).
 
 ## Ambiente local
 

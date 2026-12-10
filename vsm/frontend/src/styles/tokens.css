@@ -1,0 +1,77 @@
+/* Fonte única de verdade dos Design Tokens da Plataforma VSM (Constituição 1.2.0 — Princípio XVIII) */
+
+:root {
+  /* Paleta institucional de referência (imutável sem aprovação expressa) */
+  --vsm-brand-governance: #3997F0;
+  --vsm-semantic-creativity: #FACC15;
+  --vsm-semantic-tasks: #808080;
+  --vsm-semantic-education: #FFFFFF;
+  --vsm-semantic-people: #F97316;
+
+  /* Variantes acessíveis derivadas da paleta institucional (WCAG 2.2 nível AA) */
+  --vsm-brand-primary: #1269BC;
+  --vsm-brand-primary-hover: #0E5499;
+  --vsm-brand-ink: #0B4177;
+  --vsm-brand-surface-soft: #EBF5FE;
+  --vsm-brand-border-soft: #BFDBFE;
+  --vsm-semantic-creativity-soft: #FEFCE8;
+  --vsm-semantic-creativity-ink: #854D0E;
+  --vsm-semantic-tasks-ink: #595959;
+  --vsm-semantic-people-accessible: #C2410C;
+  --vsm-semantic-people-soft: #FFF7ED;
+  --vsm-semantic-people-ink: #9A3412;
+
+  /* Estados funcionais (independentes da paleta semântica institucional) */
+  --vsm-state-success-accent: #15803D;
+  --vsm-state-success-ink: #166534;
+  --vsm-state-success-surface: #F0FDF4;
+  --vsm-state-success-border: #BBF7D0;
+
+  --vsm-state-error-accent: #B91C1C;
+  --vsm-state-error-ink: #991B1B;
+  --vsm-state-error-surface: #FEF2F2;
+  --vsm-state-error-border: #FECACA;
+
+  --vsm-state-warning-accent: #B45309;
+  --vsm-state-warning-ink: #92400E;
+  --vsm-state-warning-surface: #FFFBEB;
+  --vsm-state-warning-border: #FDE68A;
+
+  --vsm-state-info-accent: #4338CA;
+  --vsm-state-info-ink: #3730A3;
+  --vsm-state-info-surface: #EEF2FF;
+  --vsm-state-info-border: #C7D2FE;
+
+  --vsm-state-unavailable-accent: #475569;
+  --vsm-state-unavailable-ink: #334155;
+  --vsm-state-unavailable-surface: #F1F5F9;
+  --vsm-state-unavailable-border: #CBD5E1;
+
+  /* Superfícies, texto e bordas */
+  --vsm-surface-canvas: #F4F7FA;
+  --vsm-surface-card: #FFFFFF;
+  --vsm-surface-subtle: #F8FAFC;
+  --vsm-text-primary: #0F172A;
+  --vsm-text-secondary: #475569;
+  --vsm-text-on-brand: #FFFFFF;
+  --vsm-border-default: #CBD5E1;
+  --vsm-border-strong: #94A3B8;
+
+  /* Tipografia, espaçamentos, raios e elevação */
+  --vsm-font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --vsm-space-1: 0.25rem;
+  --vsm-space-2: 0.5rem;
+  --vsm-space-3: 0.75rem;
+  --vsm-space-4: 1rem;
+  --vsm-space-6: 1.5rem;
+  --vsm-space-8: 2rem;
+  --vsm-radius-sm: 0.5rem;
+  --vsm-radius-md: 0.65rem;
+  --vsm-radius-lg: 1rem;
+  --vsm-radius-pill: 9999px;
+  --vsm-shadow-card: 0 20px 60px -35px rgba(15, 23, 42, 0.28);
+
+  /* Estados de interação e foco visível */
+  --vsm-focus-ring: #1269BC;
+  --vsm-focus-halo: rgba(18, 105, 188, 0.22);
+}
