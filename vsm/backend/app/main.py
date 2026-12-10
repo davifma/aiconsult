@@ -1,8 +1,208 @@
-from fastapi import FastAPI
+import hmac
+import os
+from typing import Annotated, Any
+from uuid import UUID
+
+import httpx
+from fastapi import FastAPI, Header, HTTPException, status
+from pydantic import BaseModel, ConfigDict
+
 
 app = FastAPI(title="VSM Backend", version="0.1.0")
+
+
+class InitialConsultantRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    bootstrap_code: str
+
+
+def _supabase_configuration() -> tuple[str, str]:
+    url = os.getenv("VSM_SUPABASE_URL", "").rstrip("/")
+    anon_key = os.getenv("VSM_SUPABASE_ANON_KEY", "")
+    if not url or not anon_key:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="supabase_unavailable",
+        )
+    return url, anon_key
+
+
+def _request_access_token(
+    authorization: Annotated[str | None, Header()] = None,
+) -> str:
+    parts = authorization.split(maxsplit=1) if authorization else []
+    if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1]:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="authentication_required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return parts[1]
+
+
+def _auth_user(access_token: str, url: str, anon_key: str) -> dict[str, Any]:
+    try:
+        response = httpx.get(
+            f"{url}/auth/v1/user",
+            headers={
+                "apikey": anon_key,
+                "Authorization": f"Bearer {access_token}",
+            },
+            timeout=5.0,
+        )
+    except httpx.RequestError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="authentication_service_unavailable",
+        ) from None
+
+    if response.status_code == status.HTTP_401_UNAUTHORIZED:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="invalid_session",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if not response.is_success:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="authentication_service_unavailable",
+        )
+
+    try:
+        user = response.json()
+        user["id"] = str(UUID(user["id"]))
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="invalid_authentication_response",
+        ) from None
+    return user
+
+
+def _rpc(
+    function_name: str,
+    payload: dict[str, Any],
+    *,
+    url: str,
+    api_key: str,
+    bearer_token: str,
+) -> Any:
+    try:
+        response = httpx.post(
+            f"{url}/rest/v1/rpc/{function_name}",
+            headers={
+                "apikey": api_key,
+                "Authorization": f"Bearer {bearer_token}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=5.0,
+        )
+    except httpx.RequestError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="database_service_unavailable",
+        ) from None
+
+    if not response.is_success:
+        if response.status_code == status.HTTP_409_CONFLICT:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="initial_setup_already_completed",
+            )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="database_service_unavailable",
+        )
+
+    try:
+        return response.json()
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="invalid_database_response",
+        ) from None
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/consultant/setup-status")
+def setup_status() -> dict[str, bool]:
+    url, anon_key = _supabase_configuration()
+    available = _rpc(
+        "initial_consultant_setup_available",
+        {},
+        url=url,
+        api_key=anon_key,
+        bearer_token=anon_key,
+    )
+    if not isinstance(available, bool):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="invalid_database_response",
+        )
+    return {"available": available}
+
+
+@app.get("/api/session")
+def session(authorization: Annotated[str | None, Header()] = None) -> dict[str, Any]:
+    token = _request_access_token(authorization)
+    url, anon_key = _supabase_configuration()
+    _auth_user(token, url, anon_key)
+    result = _rpc(
+        "current_consultant_status",
+        {},
+        url=url,
+        api_key=anon_key,
+        bearer_token=token,
+    )
+    if not isinstance(result, dict):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="invalid_database_response",
+        )
+    return result
+
+
+@app.post(
+    "/api/consultant/initial",
+    status_code=status.HTTP_201_CREATED,
+)
+def configure_initial_consultant(
+    request: InitialConsultantRequest,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict[str, str]:
+    token = _request_access_token(authorization)
+    expected_code = os.getenv("VSM_INITIAL_CONSULTANT_CODE", "")
+    if not expected_code:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="initial_setup_unavailable",
+        )
+    if not hmac.compare_digest(request.bootstrap_code, expected_code):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="invalid_bootstrap_code",
+        )
+
+    url, anon_key = _supabase_configuration()
+    user = _auth_user(token, url, anon_key)
+    service_role_key = os.getenv("VSM_SUPABASE_SERVICE_ROLE_KEY", "")
+    if not service_role_key:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="initial_setup_unavailable",
+        )
+
+    _rpc(
+        "bootstrap_first_consultant",
+        {"p_auth_subject": user["id"]},
+        url=url,
+        api_key=service_role_key,
+        bearer_token=service_role_key,
+    )
+    return {"status": "consultant_created"}

@@ -1,11 +1,126 @@
 openapi: 3.1.0
 info:
   title: Fundação Colaborativa VSM
-  version: 0.2.0
-  description: Contratos planejados; não representam implementação.
+  version: 0.2.1
+  description: >-
+    Contratos do incremento 001. Os endpoints /health, /api/consultant/setup-status,
+    /api/session e /api/consultant/initial refletem o recorte local já implementado
+    em backend/app/main.py; os demais caminhos permanecem como contratos planejados.
 servers:
   - url: https://api.example.invalid
 paths:
+  /health:
+    get:
+      summary: Verificação de saúde do backend (implementado no recorte local)
+      security: []
+      responses:
+        "200":
+          description: Serviço operacional
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /api/consultant/setup-status:
+    get:
+      summary: Consultar disponibilidade booleana da configuração inicial (implementado no recorte local)
+      security: []
+      responses:
+        "200":
+          description: Disponibilidade da configuração do primeiro consultor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SetupStatusResponse"
+        "502":
+          description: Resposta inválida do banco de dados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "503":
+          description: Serviço de configuração ou banco indisponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+  /api/session:
+    get:
+      summary: Consultar estado autenticado da identidade e do consultor atual (implementado no recorte local)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Estado da identidade autenticada e da permissão inicial de inclusão
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsultantSessionResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "502":
+          description: Resposta inválida da autenticação ou do banco
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "503":
+          description: Serviço de autenticação ou banco indisponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+  /api/consultant/initial:
+    post:
+      summary: Executar bootstrap protegido e único do primeiro consultor (implementado no recorte local)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InitialConsultantRequest"
+      responses:
+        "201":
+          description: Primeiro consultor e permissão de origem criados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InitialConsultantResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Código de configuração inicial inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "409":
+          description: Configuração inicial já concluída
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "502":
+          description: Resposta inválida da autenticação ou do banco
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "503":
+          description: Serviço ou segredo de configuração indisponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
   /auth/password/reset:
     post:
       summary: Solicitar recuperação de senha
@@ -317,6 +432,71 @@ components:
         type: string
         format: uuid
   schemas:
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    SetupStatusResponse:
+      type: object
+      additionalProperties: false
+      required: [available]
+      properties:
+        available:
+          type: boolean
+    ConsultantIdentitySummary:
+      type: object
+      additionalProperties: false
+      required: [id, email, display_name, locale]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        display_name:
+          type:
+            - string
+            - "null"
+        locale:
+          type: string
+    ConsultantSessionResponse:
+      type: object
+      additionalProperties: false
+      required: [identity, is_consultant, can_invite_consultants, setup_available]
+      properties:
+        identity:
+          $ref: "#/components/schemas/ConsultantIdentitySummary"
+        is_consultant:
+          type: boolean
+        can_invite_consultants:
+          type: boolean
+        setup_available:
+          type: boolean
+    InitialConsultantRequest:
+      type: object
+      additionalProperties: false
+      required: [bootstrap_code]
+      properties:
+        bootstrap_code:
+          type: string
+    InitialConsultantResponse:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [consultant_created]
+    ErrorDetail:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: string
     InclusionGrantCreate:
       type: object
       additionalProperties: false

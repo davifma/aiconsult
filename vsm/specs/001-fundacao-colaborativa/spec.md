@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-09
 
-**Status**: Draft
+**Status**: Aprovada pelo responsável pelo produto para planejamento técnico (condições futuras de publicação permanecem pendentes)
 
 **Input**: Incremento 01 - Fundação Colaborativa da Plataforma VSM
 

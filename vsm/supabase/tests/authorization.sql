@@ -89,6 +89,24 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000101', true);
 DO $$
 BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public."identity"
+    WHERE auth_subject = '00000000-0000-4000-8000-000000000101'
+  ) THEN
+    RAISE EXCEPTION 'An authenticated identity must read its own identity';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.consultant_registration
+    WHERE identity_id = '00000000-0000-4000-8000-000000000011'
+  ) THEN
+    RAISE EXCEPTION 'An authenticated identity must read its own consultant registration';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.user_locale_preference
+    WHERE identity_id = '00000000-0000-4000-8000-000000000011'
+  ) THEN
+    RAISE EXCEPTION 'An authenticated identity must read its own locale preference';
+  END IF;
   IF EXISTS (
     SELECT 1 FROM public."identity"
     WHERE auth_subject = '00000000-0000-4000-8000-000000000102'

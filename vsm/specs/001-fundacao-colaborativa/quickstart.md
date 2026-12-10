@@ -1,8 +1,29 @@
 # Quickstart de validação
 
-Este guia descreve validação de planejamento, não instalação ou implementação.
+## Experimentar o fluxo inicial local
+
+1. Confirme que o stack local do Supabase está ativo.
+2. Na raiz do repositório, execute:
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-local.ps1
+   ```
+
+3. Abra `http://127.0.0.1:5173` no navegador e crie a conta inicial.
+4. Quando solicitado, leia o código protegido no terminal:
+
+   ```powershell
+   Get-Content .\.vsm-runtime\bootstrap-code
+   ```
+
+   Digite-o no formulário de configuração. Não compartilhe nem versione esse código.
+5. Confirme a área da Consultoria e a permissão de incluir consultores; encerre a sessão e entre novamente.
+
+O script lê chaves do Supabase local sem imprimi-las, mantém a chave privilegiada somente no processo do backend e não reinicia nem redefine o banco. O código de configuração fica em `.vsm-runtime`, ignorado pelo Git e protegido para a conta Windows atual.
 
 ## Validações requeridas
+
+As verificações de planejamento abaixo continuam aplicáveis às histórias futuras:
 
 1. Ler a especificação e confirmar rastreabilidade dos FR/NFR/AC.
 2. Revisar o modelo de dados e todas as restrições.
