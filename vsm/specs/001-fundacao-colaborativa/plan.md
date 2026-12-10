@@ -4,6 +4,8 @@
 
 **Data**: 2026-12-09
 
+**Atualização de planejamento (Constituição 1.2.0)**: 2026-12-10 — adequação incremental para incorporar os Princípios XVIII e XIX (`NFR-022` a `NFR-030`, `AC77` a `AC85`, `SC-017` a `SC-020`), preservando integralmente as decisões arquiteturais e técnicas aprovadas.
+
 **Especificação**: [spec.md](./spec.md)
 
 **Status da especificação**: aprovada pelo responsável pelo produto para início do planejamento técnico.
@@ -88,8 +90,70 @@ GATE antes da implementação. Reavaliação obrigatória após o desenho.
 | XV. Incremento orientado por especificações | Sim | Plano rastreável à especificação ratificada para planejamento | Matriz FR/AC/NFR → artefatos de design | Análise de consistência |
 | XVI. Internacionalização | Sim | i18next, pt-BR padrão, catálogos, fallback e formatos regionais | Catálogos e testes i18n | Unit/integration/e2e i18n |
 | XVII. Privacidade | Sim | Política central futura como condição de publicação, minimização e segurança desde agora | Matriz de dados e retenção, políticas RLS | Revisão de segurança, LGPD e testes |
+| XVIII. Identidade Visual e Coerência Semântica | Sim | Design Tokens centralizados com paleta institucional (`#3997F0` como referência principal), variantes acessíveis WCAG 2.2 AA, cores independentes para estados funcionais e evolução incremental do Design System somente para interface existente e Clientes/Jornadas (Alpha proMpto fora de escopo neste incremento sem impedimento estrutural) | Arquivo central de tokens, primitivos reutilizáveis sob demanda, razão de contraste ≥ 4,5:1 / ≥ 3,0:1 e ausência de cores legadas dispersas | Testes unitários de contraste/tokens (Vitest), verificação E2E de foco/teclado/ARIA/responsividade (Playwright) e revisão manual de acessibilidade e coerência visual |
+| XIX. Aceite Incremental e Continuidade do Desenvolvimento | Sim | Decomposição em recortes verticais pequenos e aceitáveis independentemente (1. Design Tokens + adequação visual da UI existente; 2. Clientes; 3. Jornadas), classificação proporcional em 3 níveis, continuidade em `AGENTS.md`/`HANDOFF.md`/`TEST-STATUS.md`/`TECHNICAL-DEBT.md`, uso das 9 skills oficiais sem modificação e convergência integral antes do encerramento | Registros de aceite humano por recorte, evidências automatizadas/manuais proporcionais e relatório `/speckit-converge` | Revisão de rastreabilidade, controle de regressão seletiva e verificação `/speckit-converge` |
 
 Nenhuma exceção foi aprovada. Evidências futuras não são declaradas existentes.
+
+## Arquitetura do Design System incremental (Princípio XVIII)
+
+A arquitetura aproveita integralmente a stack já instalada em `frontend/` (React 19, TypeScript, Tailwind CSS v4, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react` e configuração `components.json`), **sem exigir novas dependências** nesta etapa.
+
+### Design Tokens centralizados
+
+Os atributos visuais compartilhados serão centralizados em `frontend/src/styles/tokens.css` (importado por `frontend/src/styles.css` com diretiva `@theme` do Tailwind CSS v4 e custom properties CSS) e espelhados em um registro tipado em `frontend/src/styles/tokens.ts` para verificação automatizada objetiva de contraste e integridade:
+
+- **Paleta institucional de referência (preservada sem alteração)**:
+  - Gestão e Governança (cor principal): `#3997F0`;
+  - Criatividade: `#FACC15`;
+  - Tarefas: `#808080`;
+  - Educação: `#FFFFFF`;
+  - Pessoas: `#F97316`.
+- **Variantes acessíveis verificadas objetivamente (WCAG 2.2 nível AA — ≥ 4,5:1 texto normal e ≥ 3,0:1 componentes gráficos/foco)**:
+  - Gestão e Governança (referência `#3997F0` = `3,06:1` em `#FFFFFF` para marca/ícones/bordas gráficas; `5,83:1` com texto `#0F172A`): variante primária AA `#1269BC` (`5,57:1` com `#FFFFFF` para botões primários, links e rótulos), hover `#0E5499` (`7,65:1`), superfície suave `#EBF5FE` com texto `#0B4177` (`9,34:1`);
+  - Criatividade (referência `#FACC15` = `11,66:1` com `#0F172A`): superfície suave `#FEFCE8` com texto `#854D0E` (`6,62:1`);
+  - Tarefas (referência `#808080` = `3,95:1` sobre `#FFFFFF` para ícones/elementos gráficos): variante texto AA `#595959` (`7,00:1` sobre `#FFFFFF`);
+  - Educação (referência `#FFFFFF`): superfície base com bordas estruturais `#CBD5E1` e texto `#0F172A` (`16,60:1`);
+  - Pessoas (referência `#F97316`): variante acessível AA `#C2410C` (`5,18:1` com `#FFFFFF`), superfície suave `#FFF7ED` com texto `#9A3412` (`6,88:1`).
+- **Cores independentes para estados funcionais** (claramente diferenciadas da paleta semântica institucional e sempre acompanhadas de ícone/texto/papel ARIA):
+  - Sucesso: verde (`#15803D`, texto `#166534` sobre `#F0FDF4` — `6,81:1`);
+  - Erro: vermelho (`#B91C1C`, texto `#991B1B` sobre `#FEF2F2` — `7,60:1`, `role="alert"`);
+  - Alerta: âmbar escuro (`#92400E` sobre `#FFFBEB` — `6,84:1`, distinto do amarelo Criatividade);
+  - Informação: índigo (`#3730A3` sobre `#EEF2FF` — `8,88:1`, distinto do azul institucional `#3997F0`, `role="status"`);
+  - Indisponibilidade: ardosia frio (`#334155` sobre `#F1F5F9` — `9,45:1`, distinto do cinza Tarefas, com rótulo e ícone dedicados).
+- **Demais tokens centralizados**:
+  - Tipografia: família `Inter, system-ui, ...`, escala de tamanhos/pesos/alturas de linha para títulos, corpo, rótulos e mensagens;
+  - Espaçamentos e alinhamentos: escala consistente para containers, formulários, cards e listas;
+  - Superfícies e bordas: fundo da aplicação (`#F4F7FA`), superfícies elevadas (`#FFFFFF`), texto primário (`#0F172A`, `16,60:1`) e secundário (`#475569`, `7,58:1` em branco / `7,05:1` em fundo), bordas (`#CBD5E1` / `#94A3B8`) e raios padronizados;
+  - Estados de interação e foco: `:focus-visible` com anel de foco `#1269BC` (`5,57:1` contra `#FFFFFF`), estados `hover`, `active` e `disabled` com contraste e cursor explícitos.
+
+### Componentes reutilizáveis mínimos planejados (sob demanda)
+
+Serão criados **somente** os primitivos necessários para adequar a interface existente (substituindo os valores `teal` dispersos em `styles.css` e `App.tsx`) e construir as telas de **Gerenciamento de Clientes** e **Gerenciamento de Jornadas**:
+
+- `frontend/src/lib/utils.ts`: utilitário `cn` (`clsx` + `tailwind-merge`);
+- `frontend/src/components/ui/Button.tsx`: ações primárias, secundárias e neutras com variantes, estado de carregamento/desabilitado e foco acessível;
+- `frontend/src/components/ui/FormField.tsx`: rótulo associado, campo de entrada/área de texto, texto auxiliar e mensagem de erro vinculada (`aria-invalid`/`aria-describedby`);
+- `frontend/src/components/ui/Card.tsx`: contêiner de superfície estruturada para autenticação, Área da Consultoria, cartões/listas de clientes e jornadas;
+- `frontend/src/components/ui/StatusBanner.tsx`: mensagens de estados funcionais (sucesso, erro, alerta, informação e indisponibilidade) com ícone e texto obrigatórios;
+- `frontend/src/components/ui/Badge.tsx`: indicadores contextuais (ex.: permissão de inclusão, situação de cliente/jornada) sempre combinando rótulo textual + indicador visual/ícone, nunca cor isolada.
+
+**Explicitamente não antecipados nesta etapa**: representações gráficas de mapas VSM/IA, componentes de Alpha proMpto (Tarefeiro/Conselheiro/Criativo), painel do Facilitador Digital, gráficos analíticos, exportação visual de relatórios ou importação especulativa de componentes não utilizados.
+
+## Estratégia de entrega incremental e continuidade (Princípio XIX)
+
+A execução das próximas entregas seguirá três recortes verticais pequenos, test-first (`RED → GREEN → REFACTOR`) e com aceite humano independente:
+
+1. **Recorte 1 — Design Tokens iniciais e adequação visual da interface existente**: centralização de tokens (`tokens.css`/`tokens.ts`), criação apenas dos primitivos usados pela tela inicial/Área da Consultoria, remoção dos `teal` dispersos em `styles.css` e `App.tsx`, testes unitários de tokens/contraste e regressão focalizada de UI/E2E. **Preserva integralmente o aceite funcional da primeira entrega**, exigindo aceite visual próprio sem repetir testes não afetados.
+2. **Recorte 2 — Gerenciamento de clientes**: `RED` de isolamento e criação (`T059`), schema/RLS de clientes (parcela de `T024`), núcleo de autorização de cliente (`T030`), serviço/API (`T062`) e interface reutilizando o Design System (`T065` parte clientes), com aceite humano independente.
+3. **Recorte 3 — Gerenciamento de jornadas**: `RED` de jornadas e igualdade administrativa (`T060`), schema/RLS de jornadas/participações (conclusão de `T024`), autorização de jornada (`T030`), serviços/API (`T063–T064`) e interface reutilizando/evoluindo o Design System (`T065` parte jornadas), com aceite humano independente.
+
+### Continuidade, proporcionalidade e convergência
+
+- Priorizar exclusivamente as nove skills oficiais do Spec Kit (`.agents/skills/speckit-*`), sem modificá-las e sem criar skill personalizada de aceite incremental.
+- Classificar pendências de forma proporcional em: (1) impedimentos reais para a entrega atual, (2) dívidas técnicas que permitem continuidade (preservando as dívidas locais já registradas e a situação conhecida do pipeline remoto `VSM CI`) e (3) requisitos obrigatórios antes da publicação.
+- Atualizar seletivamente `tasks.md`, `HANDOFF.md`, `TEST-STATUS.md` e `TECHNICAL-DEBT.md` ao final de cada recorte, mantendo aceite funcional, versionamento, CI e publicação como eventos distintos.
+- Executar `/speckit-converge` antes do encerramento definitivo do incremento `001-fundacao-colaborativa`.
 
 ## Estrutura do projeto planejada
 
@@ -137,3 +201,7 @@ Nenhuma exceção constitucional está registrada como aceita. O produto deve ap
 - Os testes cobrem autorização negativa, cascata, concorrência e recuperação.
 - A política central de retenção permanece pendente e bloqueia publicação real.
 - Os planos gratuitos foram avaliados e não são considerados garantia de produção.
+- O Constitution Check contempla integralmente os 19 princípios da Constituição 1.2.0.
+- O Design System incremental centraliza tokens e primitivos apenas para a UI existente e Clientes/Jornadas, sem antecipar componentes de incrementos futuros e sem novas dependências obrigatórias.
+- A estratégia de testes diferencia verificações automatizadas e manuais de WCAG 2.2 nível AA e respeita a não repetição injustificada de testes aprovados.
+- Os três recortes planejados preservam o aceite funcional da primeira entrega, mantêm as pendências registradas (incluindo o CI remoto) e preveem convergência integral antes do encerramento do incremento.

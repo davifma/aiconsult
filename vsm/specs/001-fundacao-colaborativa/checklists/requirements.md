@@ -54,6 +54,15 @@
 - [ ] Aprovação da política central de retenção e descarte seguro.
 - [ ] Evidência ainda não executada de exclusão automatizada, recuperação e proteção contra fraude.
 
+## Emenda constitucional 1.2.0 — Princípios XVIII e XIX (2026-12-10)
+
+- [x] Identidade cromática institucional (`#3997F0`, `#FACC15`, `#808080`, `#FFFFFF`, `#F97316`), Design Tokens centralizados e Design System incremental estão especificados sem antecipar componentes ou recursos de incrementos futuros (`NFR-022` a `NFR-024`, `VIS-001`, `VIS-002`).
+- [x] Acessibilidade WCAG 2.2 nível AA, comunicação independente de cor e separação entre cores institucionais e estados funcionais possuem critérios objetivos e verificáveis (`NFR-025`, `NFR-026`, `VIS-003`, `VIS-004`, `AC77` a `AC82`, `SC-017`, `SC-018`).
+- [x] Aplicação da identidade visual contempla expressamente a adequação incremental da interface existente e as próximas funcionalidades de clientes e jornadas, mantendo fora de escopo os mapas e tipos de uso do Alpha proMpto sem impedimento estrutural.
+- [x] Requisitos e critérios de aceite incremental com aprovação humana, classificação proporcional de pendências, continuidade independente do agente e convergência integral estão especificados (`NFR-027` a `NFR-030`, `INC-001` a `INC-003`, `AC83` a `AC85`, `SC-019`, `SC-020`).
+- [ ] Planejamento técnico (`plan.md`), tarefas (`tasks.md`) e contratos de rastreabilidade/testes ainda não foram adequados à Constituição 1.2.0.
+- [ ] Verificações de Design Tokens e acessibilidade WCAG 2.2 nível AA ainda não foram executadas sobre a interface existente adequada e sobre clientes e jornadas.
+
 ## Notes
 
 - Itens pendentes não devem ser resolvidos pela implementação sem esclarecimento do responsável pelo produto.

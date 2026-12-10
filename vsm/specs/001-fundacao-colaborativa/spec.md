@@ -8,6 +8,8 @@
 
 **Input**: Incremento 01 - Fundação Colaborativa da Plataforma VSM
 
+**Emenda transversal (Constituição 1.2.0)**: 2026-12-10 — incorporação dos requisitos transversais dos Princípios XVIII e XIX, preservando integralmente requisitos, identificadores, decisões de negócio, evidências e aceites anteriores.
+
 ## Clarifications
 
 ### Session 2026-12-09
@@ -468,6 +470,51 @@ legítima e testar a inexistência de sucessor elegível.
   utilizável simultaneamente por usuários distintos.
 - **NFR-020**: Serviços pagos NÃO DEVEM ser contratados automaticamente.
 - **NFR-021**: Limitações de planos gratuitos DEVEM ser documentadas.
+- **NFR-022**: As interfaces do incremento — incluindo a adequação incremental da interface
+  existente (autenticação, configuração inicial e Área da Consultoria) e as próximas
+  funcionalidades de gerenciamento de clientes, jornadas, convites e áreas por perfil — DEVEM
+  aplicar a identidade cromática institucional aprovada (Azul `#3997F0` como cor principal
+  para Gestão e Governança; Amarelo `#FACC15` para Criatividade; Cinza `#808080` para Tarefas;
+  Branco `#FFFFFF` para Educação; Laranja `#F97316` para Pessoas), preservando o significado
+  semântico das cores sem antecipar elementos metodológicos do Alpha proMpto pertencentes a
+  incrementos futuros.
+- **NFR-023**: Cores institucionais, variantes acessíveis de contraste, cores de estados
+  funcionais, tipografia, espaçamentos e demais atributos visuais compartilhados DEVEM ser
+  mantidos em Design Tokens centralizados, evitando valores visuais dispersos ou inconsistentes
+  entre telas e componentes.
+- **NFR-024**: As interfaces do incremento DEVEM reutilizar e evoluir incrementalmente um
+  Design System compartilhado (abrangendo tokens, paleta institucional e variantes funcionais,
+  tipografia, espaçamentos, componentes reutilizáveis, iconografia, formulários, mensagens,
+  estados de interação, responsividade e acessibilidade), criando exclusivamente os componentes
+  com necessidade funcional identificada no recorte em execução, sem antecipar componentes para
+  incrementos futuros.
+- **NFR-025**: Todas as interfaces adequadas ou entregues no incremento DEVEM atender aos
+  critérios aplicáveis da WCAG 2.2 nível AA, garantindo legibilidade, contraste mínimo adequado
+  (permitindo variações de luminosidade, saturação, transparência e contraste que preservem as
+  cores institucionais como referência), navegação integral por teclado, foco visível e
+  usabilidade.
+- **NFR-026**: A cor NÃO DEVE ser o único recurso para comunicar significado, classificação,
+  estado ou disponibilidade; as cores semânticas institucionais DEVEM ser claramente
+  diferenciadas das cores de estados funcionais (sucesso, erro, alerta, informação e
+  indisponibilidade), sempre acompanhadas de texto, rótulo ou indicador acessível equivalente.
+- **NFR-027**: O incremento DEVE avançar por recortes verticais pequenos, coerentes, testáveis
+  e perceptíveis pelo usuário, cada qual com critérios de aceite identificáveis, evidências
+  automatizadas e manuais proporcionais ao escopo e aprovação humana explícita do responsável
+  pelo produto, distinguindo o aceite de um recorte da conclusão integral de história de usuário,
+  fase ou incremento.
+- **NFR-028**: Pendências identificadas ao longo do incremento DEVEM ser classificadas
+  proporcionalmente em (1) impedimentos reais para a entrega atual, (2) dívidas técnicas que
+  permitem a continuidade e (3) requisitos obrigatórios antes da publicação; testes já aprovados
+  NÃO DEVEM ser repetidos sem justificativa técnica, necessidade de regressão ou alteração
+  relevante no comportamento validado.
+- **NFR-029**: O desenvolvimento do incremento DEVE preservar continuidade independente do
+  agente, mantendo o repositório versionado como fonte de verdade, os documentos de continuidade
+  (`AGENTS.md`, `HANDOFF.md`, `TEST-STATUS.md` e `TECHNICAL-DEBT.md`) coerentes com os artefatos
+  oficiais do Spec Kit e priorizando as nove skills oficiais sem modificá-las nem criar skill
+  personalizada de aceite incremental.
+- **NFR-030**: Antes do encerramento definitivo do incremento, DEVE ser executada avaliação de
+  convergência integral frente à especificação, ao planejamento e às tarefas, tratando aceite
+  funcional, versionamento, aprovação de CI e autorização de publicação como eventos distintos.
 
 ## Entidades conceituais
 
@@ -523,6 +570,13 @@ legítima e testar a inexistência de sucessor elegível.
 | PRIV-006 | Autoria e resultado conforme o princípio XI | Não aplicável neste incremento | A função metodológica de mapas e contribuições não integra este incremento | Justificação registrada no requisito de escopo |
 | PRIV-007 | Proteção de credenciais e segredos | Aplicável | Configuração segura e exclusão de logs | Teste de exposição e armazenamento |
 | PRIV-008 | Compartilhamento externo apenas minimizado | Aplicável | Dados compartilhados com autenticação, hospedagem, armazenamento e envio de convites devem ser mínimos e protegidos | Teste de minimização, proteção e recusa de dados desnecessários |
+| VIS-001 | Identidade cromática institucional (`#3997F0`, `#FACC15`, `#808080`, `#FFFFFF`, `#F97316`), preservação semântica e associação Alpha proMpto | Aplicável (Alpha proMpto não aplicável neste incremento) | Paleta institucional aplicada na adequação da interface existente e nas telas de clientes, jornadas e demais áreas deste incremento; associação cromática de tipos de uso de IA do Alpha proMpto permanece fora de escopo neste incremento sem criar impedimento estrutural | Revisão visual/tokens e testes de interface |
+| VIS-002 | Reutilização e evolução incremental do Design System compartilhado com Design Tokens centralizados | Aplicável | Design Tokens centralizados e componentes reutilizáveis criados apenas conforme necessidade funcional da interface existente adequada e das próximas telas (incluindo clientes e jornadas) | Revisão de tokens/componentes e testes de interface |
+| VIS-003 | Conformidade aplicável com WCAG 2.2 nível AA, contraste, navegação por teclado e não dependência exclusiva de cor | Aplicável | Critérios verificáveis de contraste, legibilidade, teclado, foco visível e alternativas textuais/icônicas em todas as telas do incremento | Testes automatizados de acessibilidade e validação aplicável |
+| VIS-004 | Diferenciação entre cores semânticas institucionais e cores de estados funcionais | Aplicável | Separação explícita entre paleta institucional e estados funcionais (sucesso, erro, alerta, informação e indisponibilidade) em formulários, alertas e indicadores | Revisão de tokens e testes de interface/estados |
+| INC-001 | Entregas verticais incrementais com critérios de aceite identificáveis, evidências proporcionais e aprovação humana explícita | Aplicável | Decomposição por recortes verticais com evidências automatizadas/manuais e aprovação explícita, preservando o aceite da primeira entrega e diferenciando-o de conclusão integral | Registro de evidências e aceite nos artefatos e documentos de continuidade |
+| INC-002 | Classificação proporcional de pendências e não repetição injustificada de testes aprovados | Aplicável | Separação em impedimentos reais, dívidas técnicas que permitem continuidade e requisitos pré-publicação, mantendo conformidade constitucional no escopo em execução | Revisão dos documentos de continuidade e histórico de verificações |
+| INC-003 | Continuidade independente do agente, priorização das nove skills oficiais do Spec Kit e convergência integral | Aplicável | Repositório versionado e documentos de continuidade alinhados aos artefatos do Spec Kit, sem modificar skills oficiais e com verificação de convergência integral antes do encerramento | Auditoria documental e execução da verificação de convergência integral |
 
 ## Critérios de aceitação mínimos
 
@@ -605,6 +659,15 @@ Os cenários abaixo exigem critérios objetivos e testes automatizados quando te
 75. Solicitação de exclusão pode estar em Solicitação recebida, Aguardando sucessão,
     Em processamento, Falha recuperável ou Concluída.
 76. Transições entre estados de exclusão são rastreáveis e protegidas contra operação indevida.
+77. A interface existente (autenticação, configuração inicial e Área da Consultoria) e as novas interfaces de gerenciamento de clientes e jornadas utilizam a paleta institucional aprovada tendo o azul `#3997F0` como referência principal de Gestão e Governança, sem cores legadas dispersas fora dos padrões aprovados.
+78. Cores institucionais, variantes acessíveis de contraste, estados funcionais, tipografia e espaçamentos compartilhados são providos por Design Tokens centralizados.
+79. Novas interfaces do incremento, começando por gerenciamento de clientes e jornadas, reutilizam e evoluem incrementalmente os componentes compartilhados do Design System, sem antecipar componentes sem necessidade funcional identificada.
+80. As interfaces existentes adequadas e as novas interfaces do incremento atendem aos critérios aplicáveis da WCAG 2.2 nível AA, incluindo contraste mínimo adequado, legibilidade, navegação integral por teclado e foco visível.
+81. Nenhum significado, classificação, estado ou disponibilidade nas interfaces do incremento é comunicado exclusivamente por cor, dispondo sempre de texto, rótulo ou indicador acessível equivalente.
+82. Cores semânticas institucionais permanecem visual e semanticamente diferenciadas das cores de estados funcionais (sucesso, erro, alerta, informação e indisponibilidade).
+83. Cada recorte vertical concluído apresenta critérios de aceite identificáveis, evidências automatizadas e manuais proporcionais, limitações conhecidas e aprovação explícita do responsável pelo produto, distinta da conclusão integral de história de usuário, fase ou incremento.
+84. Pendências do incremento permanecem classificadas em impedimentos reais para a entrega atual, dívidas técnicas que permitem continuidade e requisitos obrigatórios antes da publicação, mantendo os documentos de continuidade atualizados e coerentes com os artefatos oficiais do Spec Kit.
+85. A convergência integral do incremento frente à especificação, ao planejamento e às tarefas é verificada antes do encerramento definitivo, mantendo aceite funcional, versionamento, aprovação de CI e autorização de publicação como eventos distintos.
 
 ## Critérios de sucesso mensuráveis
 
@@ -632,6 +695,10 @@ Os cenários abaixo exigem critérios objetivos e testes automatizados quando te
 - **SC-015**: 100% dos eventos de exclusão, desativação definitiva e revogação iniciam a
   revogação em cascata prevista.
 - **SC-016**: 100% das revogações em cascata preservam cadastro, participações legítimas e histórico.
+- **SC-017**: 100% das telas entregues ou adequadas no incremento utilizam Design Tokens centralizados e a paleta institucional aprovada, sem cores legadas dispersas fora da paleta ou dos estados funcionais.
+- **SC-018**: 100% das telas avaliadas no incremento atendem aos critérios aplicáveis da WCAG 2.2 nível AA (contraste, navegação por teclado, foco visível e comunicação independente de cor), sem violações críticas ou sérias em verificação automatizada e revisão aplicável.
+- **SC-019**: 100% dos recortes verticais aceitos possuem evidências rastreáveis, aprovação humana explícita registrada e delimitação clara frente às histórias de usuário e pendências remanescentes.
+- **SC-020**: 100% dos encerramentos definitivos de incremento são precedidos de verificação de convergência integral frente à especificação, ao planejamento e às tarefas.
 
 ## Decisões pendentes de esclarecimento
 

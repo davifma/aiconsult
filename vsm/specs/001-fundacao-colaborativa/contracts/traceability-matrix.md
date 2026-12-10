@@ -95,7 +95,7 @@ Status significa planejamento ou cobertura prevista, não teste executado.
 | FR-034A | T100-T101 | Sucessão legítima |
 | FR-034B | T100-T103 | Direito à exclusão |
 
-## Requisitos não funcionais — 27 identificadores
+## Requisitos não funcionais — 36 identificadores
 
 | ID | Tarefas | Evidência esperada |
 |---|---|---|
@@ -126,8 +126,17 @@ Status significa planejamento ou cobertura prevista, não teste executado.
 | NFR-019 | T117-T118 | Publicação ambiente |
 | NFR-020 | T117 | Nenhum serviço pago automático |
 | NFR-021 | T117 | Limitações documentadas |
+| NFR-022 | T003, T065, T133, T135, T137 | Paleta institucional aplicada na UI existente e em Clientes/Jornadas |
+| NFR-023 | T003, T133, T135, T137 | Tokens centralizados (`tokens.css` fonte única + paridade `tokens.ts`) e ausência de cores legadas dispersas |
+| NFR-024 | T003, T065, T134, T136, T137 | Reutilização de primitivos sob demanda sem componentes antecipados |
+| NFR-025 | T121, T133, T134, T135, T136, T137, T138, T139, T140 | Contraste WCAG 2.2 AA, teclado, foco visível, responsividade e revisão manual |
+| NFR-026 | T121, T133, T134, T135, T136, T137 | Estados funcionais independentes da paleta institucional e comunicação não dependente só de cor |
+| NFR-027 | T039-T050, T059-T065, T138, T139, T140 | Recortes verticais com evidências proporcionais e aceite humano explícito |
+| NFR-028 | T106, T110, T138, T139, T140 | Classificação proporcional em 3 níveis e regressão seletiva |
+| NFR-029 | T124, T138, T139, T140, T141 | Continuidade independente do agente e uso prioritário das 9 skills oficiais |
+| NFR-030 | T125, T141 | Convergência integral (`/speckit-converge`) distinta de aceite, versionamento, CI e publicação |
 
-## Critérios de aceitação — 76 identificadores
+## Critérios de aceitação — 85 identificadores
 
 Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
 
@@ -209,8 +218,17 @@ Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
 | AC74 | T100-T103 |
 | AC75 | T087, T092, T096 |
 | AC76 | T092, T096 |
+| AC77 | T003, T061, T065, T133, T135, T137 |
+| AC78 | T003, T133, T135, T137 |
+| AC79 | T003, T061, T065, T134, T136, T137, T139, T140 |
+| AC80 | T061, T065, T121, T133, T134, T137, T138, T139, T140 |
+| AC81 | T061, T065, T121, T134, T136, T137 |
+| AC82 | T003, T133, T135, T136, T137 |
+| AC83 | T039-T050, T059-T065, T138, T139, T140 |
+| AC84 | T106, T138, T139, T140 |
+| AC85 | T125, T141 |
 
-## Critérios de sucesso — 16 identificadores
+## Critérios de sucesso — 20 identificadores
 
 | SC | Medição | Evidência | Tarefas |
 |---|---|---|---|
@@ -230,6 +248,10 @@ Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
 | SC-014 | 100% dos ciclos bloqueados | Unit test | T051, T054 |
 | SC-015 | Eventos definitivos disparam cascata | Cascade test | T085-T089 |
 | SC-016 | Cascata preserva cadastro/participações/histórico | Cascade/audit test | T089, T091 |
+| SC-017 | 100% das telas entregues/adequadas consomem Design Tokens sem cores legadas dispersas | Teste de tokens/paridade + revisão | T003, T065, T133, T135, T137, T139, T140 |
+| SC-018 | 100% das telas avaliadas cumprem critérios aplicáveis WCAG 2.2 AA sem violações críticas/sérias | Vitest contraste + Playwright a11y + revisão manual | T121, T133, T134, T137, T138, T139, T140 |
+| SC-019 | 100% dos recortes aceitos têm evidências rastreáveis e aprovação humana delimitada | Registros em `tasks.md`/`HANDOFF.md`/`TEST-STATUS.md` | T039-T050, T059-T065, T138, T139, T140 |
+| SC-020 | 100% dos encerramentos de incremento precedidos de convergência integral | Relatório `/speckit-converge` | T125, T141 |
 
 ## Histórias de usuário — 10
 
@@ -246,7 +268,7 @@ Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
 | US9 | T092-T105 | Exclusão, retenção e sucessão |
 | US10 | T106-T132 | Integração e publicação |
 
-## Princípios constitucionais — 17
+## Princípios constitucionais — 19
 
 | Princípio | Tarefas de conformidade |
 |---|---|
@@ -262,8 +284,22 @@ Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
 | X | Fora do incremento; escopo preservado |
 | XI | Fora do incremento; escopo preservado |
 | XII | T059-T103 |
-| XIII | T003, T074-T78, T121 |
+| XIII | T003, T074-T078, T121 |
 | XIV | T117 |
 | XV | T106, T125 |
 | XVI | T008-T009, T034, T113 |
 | XVII | T010, T079-T084, T114-T131 |
+| XVIII | T003, T061, T065, T121, T133-T140 |
+| XIX | T039-T050, T059-T065, T106, T124-T125, T138-T141 |
+
+## Requisitos transversais da emenda 1.2.0 — VIS-001 a VIS-004 e INC-001 a INC-003
+
+| ID | Requisitos relacionados | Tarefas efetivas | Evidência esperada |
+|---|---|---|---|
+| VIS-001 | NFR-022, AC77, SC-017 | T003, T061, T065, T133, T135, T137 | Paleta institucional aplicada na UI existente e em Clientes/Jornadas (Alpha proMpto fora de escopo sem bloqueio estrutural) |
+| VIS-002 | NFR-023, NFR-024, AC78, AC79, SC-017 | T003, T065, T133, T134, T135, T136, T137 | Fonte única `tokens.css` + paridade `tokens.ts` e reuso incremental do Design System sem antecipação |
+| VIS-003 | NFR-025, AC80, SC-018 | T061, T065, T121, T133, T134, T137, T138, T139, T140 | Contraste WCAG 2.2 AA, teclado, foco visível, responsividade e verificação manual |
+| VIS-004 | NFR-026, AC81, AC82, SC-017, SC-018 | T121, T133, T134, T135, T136, T137 | Separação cores institucionais vs estados funcionais e comunicação independente de cor |
+| INC-001 | NFR-027, AC83, SC-019 | T039-T050, T059-T065, T138, T139, T140 | Recortes verticais pequenos com evidências proporcionais e aceite humano independente |
+| INC-002 | NFR-028, AC84 | T106, T110, T138, T139, T140 | Classificação proporcional em 3 níveis (preservando `VSM CI` como dívida local) e regressão seletiva |
+| INC-003 | NFR-029, NFR-030, AC85, SC-020 | T124, T125, T138, T139, T140, T141 | Continuidade independente do agente, 9 skills oficiais preservadas e convergência integral (`/speckit-converge`) |

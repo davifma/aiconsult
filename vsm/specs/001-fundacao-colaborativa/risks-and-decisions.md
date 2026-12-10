@@ -85,6 +85,29 @@ Racional:
 - cobertura frontend, backend e ponta a ponta;
 - gates negativos de autorização.
 
+### ADR-08: Design System incremental com Design Tokens centralizados (Tailwind CSS v4)
+
+Decisão: centralizar Design Tokens em `frontend/src/styles/tokens.css` (CSS custom properties / `@theme`) e espelhá-los em registro tipado `frontend/src/styles/tokens.ts`, evoluindo primitivos reutilizáveis em `frontend/src/components/ui/` apenas sob demanda para a interface existente e para Clientes e Jornadas, reutilizando as dependências já instaladas (`tailwindcss` v4, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`).
+
+Racional:
+
+- atende ao Princípio XVIII sem introduzir novas dependências ou componentes antecipados;
+- preserva `#3997F0` como referência institucional principal e permite validação matemática objetiva de contraste WCAG 2.2 AA sobre as variantes acessíveis e sobre as cores independentes de estados funcionais;
+- elimina valores cromáticos dispersos (`teal`) na interface existente sem reabrir o aceite funcional já aprovado.
+
+Alternativa rejeitada: adotar biblioteca externa pesada de componentes ou criar antecipadamente componentes de mapas/Alpha proMpto fora de escopo do incremento 001.
+
+### ADR-09: Verificação híbrida (automatizada + manual) de WCAG 2.2 nível AA
+
+Decisão: combinar verificações automatizadas com as ferramentas já instaladas (cálculo de contraste e auditoria de tokens em Vitest + testes de teclado, `:focus-visible`, ARIA e responsividade em Playwright) com revisão manual obrigatória de legibilidade, ordem de foco, independência de cor e usabilidade.
+
+Racional:
+
+- atende proporcionalmente ao Princípio XVIII e ao Princípio XIX sem instalar dependências sem justificativa demonstrada;
+- explicita que ausência de violações automatizadas não equivale à comprovação integral de conformidade WCAG 2.2 nível AA.
+
+Alternativa adiada: inclusão de `@axe-core/playwright` como scanner suplementar apenas se justificada e aprovada em etapa posterior (`T121`).
+
 ## Riscos
 
 | ID | Risco | Impacto | Mitigação planejada |
@@ -99,6 +122,8 @@ Racional:
 | R08 | Exclusão parcialmente concluída | Dados residuais | Estados duráveis e retomada idempotente |
 | R09 | Uso indevido de convite | Acesso indevido | Destinatário, autenticidade, validade e revogação |
 | R10 | Escala inadequada | Degradação | Monitoramento e limiares; sem metas inventadas |
+| R11 | Contraste insuficiente ao aplicar `#3997F0` diretamente em texto normal/botões brancos (`3,06:1`) | Falha de acessibilidade WCAG 2.2 AA | Manter `#3997F0` como referência institucional gráfica e usar variantes acessíveis verificadas (`#1269BC` `5,57:1` / `#0E5499` `7,65:1`) para texto e ações primárias |
+| R12 | Falha no pipeline remoto `VSM CI` (Run #3: `backend` sem container PostgreSQL no runner e `frontend` E2E sem variáveis sintéticas de Supabase) | Perda de sinal automático no CI remoto | Preservada como dívida técnica que permite continuidade local (Princípio XIX); corrigir com autorização antes de considerar CI verde/publicação |
 
 ## Decisões ainda dependentes de aprovação
 
