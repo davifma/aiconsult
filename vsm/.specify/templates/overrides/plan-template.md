@@ -36,7 +36,7 @@ A "Não" or exception is not acceptable without explicit approval from the produ
 | Principle | Aplicável | Conformidade pretendida/evidence | Mechanismo de verificação | Exceção | Justificativa/approval |
 |---|---|---|---|---|---|
 | I. Especificação antes da implementação | [Sim/Não] | [Evidence] | [Test/review] | [None/description] | [Justification or "Requires product-owner approval"] |
-| II. Verificação orientada por testes | [Sim/Não] | [Evidence] | [Automated test strategy] | [None/description] | [Justification or "Requires product-owner approval"] |
+| II. Verificação orientada por testes | [Sim/Não] | [Evidence for test-first, regression of original failures and related scenarios, recognizing automated tests alone do not prove architectural consistency] | [Automated test strategy and architectural review evidence] | [None/description] | [Justification or "Requires product-owner approval"] |
 | III. Mudanças pequenas, independentes e revisáveis | [Sim/Não] | [Evidence] | [Review/scope control] | [None/description] | [Justification or "Requires product-owner approval"] |
 | IV. Observabilidade e qualidade diagnóstica | [Sim/Não] | [Evidence] | [Log/diagnostic test] | [None/description] | [Justification or "Requires product-owner approval"] |
 | V. Segurança e confiabilidade por projeto | [Sim/Não] | [Evidence] | [Security test/review] | [None/description] | [Justification or "Requires product-owner approval"] |
@@ -53,7 +53,7 @@ A "Não" or exception is not acceptable without explicit approval from the produ
 | XVI. Internacionalização desde a concepção | [Sim/Não] | [Evidence for translation strings, regional formats, timezone, fallback and Unicode] | [Automated i18n test] | [None/description] | [Justification or "Requires product-owner approval"] |
 | XVII. Privacidade e proteção de dados desde a concepção | [Sim/Não] | [Evidence for minimization, access, retention, anonymization and provider sharing] | [Automated privacy/security test] | [None/description] | [Justification or "Requires product-owner approval"] |
 | XVIII. Identidade Visual e Coerência Semântica | [Sim/Não] | [Evidence for institutional palette (#3997F0/#FACC15/#808080/#FFFFFF/#F97316), Alpha proMpto color mapping, centralized Design Tokens / incremental Design System, WCAG 2.2 AA and semantic vs functional state color separation] | [Design token review, automated/manual a11y and UI test] | [None/description] | [Justification or "Requires product-owner approval"] |
-| XIX. Aceite Incremental e Continuidade do Desenvolvimento | [Sim/Não] | [Evidence for small vertical slices, proportional 3-tier pending classification, official Spec Kit skills priority without modification, continuity docs update and full convergence plan] | [Incremental acceptance evidence, continuity docs and /speckit-converge] | [None/description] | [Justification or "Requires product-owner approval"] |
+| XIX. Aceite Incremental e Continuidade do Desenvolvimento | [Sim/Não] | [Evidence for small vertical slices, proportional 3-tier pending classification, mandatory proportional architectural review upon failures without accumulating unassessed point fixes, official Spec Kit skills priority without modification, continuity docs update and full convergence plan] | [Incremental acceptance evidence, architectural review records, continuity docs and /speckit-converge] | [None/description] | [Justification or "Requires product-owner approval"] |
 
 Before the plan is accepted:
 
@@ -63,6 +63,7 @@ Before the plan is accepted:
 - Automated tests must be planned whenever technically feasible.
 - UI changes must reuse and incrementally evolve centralized Design Tokens / shared Design System without premature components, preserving institutional color semantics and WCAG 2.2 AA compliance.
 - Vertical slices must define identifiable acceptance criteria, proportional classification of pending items, continuity-document updates (`AGENTS.md`, `HANDOFF.md`, `TEST-STATUS.md`, `TECHNICAL-DEBT.md`), and full convergence via `/speckit-converge` prior to increment closure.
+- Failure corrections must undergo proportional architectural review (evaluating root cause, affected component interactions and related failure modes) rather than accumulating unassessed point fixes; localized fixes remain acceptable when the existing architecture is proven adequate, and passing automated tests alone does not prove architectural consistency (Principles II and XIX).
 
 ## Project Structure
 

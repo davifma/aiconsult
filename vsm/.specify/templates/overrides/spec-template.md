@@ -55,6 +55,7 @@ For every item below, mark **Aplicável** or **Não aplicável** and provide a j
 | INC-001 | Divisão em recortes verticais pequenos, coerentes, testáveis e perceptíveis pelo usuário, com critérios de aceite identificáveis | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
 | INC-002 | Classificação proporcional de pendências (impedimentos reais, dívidas que permitem continuidade, requisitos obrigatórios antes da publicação) | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
 | INC-003 | Continuidade independente do agente, priorização das nove skills oficiais do Spec Kit e convergência integral antes do encerramento do incremento | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
+| INC-004 | Revisão arquitetural obrigatória e proporcional diante de falhas (sem exigir refatoração sem justificativa técnica) e testes de regressão para a falha original e cenários relacionados (Princípios II e XIX) | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
 
 Any **Não aplicável** entry must include the reason and reference the affected requirement or scope boundary.
 

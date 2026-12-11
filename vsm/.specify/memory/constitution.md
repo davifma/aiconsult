@@ -1,20 +1,22 @@
 <!--
 Sync Impact Report
-- Version change: 1.1.0 -> 1.2.0
-- Modified principles: nenhuma alteração nos 17 princípios existentes (I–XVII preservados integralmente)
+- Version change: 1.2.0 -> 1.3.0 (MINOR: expansão material de orientação obrigatória nos Princípios II e XIX — Revisão Arquitetural Obrigatória diante de Falhas)
+- Modified principles:
+  - II. Verificação orientada por testes (complementado com a insuficiência isolada de testes automatizados para comprovar consistência arquitetural e obrigatoriedade de regressão para a falha original e cenários relacionados)
+  - XIX. Aceite Incremental e Continuidade do Desenvolvimento (complementado com a subseção "Revisão arquitetural obrigatória diante de falhas" e aplicabilidade transversal)
+  - Demais 17 princípios (I, III–XVIII) preservados integralmente sem alteração
 - Added sections:
-  XVIII. Identidade Visual e Coerência Semântica,
-  XIX. Aceite Incremental e Continuidade do Desenvolvimento
+  - Princípio XIX -> "Revisão arquitetural obrigatória diante de falhas"
 - Removed sections: nenhuma
 - Templates and governance docs synchronized:
-  .specify/templates/overrides/spec-template.md,
-  .specify/templates/overrides/plan-template.md,
-  .specify/templates/overrides/tasks-template.md,
-  .specify/templates/overrides/checklist-template.md,
-  AGENTS.md,
-  HANDOFF.md,
-  TECHNICAL-DEBT.md
-- Follow-up TODOs: adequar os artefatos do incremento 001-fundacao-colaborativa (spec.md, plan.md, tasks.md e checklists) via skills oficiais do Spec Kit para incorporar XVIII e XIX sem reabrir o primeiro recorte já aceito.
+  - AGENTS.md
+  - .specify/templates/overrides/spec-template.md
+  - .specify/templates/overrides/plan-template.md
+  - .specify/templates/overrides/tasks-template.md
+  - .specify/templates/overrides/checklist-template.md
+- Follow-up TODOs:
+  - Alinhar referências à versão 1.3.0 nos artefatos ativos do incremento 001-fundacao-colaborativa (plan.md, tasks.md, contracts/traceability-matrix.md e checklists/requirements.md) quando autorizado pelo responsável pelo produto, sem alterar código da aplicação nem o progresso atual das tarefas.
+  - Preservar este Sync Impact Report para revisão humana da emenda (removível antes do commit definitivo, se desejado).
 -->
 
 # Constituição da Plataforma VSM
@@ -48,6 +50,11 @@ Mudanças comportamentais devem ser acompanhadas por testes que falhem antes da
 implementação e passem depois dela. Os testes devem cobrir cenários de aceitação e
 casos-limite relevantes, e uma mudança não deve ser considerada concluída enquanto a
 verificação direcionada falhar.
+
+A aprovação de testes automatizados, isoladamente, NÃO comprova a consistência
+arquitetural da solução. Diante de qualquer falha identificada, os testes de regressão
+DEVEM cobrir tanto a falha original quanto os cenários relacionados da mesma classe de
+problema identificados na revisão arquitetural obrigatória prevista no Princípio XIX.
 
 ### III. Mudanças pequenas, independentes e revisáveis
 A implementação deve preferir a menor mudança coerente que satisfaça a especificação.
@@ -424,6 +431,33 @@ desenvolvimento de novas funcionalidades.
 Essa classificação NÃO autoriza o descumprimento dos requisitos constitucionais aplicáveis ao
 ambiente e ao escopo em execução.
 
+#### Revisão arquitetural obrigatória diante de falhas
+Sempre que uma falha for identificada, independentemente de sua origem ou severidade, o agente
+DEVE:
+
+1. Reproduzir e contextualizar a falha.
+2. Investigar sua causa raiz.
+3. Revisar a arquitetura do componente afetado, suas dependências e interações.
+4. Identificar outras manifestações possíveis da mesma classe de problema.
+5. Avaliar se a arquitetura existente favorece a recorrência de falhas.
+6. Definir uma solução que trate a causa, não apenas o sintoma.
+7. Implementar testes de regressão para a falha original e os cenários relacionados.
+8. Registrar as decisões arquiteturais e evidências de validação.
+
+A revisão arquitetural é obrigatória; a refatoração não. A profundidade da revisão DEVE ser
+proporcional à complexidade e ao impacto da falha.
+
+Uma correção localizada é aceitável quando a revisão demonstrar que a arquitetura existente é
+adequada. É vedado acumular correções pontuais sem avaliar suas consequências arquiteturais.
+
+A aprovação de testes automatizados, isoladamente, NÃO comprova a consistência arquitetural da
+solução.
+
+Esta regra aplica-se a todos os componentes da solução — incluindo frontend, backend, banco de
+dados, integrações, segurança, infraestrutura e agentes de IA — e às falhas identificadas
+durante desenvolvimento, testes automatizados, testes exploratórios, Code Review e utilização
+do produto.
+
 #### Continuidade independente do agente
 O repositório versionado DEVE ser a fonte de verdade do desenvolvimento.
 
@@ -463,7 +497,10 @@ autorização de publicação DEVEM ser tratados como eventos distintos.
   manutenível e proporcional à complexidade.
 - Interfaces públicas e alterações de configuração devem incluir documentação de uso e
   orientação de migração quando puderem alterar comportamento ou configuração existentes.
-- A verificação automatizada deve cobrir comportamentos e interfaces afetados pela mudança.
+- A verificação automatizada deve cobrir comportamentos e interfaces afetados pela mudança,
+  sendo que a aprovação isolada de testes automatizados não comprova consistência arquitetural.
+- Correções de falhas devem passar por revisão arquitetural proporcional à complexidade e ao
+  impacto da ocorrência, vedado o acúmulo de correções pontuais sem avaliação arquitetural.
 - Testes automatizados são obrigatórios quando tecnicamente viáveis. Validação exclusivamente
   manual não pode substituir testes automatizados viáveis.
 - A ausência de testes automatizados deve ser explicada e aprovada pela revisão responsável.
@@ -483,7 +520,8 @@ autorização de publicação DEVEM ser tratados como eventos distintos.
   proporcionais, aprovação humana explícita e classificação proporcional das pendências;
   a convergência integral deve ser verificada antes do encerramento definitivo do incremento.
 - Pull requests e revisões finais devem verificar conformidade com os 19 princípios desta
-  constituição e registrar os testes ou validações realizados.
+  constituição, registrar os testes ou validações realizados e, quando houver correção de
+  falhas, registrar as decisões arquiteturais da revisão obrigatória correspondente.
 - Complexidade além da menor solução viável deve possuir justificativa documentada e pode
   ser simplificada ou adiada quando não atender a um requisito declarado.
 - Exceções intencionais devem ser aprovadas por escrito pelos responsáveis antes da
@@ -513,6 +551,8 @@ Esta constituição foi aprovada e ratificada pelo responsável pelo produto na 
 A ratificação original entrou em vigor em 2026-12-09. A emenda da versão 1.1.0 foi
 aprovada e ratificada expressamente pelo responsável pelo produto em 2026-12-09. A emenda
 da versão 1.2.0 (incorporação dos princípios XVIII e XIX) foi aprovada e ratificada
-expressamente pelo responsável pelo produto em 2026-12-10.
+expressamente pelo responsável pelo produto em 2026-12-10. A emenda da versão 1.3.0
+(obrigatoriedade de revisão arquitetural diante de falhas nos princípios II e XIX) foi
+aprovada e ratificada expressamente pelo responsável pelo produto em 2026-12-11.
 
-**Versão**: 1.2.0 | **Ratificada**: 2026-12-09 | **Última emenda (1.2.0)**: 2026-12-10
+**Versão**: 1.3.0 | **Ratificada**: 2026-12-09 | **Última emenda (1.3.0)**: 2026-12-11
