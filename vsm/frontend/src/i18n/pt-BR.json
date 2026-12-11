@@ -116,6 +116,8 @@
     "detailError": "Não foi possível consultar esta jornada no seu contexto autorizado.",
     "updateError": "Não foi possível atualizar os dados da jornada \"{{name}}\". Tente novamente.",
     "createdSuccess": "Jornada criada com sucesso: {{name}}.",
-    "updatedSuccess": "Jornada atualizada com sucesso: {{name}}."
+    "updatedSuccess": "Jornada atualizada com sucesso: {{name}}.",
+    "outdatedBaseWarning": "Uma versão mais recente desta jornada foi salva enquanto você editava. Carregue a versão mais recente para sincronizar ou continue para manter seu rascunho.",
+    "loadLatestVersion": "Carregar versão mais recente"
   }
 }

@@ -1133,6 +1133,13 @@ describe("JourneysSection - regressão de corrida no filtro por cliente", () => 
           json: async () => SIBIPIRUNA_JOURNEYS[0],
         });
       }
+      if (url.endsWith(`/api/journeys/${submittedCreated.id}`)) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => submittedCreated,
+        });
+      }
       return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -1444,5 +1451,333 @@ describe("JourneysSection - regressão de corrida no filtro por cliente", () => 
     } finally {
       rafSpy.mockRestore();
     }
+  });
+
+  it("P2-7a: reabrir a mesma jornada durante PATCH pendente com GET obsoleto sincroniza automaticamente o formulário limpo quando o PATCH conclui, evitando sobrescrita posterior", async () => {
+    const patch1Deferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+
+    const persistedV2: JourneyRecord = {
+      ...SIBIPIRUNA_JOURNEYS[0],
+      name: "Jornada Sibipiruna 1 Persistida V2",
+      description: "Descrição persistida V2",
+      status: "active",
+      updated_at: "2026-12-11T19:30:00+00:00",
+    };
+
+    const patchPayloads: Array<{ name: string; description: string; status: string }> = [];
+    let patchCallCount = 0;
+
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`) && init?.method === "PATCH") {
+        patchCallCount += 1;
+        patchPayloads.push(JSON.parse(String(init.body)));
+        if (patchCallCount === 1) {
+          return patch1Deferred.promise;
+        }
+        const secondPayload = patchPayloads[patchPayloads.length - 1];
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ...persistedV2,
+            ...secondPayload,
+            updated_at: "2026-12-11T19:31:00+00:00",
+          }),
+        });
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`)) {
+        // GET de detalhes retorna snapshot antigo (V1) antes do PATCH commitar
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => SIBIPIRUNA_JOURNEYS[0],
+        });
+      }
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA]}
+      />,
+    );
+
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+    // 1. Abre Jornada 1, edita para V2 e inicia PATCH (pendente)
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[0]);
+    const editInput = await screen.findByLabelText(/nome da jornada/i);
+    fireEvent.change(editInput, { target: { value: "Jornada Sibipiruna 1 Persistida V2" } });
+    fireEvent.change(screen.getByLabelText(/descrição da jornada/i), {
+      target: { value: "Descrição persistida V2" },
+    });
+    fireEvent.submit(editInput.closest("form")!);
+    expect(patchCallCount).toBe(1);
+
+    // 2. Fecha e reabre a mesma jornada enquanto PATCH está pendente (GET retorna V1 antigo)
+    fireEvent.click(screen.getByRole("button", { name: /fechar jornada/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[0]);
+    const reopenedName = await screen.findByLabelText(/nome da jornada/i);
+    expect(reopenedName).toHaveValue("Jornada Sibipiruna 1");
+    expect(screen.getByRole("button", { name: /salvando/i })).toBeDisabled();
+
+    // 3. PATCH conclui com V2: como o formulário reaberto está limpo, deve sincronizar automaticamente para V2
+    await act(async () => {
+      patch1Deferred.resolve({
+        ok: true,
+        status: 200,
+        json: async () => persistedV2,
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/nome da jornada/i)).toHaveValue(
+        "Jornada Sibipiruna 1 Persistida V2",
+      );
+    });
+    expect(screen.getByLabelText(/descrição da jornada/i)).toHaveValue("Descrição persistida V2");
+    expect(screen.getByRole("button", { name: /salvar jornada/i })).not.toBeDisabled();
+
+    // 4. Salvamento posterior alterando apenas a situação deve preservar o nome/descrição de V2 (sem sobrescrever com V1)
+    fireEvent.change(screen.getByLabelText(/situação da jornada/i), {
+      target: { value: "inactive" },
+    });
+    fireEvent.submit(screen.getByLabelText(/nome da jornada/i).closest("form")!);
+
+    await waitFor(() => {
+      expect(patchCallCount).toBe(2);
+    });
+    expect(patchPayloads[1]).toEqual({
+      name: "Jornada Sibipiruna 1 Persistida V2",
+      description: "Descrição persistida V2",
+      status: "inactive",
+    });
+  });
+
+  it("P2-7b: ao reabrir durante PATCH pendente e editar sobre base obsoleta, preserva o rascunho do usuário, sinaliza versão mais recente e permite sincronizar explicitamente", async () => {
+    const patchDeferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+
+    const persistedV2: JourneyRecord = {
+      ...SIBIPIRUNA_JOURNEYS[0],
+      name: "Jornada Sibipiruna 1 Persistida V2",
+      description: "Descrição persistida V2",
+      status: "active",
+      updated_at: "2026-12-11T19:35:00+00:00",
+    };
+
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`) && init?.method === "PATCH") {
+        return patchDeferred.promise;
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`)) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => SIBIPIRUNA_JOURNEYS[0],
+        });
+      }
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA]}
+      />,
+    );
+
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+    // 1. Inicia PATCH para V2
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[0]);
+    const editInput = await screen.findByLabelText(/nome da jornada/i);
+    fireEvent.change(editInput, { target: { value: "Jornada Sibipiruna 1 Persistida V2" } });
+    fireEvent.submit(editInput.closest("form")!);
+
+    // 2. Fecha, reabre (GET traz V1) e edita descrição localmente enquanto PATCH ainda está em voo
+    fireEvent.click(screen.getByRole("button", { name: /fechar jornada/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[0]);
+    const reopenedDescription = await screen.findByLabelText(/descrição da jornada/i);
+    fireEvent.change(reopenedDescription, { target: { value: "Rascunho Local Sobre V1" } });
+
+    // 3. PATCH conclui com V2: NÃO pode descartar silenciosamente o rascunho do usuário e DEVE alertar sobre base desatualizada
+    await act(async () => {
+      patchDeferred.resolve({
+        ok: true,
+        status: 200,
+        json: async () => persistedV2,
+      });
+    });
+
+    expect(
+      await screen.findByText(/uma versão mais recente desta jornada foi salva/i),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/descrição da jornada/i)).toHaveValue("Rascunho Local Sobre V1");
+
+    // 4. Usuário pode sincronizar explicitamente para a versão persistida mais recente
+    fireEvent.click(screen.getByRole("button", { name: /carregar versão mais recente/i }));
+    expect(screen.getByLabelText(/nome da jornada/i)).toHaveValue(
+      "Jornada Sibipiruna 1 Persistida V2",
+    );
+    expect(screen.getByLabelText(/descrição da jornada/i)).toHaveValue("Descrição persistida V2");
+    expect(screen.queryByRole("button", { name: /carregar versão mais recente/i })).not.toBeInTheDocument();
+  });
+
+  it("Invariante 1 (GET de detalhes antigo após PATCH): resposta atrasada de GET de detalhes nunca sobrescreve dados mais recentes já persistidos pelo PATCH", async () => {
+    const patchDeferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+    const staleDetailGetDeferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+
+    const persistedV2: JourneyRecord = {
+      ...SIBIPIRUNA_JOURNEYS[0],
+      name: "Jornada Sibipiruna 1 Mais Recente",
+      description: "Persistida pelo PATCH antes do GET antigo voltar",
+      updated_at: "2026-12-11T19:40:00+00:00",
+    };
+
+    let detailGetCount = 0;
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`) && init?.method === "PATCH") {
+        return patchDeferred.promise;
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`)) {
+        detailGetCount += 1;
+        if (detailGetCount === 1) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () => SIBIPIRUNA_JOURNEYS[0],
+          });
+        }
+        return staleDetailGetDeferred.promise;
+      }
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA]}
+      />,
+    );
+
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+    // 1. Abre Jornada 1 e inicia PATCH para V2
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[0]);
+    const editInput = await screen.findByLabelText(/nome da jornada/i);
+    fireEvent.change(editInput, { target: { value: "Jornada Sibipiruna 1 Mais Recente" } });
+    fireEvent.submit(editInput.closest("form")!);
+
+    // 2. Fecha e solicita reabertura da Jornada 1 (GET #2 inicia ANTES do PATCH concluir)
+    fireEvent.click(screen.getByRole("button", { name: /fechar jornada/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[0]);
+    expect(detailGetCount).toBe(2);
+
+    // 3. PATCH conclui PRIMEIRO com V2
+    await act(async () => {
+      patchDeferred.resolve({
+        ok: true,
+        status: 200,
+        json: async () => persistedV2,
+      });
+    });
+
+    expect(await screen.findByText("Jornada Sibipiruna 1 Mais Recente")).toBeInTheDocument();
+
+    // 4. GET #2 atrasado chega DEPOIS com V1 antigo: editor deve abrir com V2 (nunca regredir para V1)
+    await act(async () => {
+      staleDetailGetDeferred.resolve({
+        ok: true,
+        status: 200,
+        json: async () => SIBIPIRUNA_JOURNEYS[0],
+      });
+    });
+
+    expect(await screen.findByLabelText(/nome da jornada/i)).toHaveValue(
+      "Jornada Sibipiruna 1 Mais Recente",
+    );
+    expect(screen.getByLabelText(/descrição da jornada/i)).toHaveValue(
+      "Persistida pelo PATCH antes do GET antigo voltar",
+    );
+  });
+
+  it("Cancelamento durante requisição de detalhes: fechar painel enquanto GET de outra jornada está pendente impede reabertura indesejada", async () => {
+    const detail2Deferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`)) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => SIBIPIRUNA_JOURNEYS[0],
+        });
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[1].id}`)) {
+        return detail2Deferred.promise;
+      }
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA]}
+      />,
+    );
+
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+    // 1. Abre Jornada 1, dispara abertura da Jornada 2 (pendente) e fecha o painel antes da resposta
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[0]);
+    expect(await screen.findByLabelText(/nome da jornada/i)).toHaveValue("Jornada Sibipiruna 1");
+
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[1]);
+    fireEvent.click(screen.getByRole("button", { name: /fechar jornada/i }));
+
+    // 2. Resposta atrasada da Jornada 2 chega depois do fechamento: não deve reabrir o painel
+    await act(async () => {
+      detail2Deferred.resolve({
+        ok: true,
+        status: 200,
+        json: async () => SIBIPIRUNA_JOURNEYS[1],
+      });
+    });
+
+    expect(
+      screen.queryByRole("heading", { name: /consulta e edição da jornada/i }),
+    ).not.toBeInTheDocument();
   });
 });
