@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -32,6 +33,11 @@ type JourneyListPayload = {
   items: JourneyRecord[];
 };
 
+type ClientFilterOption = {
+  id: string;
+  name: string;
+};
+
 type JourneysSectionProps = {
   accessToken: string;
   apiBaseUrl: string;
@@ -60,8 +66,10 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
   const editStatusSelectId = useId();
 
   const [journeys, setJourneys] = useState<JourneyRecord[]>([]);
+  const [journeyClientContexts, setJourneyClientContexts] = useState<ClientFilterOption[]>([]);
   const [filterClientId, setFilterClientId] = useState("");
   const [loadedFilterClientId, setLoadedFilterClientId] = useState<string | null>(null);
+  const [listRefreshTick, setListRefreshTick] = useState(0);
   const [loadingList, setLoadingList] = useState(true);
   const [listError, setListError] = useState("");
   const [feedback, setFeedback] = useState<{ state: "success" | "error"; message: string } | null>(
@@ -84,7 +92,8 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
   const [editStatus, setEditStatus] = useState<JourneyStatus>("active");
   const [editNameError, setEditNameError] = useState("");
   const [editDescriptionError, setEditDescriptionError] = useState("");
-  const [savingEdit, setSavingEdit] = useState(false);
+  const [activeEditSession, setActiveEditSession] = useState(0);
+  const [savingEditSession, setSavingEditSession] = useState<number | null>(null);
 
   const editSectionRef = useRef<HTMLElement | null>(null);
   const editNameInputRef = useRef<HTMLInputElement | null>(null);
@@ -94,6 +103,53 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
   const editOriginJourneyIdRef = useRef<string | null>(null);
   const loadRequestSeqRef = useRef(0);
   const loadAbortControllerRef = useRef<AbortController | null>(null);
+  const filterClientIdRef = useRef(filterClientId);
+  const loadedFilterClientIdRef = useRef<string | null>(loadedFilterClientId);
+  const loadingListRef = useRef(loadingList);
+  const inspectRequestSeqRef = useRef(0);
+  const editSessionSeqRef = useRef(0);
+  const editRevisionRef = useRef(0);
+  const selectedJourneyIdRef = useRef<string | null>(null);
+
+  filterClientIdRef.current = filterClientId;
+  loadedFilterClientIdRef.current = loadedFilterClientId;
+  loadingListRef.current = loadingList;
+  selectedJourneyIdRef.current = selectedJourney?.id ?? null;
+
+  const savingEdit = savingEditSession !== null && savingEditSession === activeEditSession;
+
+  const filterClientOptions = useMemo<ClientFilterOption[]>(() => {
+    const optionMap = new Map<string, string>();
+    for (const client of clients) {
+      optionMap.set(client.id, client.name);
+    }
+    for (const context of journeyClientContexts) {
+      if (!optionMap.has(context.id)) {
+        optionMap.set(context.id, context.name);
+      }
+    }
+    return Array.from(optionMap.entries()).map(([id, name]) => ({ id, name }));
+  }, [clients, journeyClientContexts]);
+
+  function recordJourneyClientContexts(records: JourneyRecord[]) {
+    if (records.length === 0) {
+      return;
+    }
+    setJourneyClientContexts((previous) => {
+      const optionMap = new Map(previous.map((item) => [item.id, item.name]));
+      let changed = false;
+      for (const record of records) {
+        if (record.client_id && optionMap.get(record.client_id) !== record.client_name) {
+          optionMap.set(record.client_id, record.client_name);
+          changed = true;
+        }
+      }
+      if (!changed) {
+        return previous;
+      }
+      return Array.from(optionMap.entries()).map(([id, name]) => ({ id, name }));
+    });
+  }
 
   useEffect(() => {
     const requestSeq = loadRequestSeqRef.current + 1;
@@ -104,6 +160,8 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
     loadAbortControllerRef.current = controller;
 
     let active = true;
+    loadedFilterClientIdRef.current = null;
+    loadingListRef.current = true;
     setLoadingList(true);
     setListError("");
 
@@ -126,7 +184,11 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
         if (!active || requestSeq !== loadRequestSeqRef.current) {
           return;
         }
-        setJourneys(Array.isArray(data.items) ? data.items : []);
+        const items = Array.isArray(data.items) ? data.items : [];
+        recordJourneyClientContexts(items);
+        setJourneys(items);
+        loadedFilterClientIdRef.current = filterClientId;
+        loadingListRef.current = false;
         setLoadedFilterClientId(filterClientId);
         setLoadingList(false);
       } catch (error) {
@@ -139,6 +201,8 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
           return;
         }
         setListError(t("journeys.loadError"));
+        loadedFilterClientIdRef.current = filterClientId;
+        loadingListRef.current = false;
         setLoadedFilterClientId(filterClientId);
         setLoadingList(false);
       }
@@ -150,7 +214,7 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
       active = false;
       controller.abort();
     };
-  }, [accessToken, apiBaseUrl, filterClientId, t]);
+  }, [accessToken, apiBaseUrl, filterClientId, listRefreshTick, t]);
 
   useEffect(() => {
     if (clients.length === 0) {
@@ -192,7 +256,7 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
       return;
     }
     const frame = window.requestAnimationFrame(() => {
-      editSectionRef.current?.scrollIntoView({ block: "nearest" });
+      editSectionRef.current?.scrollIntoView?.({ block: "nearest" });
       editNameInputRef.current?.focus();
     });
     return () => window.cancelAnimationFrame(frame);
@@ -210,6 +274,11 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
 
   function closeEditPanel(restoreOriginFocus = true) {
     const originId = editOriginJourneyIdRef.current ?? selectedJourney?.id ?? null;
+    inspectRequestSeqRef.current += 1;
+    editSessionSeqRef.current += 1;
+    editRevisionRef.current = 0;
+    selectedJourneyIdRef.current = null;
+    setActiveEditSession(editSessionSeqRef.current);
     setSelectedJourney(null);
     setEditNameError("");
     setEditDescriptionError("");
@@ -260,11 +329,18 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
     setShowCreateForm((previous) => {
       const next = !previous;
       if (next) {
+        inspectRequestSeqRef.current += 1;
+        editSessionSeqRef.current += 1;
+        editRevisionRef.current = 0;
+        selectedJourneyIdRef.current = null;
+        setActiveEditSession(editSessionSeqRef.current);
         setSelectedJourney(null);
         setEditNameError("");
         setEditDescriptionError("");
         if (!createClientId && clients.length > 0) {
-          setCreateClientId(filterClientId || clients[0].id);
+          const canCreateInFilteredClient =
+            Boolean(filterClientId) && clients.some((client) => client.id === filterClientId);
+          setCreateClientId(canCreateInFilteredClient ? filterClientId : clients[0].id);
         }
       } else {
         setCreateName("");
@@ -311,8 +387,18 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
         throw new Error("journey_create_failed");
       }
       const created = (await response.json()) as JourneyRecord;
-      if (!filterClientId || filterClientId === created.client_id) {
-        setJourneys((previous) => [created, ...previous.filter((item) => item.id !== created.id)]);
+      recordJourneyClientContexts([created]);
+      const currentFilter = filterClientIdRef.current;
+      const matchesCurrentFilter = !currentFilter || currentFilter === created.client_id;
+      if (matchesCurrentFilter) {
+        if (!loadingListRef.current && loadedFilterClientIdRef.current === currentFilter) {
+          setJourneys((previous) => [
+            created,
+            ...previous.filter((item) => item.id !== created.id),
+          ]);
+        } else {
+          setListRefreshTick((tick) => tick + 1);
+        }
       }
       setCreateName("");
       setCreateDescription("");
@@ -329,6 +415,8 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
     if (loadingDetailId !== null) {
       return;
     }
+    const inspectSeq = inspectRequestSeqRef.current + 1;
+    inspectRequestSeqRef.current = inspectSeq;
     editOriginJourneyIdRef.current = journeyId;
     setFeedback(null);
     setEditNameError("");
@@ -339,18 +427,33 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
       const response = await fetch(`${apiBaseUrl}/api/journeys/${journeyId}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
+      if (inspectSeq !== inspectRequestSeqRef.current) {
+        return;
+      }
       if (!response.ok) {
         throw new Error("journey_detail_failed");
       }
       const detail = (await response.json()) as JourneyRecord;
+      if (inspectSeq !== inspectRequestSeqRef.current) {
+        return;
+      }
+      recordJourneyClientContexts([detail]);
+      editSessionSeqRef.current += 1;
+      editRevisionRef.current = 0;
+      selectedJourneyIdRef.current = detail.id;
+      setActiveEditSession(editSessionSeqRef.current);
       setSelectedJourney(detail);
       setEditName(detail.name);
       setEditDescription(detail.description);
       setEditStatus(detail.status);
     } catch {
-      setFeedback({ state: "error", message: t("journeys.detailError") });
+      if (inspectSeq === inspectRequestSeqRef.current) {
+        setFeedback({ state: "error", message: t("journeys.detailError") });
+      }
     } finally {
-      setLoadingDetailId(null);
+      if (inspectSeq === inspectRequestSeqRef.current) {
+        setLoadingDetailId(null);
+      }
     }
   }
 
@@ -369,9 +472,12 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
       return;
     }
 
-    setSavingEdit(true);
+    const targetJourneyId = selectedJourney.id;
+    const submitSession = editSessionSeqRef.current;
+    const submitRevision = editRevisionRef.current;
+    setSavingEditSession(submitSession);
     try {
-      const response = await fetch(`${apiBaseUrl}/api/journeys/${selectedJourney.id}`, {
+      const response = await fetch(`${apiBaseUrl}/api/journeys/${targetJourneyId}`, {
         method: "PATCH",
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -387,18 +493,26 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
         throw new Error("journey_update_failed");
       }
       const updated = (await response.json()) as JourneyRecord;
+      recordJourneyClientContexts([updated]);
       setJourneys((previous) =>
         previous.map((item) => (item.id === updated.id ? updated : item)),
       );
-      setSelectedJourney(updated);
-      setEditName(updated.name);
-      setEditDescription(updated.description);
-      setEditStatus(updated.status);
-      setFeedback({ state: "success", message: t("journeys.updatedSuccess") });
+      if (
+        editSessionSeqRef.current === submitSession &&
+        selectedJourneyIdRef.current === targetJourneyId
+      ) {
+        setSelectedJourney(updated);
+        if (editRevisionRef.current === submitRevision) {
+          setEditName(updated.name);
+          setEditDescription(updated.description);
+          setEditStatus(updated.status);
+        }
+        setFeedback({ state: "success", message: t("journeys.updatedSuccess") });
+      }
     } catch {
       setFeedback({ state: "error", message: t("journeys.updateError") });
     } finally {
-      setSavingEdit(false);
+      setSavingEditSession((current) => (current === submitSession ? null : current));
     }
   }
 
@@ -438,7 +552,7 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
         </Button>
       </div>
 
-      {clients.length > 0 && (
+      {filterClientOptions.length > 0 && (
         <div className="mt-5 max-w-sm space-y-2">
           <label
             className="block text-sm font-medium text-[var(--vsm-text-primary)]"
@@ -450,15 +564,24 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
             className="vsm-input"
             id={filterSelectId}
             onChange={(event) => {
+              const nextFilter = event.target.value;
+              filterClientIdRef.current = nextFilter;
+              loadedFilterClientIdRef.current = null;
+              loadingListRef.current = true;
+              inspectRequestSeqRef.current += 1;
+              editSessionSeqRef.current += 1;
+              editRevisionRef.current = 0;
+              selectedJourneyIdRef.current = null;
+              setActiveEditSession(editSessionSeqRef.current);
               setLoadingList(true);
               setListError("");
-              setFilterClientId(event.target.value);
+              setFilterClientId(nextFilter);
               setSelectedJourney(null);
             }}
             value={filterClientId}
           >
             <option value="">{t("journeys.filterAllClients")}</option>
-            {clients.map((client) => (
+            {filterClientOptions.map((client) => (
               <option key={client.id} value={client.id}>
                 {client.name}
               </option>
@@ -625,6 +748,7 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
               label={t("journeys.nameLabel")}
               maxLength={160}
               onChange={(event) => {
+                editRevisionRef.current += 1;
                 setEditName(event.target.value);
                 if (editNameError) {
                   setEditNameError("");
@@ -649,6 +773,7 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
                 id={editDescriptionId}
                 maxLength={1000}
                 onChange={(event) => {
+                  editRevisionRef.current += 1;
                   setEditDescription(event.target.value);
                   if (editDescriptionError) {
                     setEditDescriptionError("");
@@ -680,7 +805,10 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
               <select
                 className="vsm-input"
                 id={editStatusSelectId}
-                onChange={(event) => setEditStatus(event.target.value as JourneyStatus)}
+                onChange={(event) => {
+                  editRevisionRef.current += 1;
+                  setEditStatus(event.target.value as JourneyStatus);
+                }}
                 value={editStatus}
               >
                 <option value="active">{t("journeys.statusActive")}</option>

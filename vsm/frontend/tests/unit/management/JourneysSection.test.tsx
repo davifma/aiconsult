@@ -199,4 +199,340 @@ describe("JourneysSection - regressão de corrida no filtro por cliente", () => 
     expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
     expect(screen.getByText("Jornada Sibipiruna 2")).toBeInTheDocument();
   });
+
+  it("P2-1: não insere jornada criada para cliente A na lista do cliente B quando o filtro muda durante o POST", async () => {
+    const postDeferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+    const emptyClientReq = createDeferred<ReturnType<typeof jsonResponse>>();
+
+    const createdForSibipiruna: JourneyRecord = {
+      id: "00000000-0000-4000-8000-00000000e199",
+      client_id: CLIENT_SIBIPIRUNA.id,
+      client_name: CLIENT_SIBIPIRUNA.name,
+      name: "Jornada Criada Em Atraso",
+      description: "Pertence apenas a Sibipiruna",
+      status: "active",
+      created_at: "2026-12-11T16:50:00+00:00",
+      updated_at: "2026-12-11T16:50:00+00:00",
+    };
+
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/journeys") && init?.method === "POST") {
+        return postDeferred.promise;
+      }
+      if (url.includes(`client_id=${CLIENT_VAZIO.id}`)) {
+        return emptyClientReq.promise;
+      }
+      if (url.includes(`client_id=${CLIENT_SIBIPIRUNA.id}`)) {
+        return Promise.resolve(jsonResponse([createdForSibipiruna, ...SIBIPIRUNA_JOURNEYS]));
+      }
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA, CLIENT_VAZIO]}
+      />,
+    );
+
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+    // 1. Inicia criação de jornada para Cliente A (Sibipiruna) com POST pendente
+    fireEvent.click(screen.getByRole("button", { name: /nova jornada/i }));
+    fireEvent.change(screen.getByLabelText(/cliente da jornada/i), {
+      target: { value: CLIENT_SIBIPIRUNA.id },
+    });
+    fireEvent.change(screen.getByLabelText(/nome da jornada/i), {
+      target: { value: "Jornada Criada Em Atraso" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /criar jornada/i }));
+
+    // 2. Enquanto o POST está pendente, usuário alterna filtro para Cliente B (sem jornadas)
+    const filterSelect = screen.getByLabelText(/filtrar por cliente/i);
+    fireEvent.change(filterSelect, { target: { value: CLIENT_VAZIO.id } });
+
+    // 3. Lista do Cliente B carrega vazia
+    await act(async () => {
+      emptyClientReq.resolve(jsonResponse([]));
+    });
+    expect(
+      await screen.findByText(/nenhuma jornada encontrada para este cliente/i),
+    ).toBeInTheDocument();
+
+    // 4. POST do Cliente A termina depois: NÃO pode inserir jornada A na lista do Cliente B
+    await act(async () => {
+      postDeferred.resolve({
+        ok: true,
+        status: 201,
+        json: async () => createdForSibipiruna,
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/jornada criada com sucesso/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText("Jornada Criada Em Atraso")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/nenhuma jornada encontrada para este cliente/i),
+    ).toBeInTheDocument();
+    expect((filterSelect as HTMLSelectElement).value).toBe(CLIENT_VAZIO.id);
+  });
+
+  it("P2-1: coordena POST concluído com requisição de listagem em andamento do mesmo filtro sem perder a jornada recém-criada", async () => {
+    const postDeferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+    const staleListReq = createDeferred<ReturnType<typeof jsonResponse>>();
+    const freshListReq = createDeferred<ReturnType<typeof jsonResponse>>();
+
+    const createdForSibipiruna: JourneyRecord = {
+      id: "00000000-0000-4000-8000-00000000e198",
+      client_id: CLIENT_SIBIPIRUNA.id,
+      client_name: CLIENT_SIBIPIRUNA.name,
+      name: "Jornada Coordenada",
+      description: "",
+      status: "active",
+      created_at: "2026-12-11T16:51:00+00:00",
+      updated_at: "2026-12-11T16:51:00+00:00",
+    };
+
+    let sibipirunaListCalls = 0;
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/journeys") && init?.method === "POST") {
+        return postDeferred.promise;
+      }
+      if (url.includes(`client_id=${CLIENT_SIBIPIRUNA.id}`)) {
+        sibipirunaListCalls += 1;
+        return sibipirunaListCalls === 1 ? staleListReq.promise : freshListReq.promise;
+      }
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA, CLIENT_VAZIO]}
+      />,
+    );
+
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /nova jornada/i }));
+    fireEvent.change(screen.getByLabelText(/cliente da jornada/i), {
+      target: { value: CLIENT_SIBIPIRUNA.id },
+    });
+    fireEvent.change(screen.getByLabelText(/nome da jornada/i), {
+      target: { value: "Jornada Coordenada" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /criar jornada/i }));
+
+    // Usuário seleciona Sibipiruna enquanto POST está pendente -> listagem 1 fica em andamento
+    fireEvent.change(screen.getByLabelText(/filtrar por cliente/i), {
+      target: { value: CLIENT_SIBIPIRUNA.id },
+    });
+
+    // POST conclui antes da listagem 1
+    await act(async () => {
+      postDeferred.resolve({
+        ok: true,
+        status: 201,
+        json: async () => createdForSibipiruna,
+      });
+    });
+
+    // Listagem 1 (antiga, sem a jornada recém-criada) resolve atrasada
+    await act(async () => {
+      staleListReq.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+
+    // Listagem 2 (recarregada após criação) resolve com a jornada criada
+    await act(async () => {
+      freshListReq.resolve(jsonResponse([createdForSibipiruna, ...SIBIPIRUNA_JOURNEYS]));
+    });
+
+    expect(await screen.findByText("Jornada Coordenada")).toBeInTheDocument();
+  });
+
+  it("P2-2: conclusão do PATCH da jornada A não substitui o formulário nem descarta alterações não salvas da jornada B", async () => {
+    const patchADeferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+
+    const updatedJourneyA: JourneyRecord = {
+      ...SIBIPIRUNA_JOURNEYS[0],
+      name: "Jornada Sibipiruna 1 Salva",
+      updated_at: "2026-12-11T16:52:00+00:00",
+    };
+    const updatedJourneyB: JourneyRecord = {
+      ...SIBIPIRUNA_JOURNEYS[1],
+      name: "Rascunho Preservado Jornada 2",
+      updated_at: "2026-12-11T16:53:00+00:00",
+    };
+
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`) && init?.method === "PATCH") {
+        return patchADeferred.promise;
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[1].id}`) && init?.method === "PATCH") {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => updatedJourneyB,
+        });
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`)) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => SIBIPIRUNA_JOURNEYS[0],
+        });
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[1].id}`)) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => SIBIPIRUNA_JOURNEYS[1],
+        });
+      }
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA]}
+      />,
+    );
+
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+    // 1. Abre edição da Jornada A e inicia PATCH (pendente)
+    const inspectButtons = screen.getAllByRole("button", { name: /abrir e editar jornada/i });
+    fireEvent.click(inspectButtons[0]);
+    const nameInputA = await screen.findByLabelText(/nome da jornada/i);
+    expect(nameInputA).toHaveValue("Jornada Sibipiruna 1");
+
+    fireEvent.change(nameInputA, { target: { value: "Jornada Sibipiruna 1 Salva" } });
+    fireEvent.click(screen.getByRole("button", { name: /salvar jornada/i }));
+
+    // 2. Enquanto PATCH de A está pendente, abre Jornada B e edita sem salvar
+    fireEvent.click(inspectButtons[1]);
+    await waitFor(() => {
+      expect(screen.getByLabelText(/nome da jornada/i)).toHaveValue("Jornada Sibipiruna 2");
+    });
+    fireEvent.change(screen.getByLabelText(/nome da jornada/i), {
+      target: { value: "Rascunho Preservado Jornada 2" },
+    });
+
+    // 3. PATCH de A conclui: lista atualiza A, mas formulário continua em B com o rascunho preservado
+    await act(async () => {
+      patchADeferred.resolve({
+        ok: true,
+        status: 200,
+        json: async () => updatedJourneyA,
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("Jornada Sibipiruna 1 Salva")).toBeInTheDocument();
+    });
+    expect(screen.getByLabelText(/nome da jornada/i)).toHaveValue("Rascunho Preservado Jornada 2");
+
+    // 4. Usuário consegue salvar B normalmente sem bloqueio
+    const saveButtonB = screen.getByRole("button", { name: /salvar jornada/i });
+    expect(saveButtonB).not.toBeDisabled();
+    fireEvent.click(saveButtonB);
+    expect(await screen.findByText("Rascunho Preservado Jornada 2")).toBeInTheDocument();
+  });
+
+  it("P2-3: exibe no filtro clientes presentes apenas em jornadas autorizadas sem conceder autorização de criação", async () => {
+    const journeyOnlyClientId = "00000000-0000-4000-8000-00000000d999";
+    const journeyOnlyClientName = "Cliente Associado Somente à Jornada";
+    const journeyOnlyRecord: JourneyRecord = {
+      id: "00000000-0000-4000-8000-00000000e999",
+      client_id: journeyOnlyClientId,
+      client_name: journeyOnlyClientName,
+      name: "Jornada Co-Administrada por B",
+      description: "Consultor B não está em client_consultant",
+      status: "active",
+      created_at: "2026-12-11T16:55:00+00:00",
+      updated_at: "2026-12-11T16:55:00+00:00",
+    };
+
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes(`client_id=${journeyOnlyClientId}`)) {
+        return Promise.resolve(jsonResponse([journeyOnlyRecord]));
+      }
+      if (url.includes(`client_id=${CLIENT_VAZIO.id}`)) {
+        return Promise.resolve(jsonResponse([]));
+      }
+      return Promise.resolve(jsonResponse([journeyOnlyRecord]));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    // Caso A: consultor B sem nenhum vínculo direto em /api/clients (clients=[])
+    const { rerender } = render(
+      <JourneysSection accessToken="synthetic-token" apiBaseUrl="" clients={[]} />,
+    );
+
+    expect(await screen.findByText("Jornada Co-Administrada por B")).toBeInTheDocument();
+
+    const filterSelectOnly = screen.getByLabelText(/filtrar por cliente/i) as HTMLSelectElement;
+    expect(
+      Array.from(filterSelectOnly.options).some((opt) => opt.value === journeyOnlyClientId),
+    ).toBe(true);
+    // Sem clientes próprios em /api/clients, criação continua bloqueada
+    expect(screen.getByRole("button", { name: /nova jornada/i })).toBeDisabled();
+
+    fireEvent.change(filterSelectOnly, { target: { value: journeyOnlyClientId } });
+    expect(await screen.findByText("Jornada Co-Administrada por B")).toBeInTheDocument();
+
+    // Caso B: consultor B também possui 1 cliente próprio (CLIENT_VAZIO), mas não tem vínculo direto com journeyOnlyClientId
+    rerender(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_VAZIO]}
+      />,
+    );
+
+    const filterSelectMixed = screen.getByLabelText(/filtrar por cliente/i) as HTMLSelectElement;
+    const filterOptionValues = Array.from(filterSelectMixed.options).map((opt) => opt.value);
+    expect(filterOptionValues).toContain(CLIENT_VAZIO.id);
+    expect(filterOptionValues).toContain(journeyOnlyClientId);
+
+    // Ao alternar para CLIENT_VAZIO, o cliente somente-jornada deve permanecer selecionável no filtro
+    fireEvent.change(filterSelectMixed, { target: { value: CLIENT_VAZIO.id } });
+    expect(
+      await screen.findByText(/nenhuma jornada encontrada para este cliente/i),
+    ).toBeInTheDocument();
+    expect(
+      Array.from(filterSelectMixed.options).map((opt) => opt.value),
+    ).toContain(journeyOnlyClientId);
+
+    // Ao abrir "Nova jornada", APENAS clientes diretamente autorizados (CLIENT_VAZIO) aparecem na criação
+    fireEvent.click(screen.getByRole("button", { name: /nova jornada/i }));
+    const createClientSelect = screen.getByLabelText(/cliente da jornada/i) as HTMLSelectElement;
+    const createOptionValues = Array.from(createClientSelect.options).map((opt) => opt.value);
+    expect(createOptionValues).toContain(CLIENT_VAZIO.id);
+    expect(createOptionValues).not.toContain(journeyOnlyClientId);
+  });
 });
