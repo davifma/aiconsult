@@ -17,6 +17,16 @@ from app.services.client_service import (
     list_authorized_clients,
     update_authorized_client,
 )
+from app.services.journey_service import (
+    JourneyCreateRequest,
+    JourneyListResponse,
+    JourneyResponse,
+    JourneyUpdateRequest,
+    create_authorized_journey,
+    get_authorized_journey,
+    list_authorized_journeys,
+    update_authorized_journey,
+)
 
 
 app = FastAPI(title="VSM Backend", version="0.1.0")
@@ -285,6 +295,76 @@ def update_client(
     _auth_user(token, url, anon_key)
     return update_authorized_client(
         client_id,
+        request,
+        url=url,
+        anon_key=anon_key,
+        access_token=token,
+    )
+
+
+@app.get("/api/journeys", response_model=JourneyListResponse)
+def list_journeys(
+    client_id: UUID | None = None,
+    authorization: Annotated[str | None, Header()] = None,
+) -> JourneyListResponse:
+    token = _request_access_token(authorization)
+    url, anon_key = _supabase_configuration()
+    _auth_user(token, url, anon_key)
+    return list_authorized_journeys(
+        client_id,
+        url=url,
+        anon_key=anon_key,
+        access_token=token,
+    )
+
+
+@app.post(
+    "/api/journeys",
+    status_code=status.HTTP_201_CREATED,
+    response_model=JourneyResponse,
+)
+def create_journey(
+    request: JourneyCreateRequest,
+    authorization: Annotated[str | None, Header()] = None,
+) -> JourneyResponse:
+    token = _request_access_token(authorization)
+    url, anon_key = _supabase_configuration()
+    _auth_user(token, url, anon_key)
+    return create_authorized_journey(
+        request,
+        url=url,
+        anon_key=anon_key,
+        access_token=token,
+    )
+
+
+@app.get("/api/journeys/{journey_id}", response_model=JourneyResponse)
+def get_journey(
+    journey_id: UUID,
+    authorization: Annotated[str | None, Header()] = None,
+) -> JourneyResponse:
+    token = _request_access_token(authorization)
+    url, anon_key = _supabase_configuration()
+    _auth_user(token, url, anon_key)
+    return get_authorized_journey(
+        journey_id,
+        url=url,
+        anon_key=anon_key,
+        access_token=token,
+    )
+
+
+@app.patch("/api/journeys/{journey_id}", response_model=JourneyResponse)
+def update_journey(
+    journey_id: UUID,
+    request: JourneyUpdateRequest,
+    authorization: Annotated[str | None, Header()] = None,
+) -> JourneyResponse:
+    token = _request_access_token(authorization)
+    url, anon_key = _supabase_configuration()
+    _auth_user(token, url, anon_key)
+    return update_authorized_journey(
+        journey_id,
         request,
         url=url,
         anon_key=anon_key,

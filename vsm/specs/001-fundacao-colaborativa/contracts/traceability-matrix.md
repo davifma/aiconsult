@@ -33,13 +33,13 @@ Status significa planejamento ou cobertura prevista, não teste executado.
 | FR-012 | T051-T058 | Convite consultor/jornada test |
 | FR-013 | T024 (Parcela A), T030 (Parcela A), T059, T061 (Parcela A), T062, T065 (Parcela A), T139 | Cadastro cliente test |
 | FR-014 | T024 (Parcela A), T030 (Parcela A), T059, T061 (Parcela A), T062, T065 (Parcela A), T139 | Consulta e atualização de clientes autorizados |
-| FR-015 | T059, T062 | Múltiplas jornadas test |
-| FR-016 | T024, T060, T063 | Jornada vinculada test |
-| FR-016A | T060, T063 | Criação pelo consultor |
-| FR-016B | T060, T063 | Governança/Operacional não obrigatórios |
-| FR-016C | T060, T064 | Administração igualitária |
-| FR-016D | T060, T064 | Sem acesso lateral |
-| FR-017 | T060, T063 | Dados da jornada test |
+| FR-015 | T024 (Parcela B), T060, T061 (Parcela B), T063, T065 (Parcela B), T140 | Múltiplas jornadas por cliente (Recorte 3 aceito) |
+| FR-016 | T024 (Parcela B), T030 (Parcela B), T060, T061 (Parcela B), T063, T065 (Parcela B), T140 | Jornada vinculada a cliente autorizado (Recorte 3 aceito) |
+| FR-016A | T024 (Parcela B), T030 (Parcela B), T060, T063, T140 | Criação exclusiva por consultor responsável (Recorte 3 aceito) |
+| FR-016B | T024 (Parcela B), T060, T061 (Parcela B), T063, T065 (Parcela B), T140 | Governança/Operacional não obrigatórios na criação (Recorte 3 aceito) |
+| FR-016C | T024 (Parcela B), T030 (Parcela B), T060, T063, T064, T140 | Administração igualitária sem privilégio de criador (Recorte 3 aceito) |
+| FR-016D | T024 (Parcela B), T030 (Parcela B), T060, T063, T064, T140 | Sem acesso lateral a jornadas/clientes/permissão adicional (Recorte 3 aceito) |
+| FR-017 | T024 (Parcela B), T060, T061 (Parcela B), T063, T065 (Parcela B), T140 | Identificação, nome, descrição e situação da jornada (Recorte 3 aceito) |
 | FR-018 | T058, T066-T073 | Inclusão consultor journey |
 | FR-019 | T066-T073 | Inclusão Governança/Operacional |
 | FR-020 | T074-T076 | Perfis em jornadas diferentes |
@@ -156,15 +156,15 @@ Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
 | AC12 | T060, T063 |
 | AC13 | T060, T063 |
 | AC14 | T024 (Parcela A), T030 (Parcela A), T059, T061 (Parcela A), T062, T065 (Parcela A), T139 |
-| AC15 | T066-T073 |
-| AC16 | T066-T073 |
+| AC15 | T024 (Parcela B), T030 (Parcela B), T060, T061 (Parcela B), T063, T065 (Parcela B), T140 |
+| AC16 | T024 (Parcela B), T060, T064 (parcial: banco/API/RLS), T066-T073 (inclusão por convite pendente) |
 | AC17 | T074-T076 |
 | AC18 | T074-T076 |
 | AC19 | T107 |
 | AC20 | T107 |
-| AC21 | T024 (Parcela A), T030 (Parcela A), T059, T061 (Parcela A), T062, T065 (Parcela A), T139, T107 |
+| AC21 | T024 (Parcelas A e B), T030 (Parcelas A e B), T059, T060, T061, T062, T063, T065, T139, T140 (Consultoria aceita), T107 (demais perfis pendentes) |
 | AC22 | T024 (Parcela A), T030 (Parcela A), T059, T062, T139, T126 |
-| AC23 | T075, T080, T083 |
+| AC23 | T024 (Parcela B), T030 (Parcela B), T060, T063, T064, T140, T107 |
 | AC24 | T075-T078 |
 | AC25 | T046, T075-T077 |
 | AC26 | T079-T084 |
@@ -176,10 +176,10 @@ Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
 | AC32 | T058, T064 |
 | AC33 | T058, T064 |
 | AC34 | T064 |
-| AC35 | T060-T063 |
-| AC36 | T066-T069 |
-| AC37 | T070 |
-| AC38 | T071 |
+| AC35 | T024 (Parcela B), T030 (Parcela B), T060, T063, T064, T140 |
+| AC36 | T024 (Parcela B), T030 (Parcela B), T060, T063, T064, T140 |
+| AC37 | T024 (Parcela B), T030 (Parcela B), T060, T063, T064, T140 |
+| AC38 | T024 (Parcela B), T060, T061 (Parcela B), T063, T065 (Parcela B), T140 |
 | AC39 | T071 |
 | AC40 | T072 |
 | AC41 | T072 |
@@ -260,7 +260,7 @@ Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
 | US1 | T039-T046 | Login, OAuth, reset, dados próprios, preferência |
 | US2 | T047-T050 | Setup protegido primeiro consultor |
 | US3 | T051-T058, T151 | Permissões, hierarquia, convites plataforma e aceite do Recorte 4 |
-| US4 | T059-T065 | Clientes e jornadas |
+| US4 | T059-T065, T139, T140 | Clientes e jornadas (Recortes 2 e 3 aceitos; não encerra convites de US5, áreas de US6, T030 Parcela C, T121 ou T126) |
 | US5 | T066-T073 | Convites jornada e solicitações |
 | US6 | T074-T078 | Perfis e i18n |
 | US7 | T079-T084 | Privacidade e auditoria |

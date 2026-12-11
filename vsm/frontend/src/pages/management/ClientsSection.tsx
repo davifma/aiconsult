@@ -24,6 +24,7 @@ type ClientListPayload = {
 type ClientsSectionProps = {
   accessToken: string;
   apiBaseUrl: string;
+  onClientsChange?: (clients: ClientRecord[]) => void;
 };
 
 function formatDateTimePtBr(value: string): string {
@@ -37,7 +38,11 @@ function formatDateTimePtBr(value: string): string {
   }).format(parsed);
 }
 
-export function ClientsSection({ accessToken, apiBaseUrl }: ClientsSectionProps) {
+export function ClientsSection({
+  accessToken,
+  apiBaseUrl,
+  onClientsChange,
+}: ClientsSectionProps) {
   const { t } = useTranslation();
   const statusSelectId = useId();
 
@@ -89,6 +94,10 @@ export function ClientsSection({ accessToken, apiBaseUrl }: ClientsSectionProps)
   useEffect(() => {
     void loadClients();
   }, [loadClients]);
+
+  useEffect(() => {
+    onClientsChange?.(clients);
+  }, [clients, onClientsChange]);
 
   const selectedClientId = selectedClient?.id ?? null;
 

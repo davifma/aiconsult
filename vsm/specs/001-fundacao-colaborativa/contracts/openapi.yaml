@@ -1,12 +1,13 @@
 openapi: 3.1.0
 info:
   title: Fundação Colaborativa VSM
-  version: 0.2.2
+  version: 0.2.3
   description: >-
     Contratos do incremento 001. Os endpoints /health, /api/consultant/setup-status,
-    /api/session, /api/consultant/initial, /api/clients e /api/clients/{clientId}
-    refletem os recortes locais já implementados em backend/app/main.py; os demais
-    caminhos permanecem como contratos planejados.
+    /api/session, /api/consultant/initial, /api/clients, /api/clients/{clientId},
+    /api/journeys e /api/journeys/{journeyId} refletem os recortes locais já
+    implementados em backend/app/main.py; os demais caminhos permanecem como
+    contratos planejados.
 servers:
   - url: https://api.example.invalid
 paths:
@@ -328,25 +329,175 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorDetail"
-  /journeys:
+  /api/journeys:
     get:
-      summary: Consultar jornadas autorizadas
+      summary: Listar jornadas autorizadas do consultor autenticado (implementado no Recorte 3)
       security:
         - bearerAuth: []
+      parameters:
+        - name: client_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
-          description: Jornadas autorizadas
+          description: Jornadas administradas no contexto autorizado do consultor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JourneyListResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
         "403":
-          description: Contexto não autorizado
+          description: Perfil Consultoria ativo ausente ou acesso negado ao cliente filtrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "502":
+          description: Resposta inválida da autenticação ou do banco
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "503":
+          description: Serviço de autenticação ou banco indisponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
     post:
-      summary: Criar jornada
+      summary: Criar jornada vinculada a cliente autorizado (implementado no Recorte 3)
       security:
         - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JourneyCreateRequest"
       responses:
         "201":
-          description: Jornada criada
+          description: Jornada criada com associação automática do consultor responsável
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JourneyResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
         "403":
-          description: Consultor não autorizado
+          description: Consultor não autorizado para o cliente informado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "422":
+          description: Dados da jornada inválidos
+        "502":
+          description: Resposta inválida da autenticação ou do banco
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "503":
+          description: Serviço de autenticação ou banco indisponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+  /api/journeys/{journeyId}:
+    get:
+      summary: Consultar jornada autorizada específica (implementado no Recorte 3)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/JourneyId"
+      responses:
+        "200":
+          description: Dados da jornada autorizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JourneyResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Acesso negado à jornada ou perfil Consultoria ativo ausente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "502":
+          description: Resposta inválida da autenticação ou do banco
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "503":
+          description: Serviço de autenticação ou banco indisponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+    patch:
+      summary: Atualizar nome, descrição e/ou situação de jornada autorizada com igualdade administrativa (implementado no Recorte 3)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/JourneyId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JourneyUpdateRequest"
+      responses:
+        "200":
+          description: Jornada atualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JourneyResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Acesso negado à jornada ou perfil Consultoria ativo ausente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "422":
+          description: Dados de atualização inválidos ou vazios
+        "502":
+          description: Resposta inválida da autenticação ou do banco
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "503":
+          description: Serviço de autenticação ou banco indisponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
   /invitations/platform:
     post:
       summary: Emitir convite para novo consultor
@@ -703,6 +854,69 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ClientResponse"
+    JourneyCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [client_id, name]
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        description:
+          type: string
+          maxLength: 1000
+          default: ""
+    JourneyUpdateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        description:
+          type: string
+          maxLength: 1000
+        status:
+          type: string
+          enum: [active, inactive]
+    JourneyResponse:
+      type: object
+      required: [id, client_id, client_name, name, description, status, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        client_id:
+          type: string
+          format: uuid
+        client_name:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    JourneyListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/JourneyResponse"
     InclusionGrantCreate:
       type: object
       additionalProperties: false

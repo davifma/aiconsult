@@ -8,15 +8,27 @@ type ClientItem = {
   updated_at: string;
 };
 
+type JourneyItem = {
+  id: string;
+  client_id: string;
+  client_name: string;
+  name: string;
+  description: string;
+  status: "active" | "inactive";
+  created_at: string;
+  updated_at: string;
+};
+
 const userId = "00000000-0000-4000-8000-00000000c101";
 const accessToken = "synthetic-consultant-token";
 
 async function mockAuthenticatedConsultant(
   page: Page,
   initialClients: ClientItem[] = [],
-  options?: { canInviteConsultants?: boolean },
+  options?: { canInviteConsultants?: boolean; initialJourneys?: JourneyItem[] },
 ) {
   const clients: ClientItem[] = [...initialClients];
+  const journeys: JourneyItem[] = [...(options?.initialJourneys ?? [])];
 
   await page.route("**/api/consultant/setup-status", (route) =>
     route.fulfill({ json: { available: false } }),
@@ -111,6 +123,86 @@ async function mockAuthenticatedConsultant(
     }
     await route.fallback();
   });
+  await page.route("**/api/journeys**", async (route) => {
+    const url = new URL(route.request().url());
+    const pathname = url.pathname;
+    const method = route.request().method();
+
+    if (pathname.endsWith("/api/journeys")) {
+      if (method === "GET") {
+        const filterClientId = url.searchParams.get("client_id");
+        const filtered = filterClientId
+          ? journeys.filter((item) => item.client_id === filterClientId)
+          : journeys;
+        await route.fulfill({ json: { items: filtered } });
+        return;
+      }
+      if (method === "POST") {
+        const body = route.request().postDataJSON() as {
+          client_id?: string;
+          name?: string;
+          description?: string;
+        };
+        const targetClient = clients.find((item) => item.id === body.client_id);
+        if (!targetClient) {
+          await route.fulfill({ status: 403, json: { detail: "client_access_denied" } });
+          return;
+        }
+        const trimmedName = (body.name ?? "").trim();
+        if (!trimmedName) {
+          await route.fulfill({ status: 422, json: { detail: "invalid_journey_data" } });
+          return;
+        }
+        const created: JourneyItem = {
+          id: `00000000-0000-4000-8000-00000000e00${journeys.length + 1}`,
+          client_id: targetClient.id,
+          client_name: targetClient.name,
+          name: trimmedName,
+          description: (body.description ?? "").trim(),
+          status: "active",
+          created_at: "2026-12-11T15:10:00+00:00",
+          updated_at: "2026-12-11T15:10:00+00:00",
+        };
+        journeys.unshift(created);
+        await route.fulfill({ status: 201, json: created });
+        return;
+      }
+    }
+
+    const journeyId = pathname.split("/api/journeys/")[1] ?? "";
+    const index = journeys.findIndex((item) => item.id === journeyId);
+    if (index === -1) {
+      await route.fulfill({ status: 403, json: { detail: "journey_access_denied" } });
+      return;
+    }
+    if (method === "GET") {
+      await route.fulfill({ json: journeys[index] });
+      return;
+    }
+    if (method === "PATCH") {
+      const body = route.request().postDataJSON() as {
+        name?: string;
+        description?: string;
+        status?: "active" | "inactive";
+      };
+      const nextName = body.name !== undefined ? body.name.trim() : journeys[index].name;
+      if (!nextName) {
+        await route.fulfill({ status: 422, json: { detail: "invalid_journey_data" } });
+        return;
+      }
+      journeys[index] = {
+        ...journeys[index],
+        name: nextName,
+        description:
+          body.description !== undefined ? body.description.trim() : journeys[index].description,
+        status: body.status ?? journeys[index].status,
+        updated_at: "2026-12-11T15:20:00+00:00",
+      };
+      await route.fulfill({ json: journeys[index] });
+      return;
+    }
+    await route.fallback();
+  });
 }
 
 async function signInAsConsultant(page: Page) {
@@ -142,7 +234,9 @@ test.describe("T061 Parcela A - Gerenciamento de clientes (Recorte 2)", () => {
     await nameInput.fill("Indústria Alpha Sintética");
     await page.getByRole("button", { name: /cadastrar cliente/i }).click();
 
-    await expect(page.getByText("Indústria Alpha Sintética")).toBeVisible();
+    await expect(
+      page.locator('[data-vsm-client-list="authorized"]').getByText("Indústria Alpha Sintética"),
+    ).toBeVisible();
     await expect(page.getByText(/cliente cadastrado com sucesso/i)).toBeVisible();
 
     // Consulta e atualização do cliente autorizado
@@ -153,7 +247,9 @@ test.describe("T061 Parcela A - Gerenciamento de clientes (Recorte 2)", () => {
     await page.getByLabel(/situação do cliente/i).selectOption("inactive");
     await page.getByRole("button", { name: /salvar alterações/i }).click();
 
-    await expect(page.getByText("Indústria Alpha Atualizada")).toBeVisible();
+    await expect(
+      page.locator('[data-vsm-client-list="authorized"]').getByText("Indústria Alpha Atualizada"),
+    ).toBeVisible();
     await expect(page.locator('[data-vsm-client-status="inactive"]')).toContainText(/inativo/i);
     await expect(page.getByText(/cliente atualizado com sucesso/i)).toBeVisible();
   });
@@ -174,7 +270,9 @@ test.describe("T061 Parcela A - Gerenciamento de clientes (Recorte 2)", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await signInAsConsultant(page);
 
-    await expect(page.getByText("Cliente Autorizado Alpha")).toBeVisible();
+    await expect(
+      page.locator('[data-vsm-client-list="authorized"]').getByText("Cliente Autorizado Alpha"),
+    ).toBeVisible();
     await expect(page.getByText("Cliente Não Autorizado Beta")).toHaveCount(0);
 
     // Verifica preservação dos tokens institucionais e selo de status com ícone + texto
@@ -301,5 +399,264 @@ test.describe("T061 Parcela A - Gerenciamento de clientes (Recorte 2)", () => {
       );
       await expect(firstInspectButton).toBeFocused();
     }
+  });
+});
+
+test.describe("T061 Parcela B - Gerenciamento de jornadas (Recorte 3)", () => {
+  test("cria múltiplas jornadas no mesmo cliente sem exigir Governança/Operacional, filtra, consulta e atualiza", async ({
+    page,
+  }) => {
+    const clients: ClientItem[] = [
+      {
+        id: "00000000-0000-4000-8000-00000000d001",
+        name: "Indústria Alpha Sintética",
+        status: "active",
+        created_at: "2026-12-10T17:00:00+00:00",
+        updated_at: "2026-12-10T17:00:00+00:00",
+      },
+      {
+        id: "00000000-0000-4000-8000-00000000d002",
+        name: "Serviços Beta Sintéticos",
+        status: "active",
+        created_at: "2026-12-10T17:05:00+00:00",
+        updated_at: "2026-12-10T17:05:00+00:00",
+      },
+    ];
+    await mockAuthenticatedConsultant(page, clients, { initialJourneys: [] });
+    await signInAsConsultant(page);
+
+    await expect(page.getByRole("heading", { name: /jornadas autorizadas/i })).toBeVisible();
+    await expect(page.getByText(/nenhuma jornada autorizada cadastrada/i)).toBeVisible();
+
+    // Validação acessível de nome em branco
+    await page.getByRole("button", { name: /nova jornada/i }).click();
+    await page.getByLabel(/cliente da jornada/i).selectOption(clients[0].id);
+    await page.getByLabel(/nome da jornada/i).fill("   ");
+    await page.getByRole("button", { name: /criar jornada/i }).click();
+    await expect(page.getByRole("alert")).toContainText(/informe o nome da jornada/i);
+
+    // Criação da 1ª jornada sem exigir Governança ou Operacional (AC38)
+    await page.getByLabel(/nome da jornada/i).fill("Jornada Fluxo Comercial");
+    await page
+      .getByLabel(/descrição da jornada/i)
+      .fill("Mapeamento do atendimento e fechamento comercial.");
+    await page.getByRole("button", { name: /criar jornada/i }).click();
+
+    await expect(page.getByText("Jornada Fluxo Comercial")).toBeVisible();
+    await expect(page.getByText(/jornada criada com sucesso/i)).toBeVisible();
+
+    // Criação da 2ª jornada para o mesmo cliente (AC15)
+    await page.getByRole("button", { name: /nova jornada/i }).click();
+    await page.getByLabel(/cliente da jornada/i).selectOption(clients[0].id);
+    await page.getByLabel(/nome da jornada/i).fill("Jornada Fluxo Operacional");
+    await page.getByRole("button", { name: /criar jornada/i }).click();
+
+    const journeyItems = page.locator('[data-vsm-journey-list="authorized"] > li');
+    await expect(journeyItems).toHaveCount(2);
+
+    // Filtro por cliente exibe apenas jornadas do cliente filtrado
+    await page.getByLabel(/filtrar por cliente/i).selectOption(clients[1].id);
+    await expect(page.getByText(/nenhuma jornada encontrada para este cliente/i)).toBeVisible();
+
+    await page.getByLabel(/filtrar por cliente/i).selectOption(clients[0].id);
+    await expect(journeyItems).toHaveCount(2);
+
+    // Consulta e edição da jornada
+    await page
+      .locator('[data-vsm-journey-list="authorized"] > li', { hasText: "Jornada Fluxo Comercial" })
+      .getByRole("button", { name: /abrir e editar jornada/i })
+      .click();
+
+    const editName = page.getByLabel(/nome da jornada/i);
+    await expect(editName).toHaveValue("Jornada Fluxo Comercial");
+    await editName.fill("Jornada Comercial Atualizada");
+    await page.getByLabel(/descrição da jornada/i).fill("Descrição atualizada por consultor associado.");
+    await page.getByLabel(/situação da jornada/i).selectOption("inactive");
+    await page.getByRole("button", { name: /salvar jornada/i }).click();
+
+    await expect(page.getByText("Jornada Comercial Atualizada")).toBeVisible();
+    await expect(page.locator('[data-vsm-journey-status="inactive"]')).toContainText(/inativa/i);
+    await expect(page.getByText(/jornada atualizada com sucesso/i)).toBeVisible();
+  });
+
+  test("preserva foco por teclado na edição de jornadas, Design System e responsividade em mobile e desktop", async ({
+    page,
+  }) => {
+    const clients: ClientItem[] = [
+      {
+        id: "00000000-0000-4000-8000-00000000d001",
+        name: "Cliente Alpha Foco",
+        status: "active",
+        created_at: "2026-12-10T17:00:00+00:00",
+        updated_at: "2026-12-10T17:00:00+00:00",
+      },
+    ];
+    const journeys: JourneyItem[] = [
+      {
+        id: "00000000-0000-4000-8000-00000000e001",
+        client_id: clients[0].id,
+        client_name: clients[0].name,
+        name: "Jornada Alpha Foco 1",
+        description: "Descrição 1",
+        status: "active",
+        created_at: "2026-12-11T15:00:00+00:00",
+        updated_at: "2026-12-11T15:00:00+00:00",
+      },
+      {
+        id: "00000000-0000-4000-8000-00000000e002",
+        client_id: clients[0].id,
+        client_name: clients[0].name,
+        name: "Jornada Alpha Foco 2",
+        description: "Descrição 2",
+        status: "active",
+        created_at: "2026-12-11T15:05:00+00:00",
+        updated_at: "2026-12-11T15:05:00+00:00",
+      },
+    ];
+
+    await mockAuthenticatedConsultant(page, clients, { initialJourneys: journeys });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await signInAsConsultant(page);
+
+    for (const viewport of [
+      { width: 375, height: 812 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(viewport);
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      );
+      expect(hasOverflow, `Overflow horizontal em ${viewport.width}x${viewport.height}`).toBe(
+        false,
+      );
+
+      const firstJourneyButton = page
+        .locator('[data-vsm-journey-list="authorized"] > li', { hasText: "Jornada Alpha Foco 1" })
+        .getByRole("button", { name: /abrir e editar jornada/i });
+      await expect(firstJourneyButton).toBeVisible();
+
+      await firstJourneyButton.focus();
+      await page.keyboard.press("Enter");
+
+      const editNameInput = page.getByLabel(/nome da jornada/i);
+      await expect(editNameInput).toBeVisible();
+      await expect(editNameInput).toBeFocused();
+
+      await page.keyboard.press("Tab");
+      await expect(page.getByLabel(/descrição da jornada/i)).toBeFocused();
+
+      await page.keyboard.press("Tab");
+      await expect(page.getByLabel(/situação da jornada/i)).toBeFocused();
+
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("button", { name: /salvar jornada/i })).toBeFocused();
+
+      await page.keyboard.press("Tab");
+      const cancelJourneyButton = page
+        .locator('section[aria-label="Consulta e edição da jornada"]')
+        .getByRole("button", { name: /^cancelar$/i });
+      await expect(cancelJourneyButton).toBeFocused();
+
+      await page.keyboard.press("Escape");
+      await expect(
+        page.getByRole("heading", { name: /consulta e edição da jornada/i }),
+      ).toHaveCount(0);
+      await expect(firstJourneyButton).toBeFocused();
+    }
+  });
+
+  test("mantém consistência do filtro por cliente diante de respostas fora de ordem e alternância rápida", async ({
+    page,
+  }) => {
+    const clientWithJourneys: ClientItem = {
+      id: "00000000-0000-4000-8000-00000000d011",
+      name: "Cliente Sintético Sibipiruna",
+      status: "active",
+      created_at: "2026-12-10T17:00:00+00:00",
+      updated_at: "2026-12-10T17:00:00+00:00",
+    };
+    const clientWithoutJourneys: ClientItem = {
+      id: "00000000-0000-4000-8000-00000000d012",
+      name: "Cliente Sintético Sem Jornadas",
+      status: "active",
+      created_at: "2026-12-10T17:05:00+00:00",
+      updated_at: "2026-12-10T17:05:00+00:00",
+    };
+    const sibipirunaJourneys: JourneyItem[] = [
+      {
+        id: "00000000-0000-4000-8000-00000000e011",
+        client_id: clientWithJourneys.id,
+        client_name: clientWithJourneys.name,
+        name: "Jornada Sibipiruna Alpha",
+        description: "Primeira jornada",
+        status: "active",
+        created_at: "2026-12-11T15:00:00+00:00",
+        updated_at: "2026-12-11T15:00:00+00:00",
+      },
+      {
+        id: "00000000-0000-4000-8000-00000000e012",
+        client_id: clientWithJourneys.id,
+        client_name: clientWithJourneys.name,
+        name: "Jornada Sibipiruna Beta",
+        description: "Segunda jornada",
+        status: "active",
+        created_at: "2026-12-11T15:05:00+00:00",
+        updated_at: "2026-12-11T15:05:00+00:00",
+      },
+    ];
+
+    await mockAuthenticatedConsultant(page, [clientWithJourneys, clientWithoutJourneys], {
+      initialJourneys: sibipirunaJourneys,
+    });
+
+    // Controla deterministicamente a ordem de resposta: o filtro do cliente vazio fica retido
+    // até depois que o filtro de Sibipiruna responder.
+    let releaseEmptyClientResponse!: () => void;
+    let markEmptyClientRequested!: () => void;
+    const emptyClientRequested = new Promise<void>((resolve) => {
+      markEmptyClientRequested = resolve;
+    });
+    const emptyClientGate = new Promise<void>((resolve) => {
+      releaseEmptyClientResponse = resolve;
+    });
+
+    await page.route("**/api/journeys?*", async (route) => {
+      const url = new URL(route.request().url());
+      const filterClientId = url.searchParams.get("client_id");
+      if (filterClientId === clientWithoutJourneys.id) {
+        markEmptyClientRequested();
+        await emptyClientGate;
+        await route.fulfill({ json: { items: [] } });
+        return;
+      }
+      if (filterClientId === clientWithJourneys.id) {
+        await route.fulfill({ json: { items: sibipirunaJourneys } });
+        return;
+      }
+      await route.fallback();
+    });
+
+    await signInAsConsultant(page);
+    await expect(page.getByText("Jornada Sibipiruna Alpha")).toBeVisible();
+
+    const filterSelect = page.getByLabel(/filtrar por cliente/i);
+
+    // Alterna para cliente vazio (lento) e rapidamente para Sibipiruna (rápido)
+    await filterSelect.selectOption(clientWithoutJourneys.id);
+    await emptyClientRequested;
+    await filterSelect.selectOption(clientWithJourneys.id);
+
+    await expect(page.getByText("Jornada Sibipiruna Alpha")).toBeVisible();
+    await expect(page.getByText("Jornada Sibipiruna Beta")).toBeVisible();
+
+    // Libera a resposta atrasada do cliente vazio: NÃO pode sobrescrever Sibipiruna
+    releaseEmptyClientResponse();
+    await page.waitForTimeout(150);
+
+    await expect(filterSelect).toHaveValue(clientWithJourneys.id);
+    await expect(page.locator('[data-vsm-journey-list="authorized"] > li')).toHaveCount(2);
+    await expect(page.getByText("Jornada Sibipiruna Alpha")).toBeVisible();
+    await expect(page.getByText("Jornada Sibipiruna Beta")).toBeVisible();
+    await expect(page.getByText(/nenhuma jornada encontrada para este cliente/i)).toHaveCount(0);
   });
 });

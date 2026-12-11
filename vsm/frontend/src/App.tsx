@@ -8,7 +8,8 @@ import { Card } from "./components/ui/Card";
 import { FormField } from "./components/ui/FormField";
 import { StatusBanner } from "./components/ui/StatusBanner";
 import { supabase } from "./lib/supabase";
-import { ClientsSection } from "./pages/management/ClientsSection";
+import { ClientsSection, type ClientRecord } from "./pages/management/ClientsSection";
+import { JourneysSection } from "./pages/management/JourneysSection";
 
 type ConsultantSession = {
   identity: {
@@ -144,6 +145,7 @@ export default function App() {
   const { t } = useTranslation();
   const [session, setSession] = useState<Session | null>(null);
   const [consultant, setConsultant] = useState<ConsultantSession | null>(null);
+  const [authorizedClients, setAuthorizedClients] = useState<ClientRecord[]>([]);
   const [setupAvailable, setSetupAvailable] = useState<boolean | null>(null);
   const [mode, setMode] = useState<"signup" | "signin">("signup");
   const [name, setName] = useState("");
@@ -583,7 +585,18 @@ export default function App() {
               )}
             </Card>
 
-            <ClientsSection accessToken={session.access_token} apiBaseUrl={apiBaseUrl} />
+            <div className="space-y-6">
+              <ClientsSection
+                accessToken={session.access_token}
+                apiBaseUrl={apiBaseUrl}
+                onClientsChange={setAuthorizedClients}
+              />
+              <JourneysSection
+                accessToken={session.access_token}
+                apiBaseUrl={apiBaseUrl}
+                clients={authorizedClients}
+              />
+            </div>
           </section>
         ) : (
           <section className="grid flex-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
