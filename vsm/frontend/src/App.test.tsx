@@ -87,7 +87,7 @@ describe("App", () => {
           };
         }
       }
-      if (url.endsWith("/api/clients")) {
+      if (url.endsWith("/api/clients") || url.includes("/api/journeys")) {
         return { ok: true, status: 200, json: async () => ({ items: [] }) };
       }
       return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
@@ -131,7 +131,7 @@ describe("App", () => {
           }),
         };
       }
-      if (url.endsWith("/api/clients")) {
+      if (url.endsWith("/api/clients") || url.includes("/api/journeys")) {
         return { ok: true, status: 200, json: async () => ({ items: [] }) };
       }
       return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
@@ -190,7 +190,7 @@ describe("App", () => {
         }
         return { ok: false, status: 401, json: async () => ({ detail: "invalid_session" }) };
       }
-      if (url.endsWith("/api/clients")) {
+      if (url.endsWith("/api/clients") || url.includes("/api/journeys")) {
         return { ok: true, status: 200, json: async () => ({ items: [] }) };
       }
       return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
@@ -278,7 +278,7 @@ describe("App", () => {
           }),
         };
       }
-      if (url.endsWith("/api/clients")) {
+      if (url.endsWith("/api/clients") || url.includes("/api/journeys")) {
         return { ok: true, status: 200, json: async () => ({ items: [] }) };
       }
       return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
@@ -338,7 +338,7 @@ describe("App", () => {
         }
         return { ok: false, status: 401, json: async () => ({ detail: "invalid_session" }) };
       }
-      if (url.endsWith("/api/clients")) {
+      if (url.endsWith("/api/clients") || url.includes("/api/journeys")) {
         return { ok: true, status: 200, json: async () => ({ items: [] }) };
       }
       return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
@@ -407,7 +407,7 @@ describe("App", () => {
         }
         return { ok: false, status: 401, json: async () => ({ detail: "invalid_session" }) };
       }
-      if (url.endsWith("/api/clients")) {
+      if (url.endsWith("/api/clients") || url.includes("/api/journeys")) {
         return { ok: true, status: 200, json: async () => ({ items: [] }) };
       }
       return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
@@ -532,7 +532,7 @@ describe("App", () => {
           }),
         };
       }
-      if (url.endsWith("/api/clients")) {
+      if (url.endsWith("/api/clients") || url.includes("/api/journeys")) {
         return { ok: true, status: 200, json: async () => ({ items: [] }) };
       }
       return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
