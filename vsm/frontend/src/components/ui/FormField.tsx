@@ -1,7 +1,7 @@
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type ComponentPropsWithRef } from "react";
 import { cn } from "../../lib/utils";
 
-export type FormFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
+export type FormFieldProps = Omit<ComponentPropsWithRef<"input">, "id"> & {
   id?: string;
   label: string;
   hint?: string;

@@ -141,7 +141,13 @@ def _rpc(
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    version = os.getenv("VSM_APP_VERSION", "").strip() or "dev"
+    environment = os.getenv("VSM_ENV", "").strip() or "development"
+    return {
+        "status": "ok",
+        "version": version,
+        "environment": environment,
+    }
 
 
 @app.get("/api/consultant/setup-status")

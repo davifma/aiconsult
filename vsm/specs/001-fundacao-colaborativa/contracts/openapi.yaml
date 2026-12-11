@@ -591,11 +591,15 @@ components:
     HealthResponse:
       type: object
       additionalProperties: false
-      required: [status]
+      required: [status, version, environment]
       properties:
         status:
           type: string
           enum: [ok]
+        version:
+          type: string
+        environment:
+          type: string
     SetupStatusResponse:
       type: object
       additionalProperties: false

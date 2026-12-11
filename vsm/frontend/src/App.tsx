@@ -25,6 +25,39 @@ type SetupStatus = {
 };
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "";
+const SESSION_EXPIRY_SKEW_MS = 30_000;
+const TRANSIENT_SESSION_STATUSES = new Set([502, 503, 504]);
+const TRANSIENT_RETRY_DELAYS_MS = [250, 500];
+
+function isSessionExpiredOrExpiringSoon(targetSession: Session): boolean {
+  return (
+    typeof targetSession.expires_at === "number" &&
+    targetSession.expires_at * 1000 <= Date.now() + SESSION_EXPIRY_SKEW_MS
+  );
+}
+
+async function fetchSessionWithTransientRetry(accessToken: string): Promise<Response> {
+  let attempt = 0;
+  while (true) {
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/session`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (
+        !TRANSIENT_SESSION_STATUSES.has(response.status) ||
+        attempt >= TRANSIENT_RETRY_DELAYS_MS.length
+      ) {
+        return response;
+      }
+    } catch (error) {
+      if (attempt >= TRANSIENT_RETRY_DELAYS_MS.length) {
+        throw error;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, TRANSIENT_RETRY_DELAYS_MS[attempt]));
+    attempt += 1;
+  }
+}
 
 export default function App() {
   const { t } = useTranslation();
@@ -41,10 +74,13 @@ export default function App() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [sessionRetryTick, setSessionRetryTick] = useState(0);
-  const initialSessionResolved = useRef(false);
+  const sessionRef = useRef<Session | null>(null);
+
+  sessionRef.current = session;
 
   useEffect(() => {
     let active = true;
+    let hydrated = false;
     if (!supabase) {
       setLoading(false);
       setError(t("app.configurationMissing"));
@@ -75,13 +111,10 @@ export default function App() {
     void supabase.auth
       .getSession()
       .then(({ data, error: sessionError }) => {
-        if (!active) {
+        if (!active || hydrated) {
           return;
         }
-        if (initialSessionResolved.current) {
-          return;
-        }
-        initialSessionResolved.current = true;
+        hydrated = true;
         if (sessionError) {
           setError(t("app.sessionError"));
           setLoading(false);
@@ -91,7 +124,8 @@ export default function App() {
         setLoading(false);
       })
       .catch(() => {
-        if (active) {
+        if (active && !hydrated) {
+          hydrated = true;
           setError(t("app.sessionError"));
           setLoading(false);
         }
@@ -99,12 +133,22 @@ export default function App() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      initialSessionResolved.current = true;
-      setSession(nextSession);
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active) {
+        return;
+      }
+      hydrated = true;
+      setSession((previous) => {
+        if (previous?.access_token && previous.access_token === nextSession?.access_token) {
+          return previous;
+        }
+        return nextSession;
+      });
       setLoading(false);
       setError("");
-      setNotice("");
+      if (event !== "SIGNED_OUT") {
+        setNotice("");
+      }
     });
 
     return () => {
@@ -113,36 +157,85 @@ export default function App() {
     };
   }, [t]);
 
+  const sessionAccessToken = session?.access_token ?? null;
+
   useEffect(() => {
-    if (!session) {
+    const currentSession = sessionRef.current;
+    if (!sessionAccessToken || !currentSession) {
       setConsultant(null);
       return;
     }
 
     let active = true;
-    const currentSession = session;
     setError("");
+
+    async function clearStaleLocalSession() {
+      if (active) {
+        setNotice(t("app.sessionExpiredNotice"));
+        setError("");
+      }
+      if (supabase) {
+        try {
+          await supabase.auth.signOut({ scope: "local" });
+        } catch {
+          // Ignora falha ao limpar armazenamento local e força retorno ao login
+        }
+      }
+      if (active) {
+        setSession(null);
+        setConsultant(null);
+      }
+    }
 
     async function validateSession() {
       try {
-        let activeSession = currentSession;
-        let response = await fetch(`${apiBaseUrl}/api/session`, {
-          headers: { Authorization: `Bearer ${activeSession.access_token}` },
-        });
+        let activeSession: Session = currentSession!;
+        let refreshedOnce = false;
 
-        if (response.status === 401 && supabase) {
+        if (isSessionExpiredOrExpiringSoon(activeSession) && supabase) {
+          refreshedOnce = true;
           const { data, error: refreshError } = await supabase.auth.refreshSession();
+          if (!active) {
+            return;
+          }
+          if (refreshError || !data.session) {
+            await clearStaleLocalSession();
+            return;
+          }
+          activeSession = data.session;
+        }
+
+        let response = await fetchSessionWithTransientRetry(activeSession.access_token);
+        if (!active) {
+          return;
+        }
+
+        if (response.status === 401 && supabase && !refreshedOnce) {
+          refreshedOnce = true;
+          const { data, error: refreshError } = await supabase.auth.refreshSession();
+          if (!active) {
+            return;
+          }
           if (
-            active &&
             !refreshError &&
             data.session &&
             data.session.access_token !== activeSession.access_token
           ) {
             activeSession = data.session;
-            response = await fetch(`${apiBaseUrl}/api/session`, {
-              headers: { Authorization: `Bearer ${activeSession.access_token}` },
-            });
+            response = await fetchSessionWithTransientRetry(activeSession.access_token);
+          } else {
+            await clearStaleLocalSession();
+            return;
           }
+        }
+
+        if (!active) {
+          return;
+        }
+
+        if (response.status === 401) {
+          await clearStaleLocalSession();
+          return;
         }
 
         if (!response.ok) {
@@ -151,7 +244,7 @@ export default function App() {
 
         const result = (await response.json()) as ConsultantSession;
         if (active) {
-          if (activeSession.access_token !== currentSession.access_token) {
+          if (activeSession.access_token !== currentSession!.access_token) {
             setSession(activeSession);
           }
           setConsultant(result);
@@ -169,7 +262,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [session, sessionRetryTick, t]);
+  }, [sessionAccessToken, sessionRetryTick, t]);
 
   async function handleAuthentication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -194,7 +287,6 @@ export default function App() {
         if (!data.session) {
           setNotice(t("app.confirmEmail"));
         } else {
-          initialSessionResolved.current = true;
           setSession(data.session);
           setName("");
           setPassword("");
@@ -207,7 +299,6 @@ export default function App() {
         if (signinError) {
           throw signinError;
         }
-        initialSessionResolved.current = true;
         setSession(data.session);
         setPassword("");
       }
@@ -271,15 +362,28 @@ export default function App() {
       return;
     }
     setSubmitting(true);
-    const { error: signoutError } = await supabase.auth.signOut();
-    if (signoutError) {
-      setError(t("app.signoutError"));
-    } else {
+    try {
+      const { error: signoutError } = await supabase.auth.signOut();
+      if (signoutError) {
+        await supabase.auth.signOut({ scope: "local" });
+      }
       setSession(null);
       setConsultant(null);
+      setError("");
       setPassword("");
+    } catch {
+      try {
+        await supabase.auth.signOut({ scope: "local" });
+      } catch {
+        // Ignora erro ao limpar sessão local
+      }
+      setSession(null);
+      setConsultant(null);
+      setError("");
+      setPassword("");
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
   }
 
   const isSignup = mode === "signup" && setupAvailable === true;

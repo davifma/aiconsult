@@ -106,12 +106,12 @@ Status significa planejamento ou cobertura prevista, não teste executado.
 | NFR-005 | T009, T034, T077 | Regiões, timezone, formatos |
 | NFR-006 | T034, T078 | Fallback |
 | NFR-007 | T079, T081 | Minimização |
-| NFR-008 | T111 | TLS/armazenamento seguro |
-| NFR-009 | T010, T084, T112 | Secrets protegidos |
+| NFR-008 | T111, T145, T146, T148 | TLS/HTTPS, CORS restritivo e armazenamento seguro |
+| NFR-009 | T010, T084, T112, T142, T145, T146 | Secrets protegidos |
 | NFR-010 | T010 | Sem senha em texto puro |
 | NFR-011 | T014, T029-T030 | Menor privilégio |
 | NFR-012 | T014, T029, T107 | Isolamento |
-| NFR-013 | T038, T079, T084 | Logs seguros |
+| NFR-013 | T038, T079, T084, T144, T149 | Logs seguros |
 | NFR-014 | T079, T081 | Autoria/anonimização contextual |
 | NFR-015 | T012, T123 | Dados sintéticos |
 | NFR-016 | T038, T080, T083 | Auditoria sem PII |
@@ -121,20 +121,20 @@ Status significa planejamento ou cobertura prevista, não teste executado.
 | NFR-017C | T104-T105 | Sem prazos inventados |
 | NFR-017D | T104-T105 | Categorias completas |
 | NFR-017E | T104-T105 | Campos da política |
-| NFR-017F | T115 | Gate antes da publicação |
-| NFR-018 | T013, T109-T110 | CI automatizado |
-| NFR-019 | T117-T118 | Publicação ambiente |
-| NFR-020 | T117 | Nenhum serviço pago automático |
-| NFR-021 | T117 | Limitações documentadas |
+| NFR-017F | T115, T149, T150 | Gate definitivo pré-comercial (`T115`) + controles obrigatórios da Experimentação Online Restrita com política provisória de retenção aprovada e exclusão auditável (`T149`, `T150`) |
+| NFR-018 | T013, T109-T110, T143, T147 | CI automatizado e publicação controlada |
+| NFR-019 | T117-T118, T142-T148, T150 | Publicação ambiente online (Northflank + Cloudflare Pages + Supabase) |
+| NFR-020 | T117, T146, T147, T150 | Nenhum serviço pago automático |
+| NFR-021 | T117, T145, T146, T150 | Limitações documentadas |
 | NFR-022 | T003, T065, T133, T135, T137 | Paleta institucional aplicada na UI existente e em Clientes/Jornadas |
 | NFR-023 | T003, T133, T135, T137 | Tokens centralizados (`tokens.css` fonte única + paridade `tokens.ts`) e ausência de cores legadas dispersas |
 | NFR-024 | T003, T065, T134, T136, T137 | Reutilização de primitivos sob demanda sem componentes antecipados |
 | NFR-025 | T121, T133, T134, T135, T136, T137, T138, T139, T140 | Contraste WCAG 2.2 AA, teclado, foco visível, responsividade e revisão manual |
 | NFR-026 | T121, T133, T134, T135, T136, T137 | Estados funcionais independentes da paleta institucional e comunicação não dependente só de cor |
-| NFR-027 | T039-T050, T059-T065, T138, T139, T140 | Recortes verticais com evidências proporcionais e aceite humano explícito |
-| NFR-028 | T106, T110, T138, T139, T140 | Classificação proporcional em 3 níveis e regressão seletiva |
-| NFR-029 | T124, T138, T139, T140, T141 | Continuidade independente do agente e uso prioritário das 9 skills oficiais |
-| NFR-030 | T125, T141 | Convergência integral (`/speckit-converge`) distinta de aceite, versionamento, CI e publicação |
+| NFR-027 | T039-T050, T059-T065, T138, T139, T140, T150, T151 | Recortes verticais com evidências proporcionais e aceite humano explícito |
+| NFR-028 | T106, T110, T138, T139, T140, T150, T151 | Classificação proporcional em 3 níveis e regressão seletiva |
+| NFR-029 | T124, T138, T139, T140, T141, T150, T151 | Continuidade independente do agente e uso prioritário das 9 skills oficiais |
+| NFR-030 | T125, T141, T147, T150 | Convergência integral (`/speckit-converge`) distinta de aceite, versionamento, CI e publicação |
 
 ## Critérios de aceitação — 85 identificadores
 
@@ -224,8 +224,8 @@ Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
 | AC80 | T061, T065, T121, T133, T134, T137, T138, T139, T140 |
 | AC81 | T061, T065, T121, T134, T136, T137 |
 | AC82 | T003, T133, T135, T136, T137 |
-| AC83 | T039-T050, T059-T065, T138, T139, T140 |
-| AC84 | T106, T138, T139, T140 |
+| AC83 | T039-T050, T059-T065, T138, T139, T140, T150, T151 |
+| AC84 | T106, T138, T139, T140, T150, T151 |
 | AC85 | T125, T141 |
 
 ## Critérios de sucesso — 20 identificadores
@@ -259,14 +259,14 @@ Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
 |---|---|---|
 | US1 | T039-T046 | Login, OAuth, reset, dados próprios, preferência |
 | US2 | T047-T050 | Setup protegido primeiro consultor |
-| US3 | T051-T058 | Permissões, hierarquia, convites plataforma |
+| US3 | T051-T058, T151 | Permissões, hierarquia, convites plataforma e aceite do Recorte 4 |
 | US4 | T059-T065 | Clientes e jornadas |
 | US5 | T066-T073 | Convites jornada e solicitações |
 | US6 | T074-T078 | Perfis e i18n |
 | US7 | T079-T084 | Privacidade e auditoria |
 | US8 | T085-T091 | Cascata |
 | US9 | T092-T105 | Exclusão, retenção e sucessão |
-| US10 | T106-T132 | Integração e publicação |
+| US10 | T106-T132, T141-T150 | Integração, publicação online restrita (Northflank) e convergência |
 
 ## Princípios constitucionais — 19
 
@@ -285,12 +285,12 @@ Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
 | XI | Fora do incremento; escopo preservado |
 | XII | T059-T103 |
 | XIII | T003, T074-T078, T121 |
-| XIV | T117 |
+| XIV | T117, T142, T145-T147, T150 |
 | XV | T106, T125 |
 | XVI | T008-T009, T034, T113 |
-| XVII | T010, T079-T084, T114-T131 |
+| XVII | T010, T079-T084, T114-T131, T149 |
 | XVIII | T003, T061, T065, T121, T133-T140 |
-| XIX | T039-T050, T059-T065, T106, T124-T125, T138-T141 |
+| XIX | T039-T050, T059-T065, T106, T124-T125, T138-T141, T150-T151 |
 
 ## Requisitos transversais da emenda 1.2.0 — VIS-001 a VIS-004 e INC-001 a INC-003
 

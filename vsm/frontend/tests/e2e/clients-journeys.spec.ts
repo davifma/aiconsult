@@ -224,4 +224,82 @@ test.describe("T061 Parcela A - Gerenciamento de clientes (Recorte 2)", () => {
     expect(focusCheck).not.toBeNull();
     expect(focusCheck!.hasIndicator).toBe(true);
   });
+
+  test("gerencia foco por teclado ao abrir, navegar e fechar a edição de clientes em mobile e desktop", async ({
+    page,
+  }) => {
+    const twoClients: ClientItem[] = [
+      {
+        id: "00000000-0000-4000-8000-00000000d001",
+        name: "Cliente Alpha Foco",
+        status: "active",
+        created_at: "2026-12-10T17:00:00+00:00",
+        updated_at: "2026-12-10T17:00:00+00:00",
+      },
+      {
+        id: "00000000-0000-4000-8000-00000000d002",
+        name: "Cliente Beta Foco",
+        status: "active",
+        created_at: "2026-12-10T17:05:00+00:00",
+        updated_at: "2026-12-10T17:05:00+00:00",
+      },
+    ];
+
+    await mockAuthenticatedConsultant(page, twoClients);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await signInAsConsultant(page);
+
+    for (const viewport of [
+      { width: 375, height: 812 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(viewport);
+
+      const firstInspectButton = page
+        .locator("li", { hasText: "Cliente Alpha Foco" })
+        .getByRole("button", { name: /consultar e editar/i });
+      await expect(firstInspectButton).toBeVisible();
+
+      // Aciona Consultar e editar com Enter pelo teclado
+      await firstInspectButton.focus();
+      await page.keyboard.press("Enter");
+
+      const editNameInput = page.getByLabel(/nome do cliente/i);
+      await expect(editNameInput).toBeVisible();
+      await expect(editNameInput).toHaveValue("Cliente Alpha Foco");
+
+      // Foco deve estar diretamente no formulário aberto (campo Nome do cliente), sem pular para outro cliente
+      await expect(editNameInput).toBeFocused();
+
+      // Próximo Tab deve seguir em ordem lógica para Situação do cliente, Salvar alterações e Cancelar
+      await page.keyboard.press("Tab");
+      const statusSelect = page.getByLabel(/situação do cliente/i);
+      await expect(statusSelect).toBeFocused();
+
+      await page.keyboard.press("Tab");
+      const saveButton = page.getByRole("button", { name: /salvar alterações/i });
+      await expect(saveButton).toBeFocused();
+
+      await page.keyboard.press("Tab");
+      const cancelButton = page.getByRole("button", { name: /^cancelar$/i });
+      await expect(cancelButton).toBeFocused();
+
+      // Shift+Tab deve percorrer na ordem inversa até Fechar edição
+      await page.keyboard.press("Shift+Tab");
+      await expect(saveButton).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(statusSelect).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(editNameInput).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(page.getByRole("button", { name: /fechar edição/i })).toBeFocused();
+
+      // Acionar Fechar edição com Enter deve retornar o foco ao botão Consultar e editar de origem
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("heading", { name: /consulta e edição do cliente/i })).toHaveCount(
+        0,
+      );
+      await expect(firstInspectButton).toBeFocused();
+    }
+  });
 });

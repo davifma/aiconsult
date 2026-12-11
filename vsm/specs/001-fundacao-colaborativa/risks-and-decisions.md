@@ -37,23 +37,24 @@ Racional:
 
 Alternativa rejeitada: usar apenas políticas RLS para toda lógica transacional.
 
-### ADR-04: Render para validação inicial
+### ADR-04: Northflank como plataforma definitiva do backend (substituindo Render)
 
-Decisão: usar Render como candidato ao backend de validação.
+Decisão (atualizada em 2026-12-11 por aprovação do responsável pelo produto): substituir o Render pelo **Northflank** como plataforma definitiva de hospedagem do backend Python/FastAPI, empacotado em container Docker portável (`backend/Dockerfile`).
 
 Racional:
 
-- plano gratuito disponível para MVP;
-- execução Python compatível.
+- execução **always-on** (sem hibernação/cold start de 15 min) mesmo no plano gratuito `Developer Sandbox`;
+- suporte nativo a containers Docker padrão (OCI), evitando lock-in proprietário;
+- capacidade de ampliação *in-place* na mesma infraestrutura (de `Developer Sandbox` para `Pay-as-you-go`, mais vCPU/RAM, workers assíncronos e futuro processamento agêntico com LangGraph/LiteLLM) sem trocar fornecedor, banco Supabase ou endereço público;
+- banco de dados permanece integralmente no Supabase (sem usar addon de banco no Northflank).
 
-Risco:
+Riscos e restrições verificadas:
 
-- backend Free hiberna após 15 minutos;
-- Postgres Free expira em 30 dias;
-- Free Postgres não oferece backups;
-- filesystem e limitações operacionais impedem produção no plano Free.
+- `Developer Sandbox` exige cartão de crédito (Stripe) para verificação de identidade/anti-abuso e **não se destina a aplicações em produção/uso comercial**;
+- recursos gratuitos são limitados (até 2 serviços, 2 jobs, 1 addon, 1 BYOC; típico `nf-compute-20` com 0,2 vCPU e 512 MB RAM; armazenamento efêmero ~1 GB);
+- em planos pagos (`Pay-as-you-go`), o Northflank utiliza *billing thresholds* (padrão \$50) e *billing alerts* em vez de hard cap nativo de \$0 — exigindo disciplina estrita de permanência no `Developer Sandbox` durante a experimentação com custo zero e aprovação explícita antes de qualquer upgrade.
 
-Alternativa não adotada: Render Postgres gratuito para dados reais.
+Alternativa substituída: Render Free (rejeitado por hibernação após 15 minutos, cold start elevado, filesystem efêmero com limitações operacionais e menor aderência à futura expansão agêntica em containers).
 
 ### ADR-05: Cloudflare Pages para frontend
 
@@ -108,14 +109,30 @@ Racional:
 
 Alternativa adiada: inclusão de `@axe-core/playwright` como scanner suplementar apenas se justificada e aprovada em etapa posterior (`T121`).
 
+### ADR-10: Modalidade Experimentação Online Restrita e ajuste pontual em NFR-017F (2026-12-11)
+
+Decisão (aprovada pelo responsável pelo produto em 2026-12-11): formalizar a modalidade **Experimentação Online Restrita** no ambiente online definitivo mediante ajuste pontual em `NFR-017F` (`spec.md`), sem alterar a Constituição `1.2.0` e sem dispensar nenhuma obrigação constitucional, legal ou definitiva do incremento.
+
+Condições cumulativas obrigatórias:
+
+- participação exclusiva de pessoas autorizadas e envolvidas no desenvolvimento;
+- contas individuais e revogáveis;
+- clientes e jornadas exclusivamente fictícios e ausência de dados comerciais sensíveis;
+- política provisória de retenção explicitamente aprovada antes da liberação do acesso (`T149`);
+- procedimento seguro, verificável e auditável de exclusão de contas (`T149`);
+- proteção dos dados pessoais mínimos dos participantes;
+- proibição expressa de abertura comercial antes do atendimento integral dos requisitos definitivos (`US1–US10`, `T104–T132`, `T141`).
+
+Conformidade constitucional verificada: compatível com os Princípios V, XIV, XV, XVII (incluindo item 16) e XIX da Constituição `1.2.0`.
+
 ## Riscos
 
 | ID | Risco | Impacto | Mitigação planejada |
 |---|---|---|---|
-| R01 | Pausa de projeto Supabase no plano Free | Indisponibilidade | Monitoramento e decisão antes de usuários reais |
-| R02 | Hibernação Render | Latência inicial | Planejar desativação/hospedagem adequada antes da produção |
-| R03 | Expiração do banco Free | Perda/indisponibilidade | Não usar Render Postgres gratuito para dados reais |
-| R04 | Ausência de backup no Supabase Free | Recuperação limitada | Validar exportações próprias e política aprovada |
+| R01 | Pausa de projeto Supabase no plano Free após 7 dias de inatividade | Indisponibilidade do ambiente online | Monitoramento na experimentação restrita e upgrade autorizado antes da abertura comercial |
+| R02 | Limites do Northflank Developer Sandbox (0,2 vCPU / 512 MB RAM, restrição a uso não comercial) | Saturação em cargas maiores ou impedimento contratual para abertura comercial | Manter backend stateless enxuto na experimentação restrita e aprovar upgrade *in-place* para `Pay-as-you-go` antes da abertura comercial |
+| R03 | Risco de cobrança acidental no Northflank após cartão cadastrado (ausência de hard cap nativo de \$0 em planos pagos) | Despesa não autorizada (Princípio XIV) | Permanecer estritamente no plano `Developer Sandbox`, usar apenas 1 serviço `nf-compute-20` sem volumes NVMe/addons/egress gateway, configurar *billing alerts* no menor limiar e exigir aprovação explícita antes de qualquer upgrade |
+| R04 | Ausência de backup gerenciado adequado no Supabase Free | Recuperação limitada | Exportações criptografadas e validação de restauração (`T119–T120`, `T129–T131`) + upgrade autorizado antes da abertura comercial |
 | R05 | Cascata incorreta | Elevação ou revogação indevida | Transação, aciclicidade e testes concorrentes |
 | R06 | Sucessão sem elegível | Impossibilidade temporária de continuidade | Procedimento excepcional aprovado antes da publicação |
 | R07 | Dados pessoais em logs | Violação | Logging mínimo, mascaramento e testes |
@@ -123,13 +140,15 @@ Alternativa adiada: inclusão de `@axe-core/playwright` como scanner suplementar
 | R09 | Uso indevido de convite | Acesso indevido | Destinatário, autenticidade, validade e revogação |
 | R10 | Escala inadequada | Degradação | Monitoramento e limiares; sem metas inventadas |
 | R11 | Contraste insuficiente ao aplicar `#3997F0` diretamente em texto normal/botões brancos (`3,06:1`) | Falha de acessibilidade WCAG 2.2 AA | Manter `#3997F0` como referência institucional gráfica e usar variantes acessíveis verificadas (`#1269BC` `5,57:1` / `#0E5499` `7,65:1`) para texto e ações primárias |
-| R12 | Falha no pipeline remoto `VSM CI` (Run #3: `backend` sem container PostgreSQL no runner e `frontend` E2E sem variáveis sintéticas de Supabase) | Perda de sinal automático no CI remoto | Preservada como dívida técnica que permite continuidade local (Princípio XIX); corrigir com autorização antes de considerar CI verde/publicação |
+| R12 | Falha no pipeline remoto `VSM CI` (Run #3) — **mitigado em 2026-12-10 (`VSM CI #6` aprovado em `ff765d1`)** | Perda de sinal automático no CI remoto | Corrigido com `postgres:17` descartável + variáveis sintéticas de Supabase no workflow; manter compatibilidade de novos testes e build Docker no CI |
+| R13 | Confusão entre infraestrutura online definitiva e autorização de abertura comercial (Princípios XIV e XVII) | Exposição prematura a usuários reais sem retenção/exclusão/sucessão/planos pagos | Separar formalmente os critérios de **Experimentação Online Restrita** (equipe interna + clientes/jornadas fictícios) dos critérios obrigatórios de **Abertura Comercial** em `deployment.md` |
 
 ## Decisões ainda dependentes de aprovação
 
-1. Política central de retenção por categoria e período.
-2. Procedimento excepcional de sucessão sem elegível.
-3. Política de segurança de backups e exportações.
-4. Planos pagos ou alternativos antes de publicação real, caso os limites gratuitos não sejam adequados.
+1. Aprovação explícita da **política provisória de retenção** para a Experimentação Online Restrita antes da liberação do acesso online (`T149`).
+2. Política central definitiva de retenção por categoria e período (obrigatória antes da abertura comercial — `T104`, `T115`).
+3. Procedimento excepcional de sucessão sem elegível (obrigatório antes da abertura comercial — `T116`).
+4. Política definitiva de segurança de backups e exportações (obrigatória antes da abertura comercial — `T119`, `T129`).
+5. Autorização explícita para eventual upgrade de planos pagos (Northflank e Supabase) somente quando for decidida a abertura comercial ou superação dos limites gratuitos.
 
 Nenhuma contratação ou serviço pago é recomendado como ação automática nesta fase.

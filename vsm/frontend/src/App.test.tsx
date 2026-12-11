@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./i18n";
@@ -149,5 +150,146 @@ describe("App", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: /área da consultoria/i })).toBeInTheDocument();
     });
+  });
+
+  it("renova token antes de /api/session quando a sessão preexistente está expirada e funciona sob StrictMode", async () => {
+    const expiredAt = Math.floor(Date.now() / 1000) - 60;
+    const freshAt = Math.floor(Date.now() / 1000) + 3600;
+    mockAuth.getSession.mockResolvedValue({
+      data: { session: { access_token: "stale-stored-token", expires_at: expiredAt } },
+      error: null,
+    });
+    mockAuth.refreshSession.mockResolvedValue({
+      data: { session: { access_token: "fresh-restored-token", expires_at: freshAt } },
+      error: null,
+    });
+
+    const seenSessionTokens: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/consultant/setup-status")) {
+        return { ok: true, status: 200, json: async () => ({ available: false }) };
+      }
+      if (url.endsWith("/api/session")) {
+        const authHeader = (init?.headers as Record<string, string> | undefined)?.Authorization ?? "";
+        seenSessionTokens.push(authHeader);
+        if (authHeader === "Bearer fresh-restored-token") {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              identity: {
+                display_name: "Consultor Sintético",
+                email: "consultor@example.invalid",
+              },
+              is_consultant: true,
+              can_invite_consultants: true,
+              setup_available: false,
+            }),
+          };
+        }
+        return { ok: false, status: 401, json: async () => ({ detail: "invalid_session" }) };
+      }
+      if (url.endsWith("/api/clients")) {
+        return { ok: true, status: 200, json: async () => ({ items: [] }) };
+      }
+      return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+
+    expect(await screen.findByRole("heading", { name: /área da consultoria/i })).toBeInTheDocument();
+    expect(seenSessionTokens).not.toContain("Bearer stale-stored-token");
+    expect(seenSessionTokens).toContain("Bearer fresh-restored-token");
+  });
+
+  it("limpa sessão local revogada e volta ao formulário de login quando /api/session retorna 401 e refresh falha", async () => {
+    mockAuth.getSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "revoked-server-token",
+          expires_at: Math.floor(Date.now() / 1000) + 1800,
+        },
+      },
+      error: null,
+    });
+    mockAuth.refreshSession.mockResolvedValue({
+      data: { session: null },
+      error: { message: "Invalid Refresh Token: Refresh Token Not Found" },
+    });
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/consultant/setup-status")) {
+        return { ok: true, status: 200, json: async () => ({ available: false }) };
+      }
+      if (url.endsWith("/api/session")) {
+        return { ok: false, status: 401, json: async () => ({ detail: "invalid_session" }) };
+      }
+      return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    expect(await screen.findByRole("button", { name: /^entrar$/i })).toBeInTheDocument();
+    expect(mockAuth.signOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(screen.getByText(/sessão anterior expirou/i)).toBeInTheDocument();
+  });
+
+  it("recupera automaticamente a sessão após indisponibilidade temporária breve do backend (503 -> 200)", async () => {
+    mockAuth.getSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "valid-token",
+          expires_at: Math.floor(Date.now() / 1000) + 1800,
+        },
+      },
+      error: null,
+    });
+
+    let attempts = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/consultant/setup-status")) {
+        return { ok: true, status: 200, json: async () => ({ available: false }) };
+      }
+      if (url.endsWith("/api/session")) {
+        attempts += 1;
+        if (attempts === 1) {
+          return { ok: false, status: 503, json: async () => ({ detail: "database_service_unavailable" }) };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            identity: {
+              display_name: "Consultor Sintético",
+              email: "consultor@example.invalid",
+            },
+            is_consultant: true,
+            can_invite_consultants: true,
+            setup_available: false,
+          }),
+        };
+      }
+      if (url.endsWith("/api/clients")) {
+        return { ok: true, status: 200, json: async () => ({ items: [] }) };
+      }
+      return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { name: /área da consultoria/i }, { timeout: 3500 }),
+    ).toBeInTheDocument();
+    expect(attempts).toBeGreaterThanOrEqual(2);
   });
 });

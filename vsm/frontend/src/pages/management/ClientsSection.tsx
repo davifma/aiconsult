@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Building2, CheckCircle2, PauseCircle, PencilLine, Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "../../components/ui/Badge";
@@ -60,6 +60,13 @@ export function ClientsSection({ accessToken, apiBaseUrl }: ClientsSectionProps)
   const [editFieldError, setEditFieldError] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
+  const editSectionRef = useRef<HTMLElement | null>(null);
+  const editNameInputRef = useRef<HTMLInputElement | null>(null);
+  const createNameInputRef = useRef<HTMLInputElement | null>(null);
+  const newClientButtonRef = useRef<HTMLButtonElement | null>(null);
+  const clientTriggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const editOriginClientIdRef = useRef<string | null>(null);
+
   const loadClients = useCallback(async () => {
     setLoadingList(true);
     setListError("");
@@ -83,6 +90,47 @@ export function ClientsSection({ accessToken, apiBaseUrl }: ClientsSectionProps)
     void loadClients();
   }, [loadClients]);
 
+  const selectedClientId = selectedClient?.id ?? null;
+
+  useEffect(() => {
+    if (!selectedClientId) {
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => {
+      editSectionRef.current?.scrollIntoView({ block: "nearest" });
+      editNameInputRef.current?.focus();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [selectedClientId]);
+
+  useEffect(() => {
+    if (!showCreateForm) {
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => {
+      createNameInputRef.current?.focus();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [showCreateForm]);
+
+  function closeEditPanel(restoreOriginFocus = true) {
+    const originId = editOriginClientIdRef.current ?? selectedClient?.id ?? null;
+    setSelectedClient(null);
+    setEditFieldError("");
+    if (restoreOriginFocus && originId) {
+      window.requestAnimationFrame(() => {
+        clientTriggerRefs.current[originId]?.focus();
+      });
+    }
+  }
+
+  function handleEditSectionKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === "Escape" && !savingEdit) {
+      event.preventDefault();
+      closeEditPanel(true);
+    }
+  }
+
   function validateClientName(raw: string): string {
     const trimmed = raw.trim();
     if (!trimmed) {
@@ -104,6 +152,9 @@ export function ClientsSection({ accessToken, apiBaseUrl }: ClientsSectionProps)
         setEditFieldError("");
       } else {
         setCreateName("");
+        window.requestAnimationFrame(() => {
+          newClientButtonRef.current?.focus();
+        });
       }
       return next;
     });
@@ -146,6 +197,10 @@ export function ClientsSection({ accessToken, apiBaseUrl }: ClientsSectionProps)
   }
 
   async function handleInspectClient(clientId: string) {
+    if (loadingDetailId !== null) {
+      return;
+    }
+    editOriginClientIdRef.current = clientId;
     setFeedback(null);
     setEditFieldError("");
     setShowCreateForm(false);
@@ -231,6 +286,7 @@ export function ClientsSection({ accessToken, apiBaseUrl }: ClientsSectionProps)
         <Button
           className="shrink-0"
           onClick={handleToggleCreateForm}
+          ref={newClientButtonRef}
           variant={showCreateForm ? "secondary" : "primary"}
         >
           {showCreateForm ? (
@@ -271,6 +327,7 @@ export function ClientsSection({ accessToken, apiBaseUrl }: ClientsSectionProps)
               }
             }}
             placeholder={t("clients.namePlaceholder")}
+            ref={createNameInputRef}
             required
             value={createName}
           />
@@ -289,16 +346,15 @@ export function ClientsSection({ accessToken, apiBaseUrl }: ClientsSectionProps)
         <section
           aria-label={t("clients.detailTitle")}
           className="mt-6 rounded-[var(--vsm-radius-md)] border border-[var(--vsm-border-default)] bg-[var(--vsm-surface-canvas)] p-4 sm:p-5"
+          onKeyDown={handleEditSectionKeyDown}
+          ref={editSectionRef}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-lg font-semibold text-[var(--vsm-text-primary)]">
               {t("clients.detailTitle")}
             </h3>
             <Button
-              onClick={() => {
-                setSelectedClient(null);
-                setEditFieldError("");
-              }}
+              onClick={() => closeEditPanel(true)}
               variant="link"
             >
               {t("clients.closeDetail")}
@@ -332,6 +388,7 @@ export function ClientsSection({ accessToken, apiBaseUrl }: ClientsSectionProps)
                   setEditFieldError("");
                 }
               }}
+              ref={editNameInputRef}
               required
               value={editName}
             />
@@ -360,10 +417,7 @@ export function ClientsSection({ accessToken, apiBaseUrl }: ClientsSectionProps)
               </Button>
               <Button
                 disabled={savingEdit}
-                onClick={() => {
-                  setSelectedClient(null);
-                  setEditFieldError("");
-                }}
+                onClick={() => closeEditPanel(true)}
                 variant="secondary"
               >
                 {t("clients.cancel")}
@@ -425,9 +479,12 @@ export function ClientsSection({ accessToken, apiBaseUrl }: ClientsSectionProps)
                   </div>
 
                   <Button
+                    aria-busy={loadingDetailId === client.id || undefined}
                     className="shrink-0"
-                    disabled={loadingDetailId === client.id}
                     onClick={() => void handleInspectClient(client.id)}
+                    ref={(element) => {
+                      clientTriggerRefs.current[client.id] = element;
+                    }}
                     variant={isSelected ? "primary" : "secondary"}
                   >
                     <PencilLine aria-hidden="true" size={15} />
