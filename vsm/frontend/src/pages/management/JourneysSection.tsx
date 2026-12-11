@@ -83,7 +83,8 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
   const [createClientError, setCreateClientError] = useState("");
   const [createNameError, setCreateNameError] = useState("");
   const [createDescriptionError, setCreateDescriptionError] = useState("");
-  const [creating, setCreating] = useState(false);
+  const [activeCreateSession, setActiveCreateSession] = useState(0);
+  const [submittingCreateSession, setSubmittingCreateSession] = useState<number | null>(null);
 
   const [selectedJourney, setSelectedJourney] = useState<JourneyRecord | null>(null);
   const [loadingDetailId, setLoadingDetailId] = useState<string | null>(null);
@@ -107,6 +108,10 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
   const loadedFilterClientIdRef = useRef<string | null>(loadedFilterClientId);
   const loadingListRef = useRef(loadingList);
   const inspectRequestSeqRef = useRef(0);
+  const inspectAbortControllerRef = useRef<AbortController | null>(null);
+  const createSessionSeqRef = useRef(0);
+  const createRevisionRef = useRef(0);
+  const submittingCreateSessionRef = useRef<number | null>(null);
   const editSessionSeqRef = useRef(0);
   const editRevisionRef = useRef(0);
   const selectedJourneyIdRef = useRef<string | null>(null);
@@ -116,7 +121,22 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
   loadingListRef.current = loadingList;
   selectedJourneyIdRef.current = selectedJourney?.id ?? null;
 
+  const creating =
+    submittingCreateSession !== null && submittingCreateSession === activeCreateSession;
   const savingEdit = savingEditSession !== null && savingEditSession === activeEditSession;
+
+  function invalidateInspection() {
+    inspectRequestSeqRef.current += 1;
+    inspectAbortControllerRef.current?.abort();
+    inspectAbortControllerRef.current = null;
+    setLoadingDetailId(null);
+  }
+
+  useEffect(() => {
+    return () => {
+      inspectAbortControllerRef.current?.abort();
+    };
+  }, []);
 
   const filterClientOptions = useMemo<ClientFilterOption[]>(() => {
     const optionMap = new Map<string, string>();
@@ -274,7 +294,7 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
 
   function closeEditPanel(restoreOriginFocus = true) {
     const originId = editOriginJourneyIdRef.current ?? selectedJourney?.id ?? null;
-    inspectRequestSeqRef.current += 1;
+    invalidateInspection();
     editSessionSeqRef.current += 1;
     editRevisionRef.current = 0;
     selectedJourneyIdRef.current = null;
@@ -322,39 +342,46 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
   }
 
   function handleToggleCreateForm() {
+    const next = !showCreateForm;
     setFeedback(null);
     setCreateClientError("");
     setCreateNameError("");
     setCreateDescriptionError("");
-    setShowCreateForm((previous) => {
-      const next = !previous;
-      if (next) {
-        inspectRequestSeqRef.current += 1;
-        editSessionSeqRef.current += 1;
-        editRevisionRef.current = 0;
-        selectedJourneyIdRef.current = null;
-        setActiveEditSession(editSessionSeqRef.current);
-        setSelectedJourney(null);
-        setEditNameError("");
-        setEditDescriptionError("");
-        if (!createClientId && clients.length > 0) {
-          const canCreateInFilteredClient =
-            Boolean(filterClientId) && clients.some((client) => client.id === filterClientId);
-          setCreateClientId(canCreateInFilteredClient ? filterClientId : clients[0].id);
-        }
-      } else {
-        setCreateName("");
-        setCreateDescription("");
-        window.requestAnimationFrame(() => {
-          newJourneyButtonRef.current?.focus();
-        });
+    createSessionSeqRef.current += 1;
+    createRevisionRef.current = 0;
+    setActiveCreateSession(createSessionSeqRef.current);
+
+    if (next) {
+      invalidateInspection();
+      editSessionSeqRef.current += 1;
+      editRevisionRef.current = 0;
+      selectedJourneyIdRef.current = null;
+      setActiveEditSession(editSessionSeqRef.current);
+      setSelectedJourney(null);
+      setEditNameError("");
+      setEditDescriptionError("");
+      if (!createClientId && clients.length > 0) {
+        const canCreateInFilteredClient =
+          Boolean(filterClientId) && clients.some((client) => client.id === filterClientId);
+        setCreateClientId(canCreateInFilteredClient ? filterClientId : clients[0].id);
       }
-      return next;
-    });
+    } else {
+      setCreateName("");
+      setCreateDescription("");
+      window.requestAnimationFrame(() => {
+        newJourneyButtonRef.current?.focus();
+      });
+    }
+    setShowCreateForm(next);
   }
 
   async function handleCreateSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const submitSession = createSessionSeqRef.current;
+    if (submittingCreateSessionRef.current === submitSession) {
+      return;
+    }
+
     setFeedback(null);
 
     const clientError = !createClientId ? t("journeys.clientRequiredError") : "";
@@ -369,7 +396,9 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
       return;
     }
 
-    setCreating(true);
+    const submitRevision = createRevisionRef.current;
+    submittingCreateSessionRef.current = submitSession;
+    setSubmittingCreateSession(submitSession);
     try {
       const response = await fetch(`${apiBaseUrl}/api/journeys`, {
         method: "POST",
@@ -400,32 +429,50 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
           setListRefreshTick((tick) => tick + 1);
         }
       }
-      setCreateName("");
-      setCreateDescription("");
-      setShowCreateForm(false);
+      if (
+        createSessionSeqRef.current === submitSession &&
+        createRevisionRef.current === submitRevision
+      ) {
+        setCreateName("");
+        setCreateDescription("");
+        setShowCreateForm(false);
+      }
       setFeedback({ state: "success", message: t("journeys.createdSuccess") });
     } catch {
       setFeedback({ state: "error", message: t("journeys.createError") });
     } finally {
-      setCreating(false);
+      if (submittingCreateSessionRef.current === submitSession) {
+        submittingCreateSessionRef.current = null;
+      }
+      setSubmittingCreateSession((current) => (current === submitSession ? null : current));
     }
   }
 
   async function handleInspectJourney(journeyId: string) {
-    if (loadingDetailId !== null) {
+    if (loadingDetailId === journeyId) {
       return;
     }
     const inspectSeq = inspectRequestSeqRef.current + 1;
     inspectRequestSeqRef.current = inspectSeq;
+    inspectAbortControllerRef.current?.abort();
+    const controller = new AbortController();
+    inspectAbortControllerRef.current = controller;
+
     editOriginJourneyIdRef.current = journeyId;
     setFeedback(null);
     setEditNameError("");
     setEditDescriptionError("");
-    setShowCreateForm(false);
+    if (showCreateForm) {
+      createSessionSeqRef.current += 1;
+      createRevisionRef.current = 0;
+      setActiveCreateSession(createSessionSeqRef.current);
+      setShowCreateForm(false);
+    }
     setLoadingDetailId(journeyId);
     try {
       const response = await fetch(`${apiBaseUrl}/api/journeys/${journeyId}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
+        signal: controller.signal,
       });
       if (inspectSeq !== inspectRequestSeqRef.current) {
         return;
@@ -446,12 +493,18 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
       setEditName(detail.name);
       setEditDescription(detail.description);
       setEditStatus(detail.status);
-    } catch {
-      if (inspectSeq === inspectRequestSeqRef.current) {
-        setFeedback({ state: "error", message: t("journeys.detailError") });
+    } catch (error) {
+      if (
+        inspectSeq !== inspectRequestSeqRef.current ||
+        controller.signal.aborted ||
+        (error instanceof DOMException && error.name === "AbortError")
+      ) {
+        return;
       }
+      setFeedback({ state: "error", message: t("journeys.detailError") });
     } finally {
       if (inspectSeq === inspectRequestSeqRef.current) {
+        inspectAbortControllerRef.current = null;
         setLoadingDetailId(null);
       }
     }
@@ -568,7 +621,7 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
               filterClientIdRef.current = nextFilter;
               loadedFilterClientIdRef.current = null;
               loadingListRef.current = true;
-              inspectRequestSeqRef.current += 1;
+              invalidateInspection();
               editSessionSeqRef.current += 1;
               editRevisionRef.current = 0;
               selectedJourneyIdRef.current = null;
@@ -615,6 +668,7 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
               className="vsm-input"
               id={createClientSelectId}
               onChange={(event) => {
+                createRevisionRef.current += 1;
                 setCreateClientId(event.target.value);
                 if (createClientError) {
                   setCreateClientError("");
@@ -646,6 +700,7 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
             label={t("journeys.nameLabel")}
             maxLength={160}
             onChange={(event) => {
+              createRevisionRef.current += 1;
               setCreateName(event.target.value);
               if (createNameError) {
                 setCreateNameError("");
@@ -671,6 +726,7 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
               id={createDescriptionId}
               maxLength={1000}
               onChange={(event) => {
+                createRevisionRef.current += 1;
                 setCreateDescription(event.target.value);
                 if (createDescriptionError) {
                   setCreateDescriptionError("");

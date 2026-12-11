@@ -535,4 +535,157 @@ describe("JourneysSection - regressão de corrida no filtro por cliente", () => 
     expect(createOptionValues).toContain(CLIENT_VAZIO.id);
     expect(createOptionValues).not.toContain(journeyOnlyClientId);
   });
+
+  it("P2-4: libera o carregamento e permite abrir outra jornada após mudança de filtro invalidar uma consulta de detalhes pendente", async () => {
+    const staleDetailA = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+    const freshDetailB = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`)) {
+        return staleDetailA.promise;
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[1].id}`)) {
+        return freshDetailB.promise;
+      }
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA, CLIENT_VAZIO]}
+      />,
+    );
+
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+    // 1. Inicia abertura da Jornada 1 (GET pendente)
+    const initialButtons = screen.getAllByRole("button", { name: /abrir e editar jornada/i });
+    fireEvent.click(initialButtons[0]);
+
+    // 2. Antes do GET de detalhes da Jornada 1 concluir, altera o filtro de clientes
+    const filterSelect = screen.getByLabelText(/filtrar por cliente/i);
+    fireEvent.change(filterSelect, { target: { value: CLIENT_SIBIPIRUNA.id } });
+
+    expect(await screen.findByText("Jornada Sibipiruna 2")).toBeInTheDocument();
+
+    // 3. Imediatamente abre a Jornada 2 (NÃO pode estar bloqueada pelo loadingDetailId antigo)
+    const filteredButtons = screen.getAllByRole("button", { name: /abrir e editar jornada/i });
+    fireEvent.click(filteredButtons[1]);
+
+    await act(async () => {
+      freshDetailB.resolve({
+        ok: true,
+        status: 200,
+        json: async () => SIBIPIRUNA_JOURNEYS[1],
+      });
+    });
+
+    const editNameInput = await screen.findByLabelText(/nome da jornada/i);
+    expect(editNameInput).toHaveValue("Jornada Sibipiruna 2");
+
+    // 4. Resposta atrasada do detalhe da Jornada 1 chega depois e NÃO pode sobrescrever a Jornada 2
+    await act(async () => {
+      staleDetailA.resolve({
+        ok: true,
+        status: 200,
+        json: async () => SIBIPIRUNA_JOURNEYS[0],
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/nome da jornada/i)).toHaveValue("Jornada Sibipiruna 2");
+    });
+    expect(filteredButtons[0]).not.toHaveAttribute("aria-busy", "true");
+  });
+
+  it("P2-5: conclusão de POST anterior não apaga rascunho posterior nem fecha novo formulário, mantendo feedback e evitando duplicação", async () => {
+    const firstPostDeferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+
+    const firstCreated: JourneyRecord = {
+      id: "00000000-0000-4000-8000-00000000e201",
+      client_id: CLIENT_SIBIPIRUNA.id,
+      client_name: CLIENT_SIBIPIRUNA.name,
+      name: "Jornada Primeiro Envio",
+      description: "Primeiro envio",
+      status: "active",
+      created_at: "2026-12-11T17:30:00+00:00",
+      updated_at: "2026-12-11T17:30:00+00:00",
+    };
+
+    let postCount = 0;
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/journeys") && init?.method === "POST") {
+        postCount += 1;
+        return firstPostDeferred.promise;
+      }
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA]}
+      />,
+    );
+
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+    // 1. Abre Nova jornada e envia a primeira criação (POST pendente)
+    fireEvent.click(screen.getByRole("button", { name: /nova jornada/i }));
+    fireEvent.change(screen.getByLabelText(/nome da jornada/i), {
+      target: { value: "Jornada Primeiro Envio" },
+    });
+    const form = screen.getByLabelText(/nome da jornada/i).closest("form")!;
+    fireEvent.submit(form);
+    // Reenvio acidental imediato na mesma sessão não deve disparar segundo POST
+    fireEvent.submit(form);
+    expect(postCount).toBe(1);
+
+    // 2. Enquanto o 1º POST está pendente, fecha o formulário pelo cabeçalho, reabre e digita novo rascunho
+    const cancelButtons = screen.getAllByRole("button", { name: /^cancelar$/i });
+    fireEvent.click(cancelButtons[0]);
+    fireEvent.click(screen.getByRole("button", { name: /nova jornada/i }));
+    fireEvent.change(screen.getByLabelText(/nome da jornada/i), {
+      target: { value: "Rascunho Posterior Preservado" },
+    });
+    fireEvent.change(screen.getByLabelText(/descrição da jornada/i), {
+      target: { value: "Descrição do segundo rascunho" },
+    });
+
+    // 3. O 1º POST conclui com sucesso: lista atualiza e feedback aparece, mas o novo rascunho e formulário permanecem intactos
+    await act(async () => {
+      firstPostDeferred.resolve({
+        ok: true,
+        status: 201,
+        json: async () => firstCreated,
+      });
+    });
+
+    expect(await screen.findByText("Jornada Primeiro Envio")).toBeInTheDocument();
+    expect(screen.getByText(/jornada criada com sucesso/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/nome da jornada/i)).toHaveValue("Rascunho Posterior Preservado");
+    expect(screen.getByLabelText(/descrição da jornada/i)).toHaveValue(
+      "Descrição do segundo rascunho",
+    );
+    expect(screen.getByRole("button", { name: /criar jornada/i })).not.toBeDisabled();
+  });
 });
