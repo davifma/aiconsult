@@ -28,12 +28,93 @@ const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "";
 const SESSION_EXPIRY_SKEW_MS = 30_000;
 const TRANSIENT_SESSION_STATUSES = new Set([502, 503, 504]);
 const TRANSIENT_RETRY_DELAYS_MS = [250, 500];
+const DEFINITIVE_REFRESH_ERROR_NAMES = new Set([
+  "AuthSessionMissingError",
+  "AuthInvalidJwtError",
+]);
+const RETRYABLE_OR_AMBIGUOUS_AUTH_ERROR_NAMES = new Set([
+  "AuthRetryableFetchError",
+  "AuthUnknownError",
+  "AuthRefreshDiscardedError",
+]);
+const DEFINITIVE_REFRESH_ERROR_CODES = new Set([
+  "refresh_token_not_found",
+  "refresh_token_already_used",
+  "session_not_found",
+  "session_expired",
+  "invalid_grant",
+  "bad_jwt",
+  "invalid_credentials",
+  "user_not_found",
+  "user_banned",
+  "no_authorization",
+]);
+const DEFINITIVE_REFRESH_ERROR_PATTERNS = [
+  /invalid refresh token/i,
+  /refresh token not found/i,
+  /refresh token.*(already used|revoked|expired|invalid)/i,
+  /invalid_grant/i,
+  /auth session missing/i,
+  /session[_\s]+(not found|expired)/i,
+];
 
 function isSessionExpiredOrExpiringSoon(targetSession: Session): boolean {
   return (
     typeof targetSession.expires_at === "number" &&
     targetSession.expires_at * 1000 <= Date.now() + SESSION_EXPIRY_SKEW_MS
   );
+}
+
+function isDefinitiveRefreshRevocation(refreshError: unknown): boolean {
+  if (!refreshError || typeof refreshError !== "object") {
+    return false;
+  }
+
+  const candidate = refreshError as {
+    name?: unknown;
+    code?: unknown;
+    status?: unknown;
+    message?: unknown;
+  };
+
+  if (
+    typeof candidate.name === "string" &&
+    RETRYABLE_OR_AMBIGUOUS_AUTH_ERROR_NAMES.has(candidate.name)
+  ) {
+    return false;
+  }
+
+  if (
+    typeof candidate.status === "number" &&
+    (candidate.status === 0 ||
+      candidate.status === 408 ||
+      candidate.status === 429 ||
+      candidate.status >= 500)
+  ) {
+    return false;
+  }
+
+  if (
+    typeof candidate.name === "string" &&
+    DEFINITIVE_REFRESH_ERROR_NAMES.has(candidate.name)
+  ) {
+    return true;
+  }
+
+  if (
+    typeof candidate.code === "string" &&
+    DEFINITIVE_REFRESH_ERROR_CODES.has(candidate.code.toLowerCase())
+  ) {
+    return true;
+  }
+
+  if (typeof candidate.message === "string") {
+    return DEFINITIVE_REFRESH_ERROR_PATTERNS.some((pattern) =>
+      pattern.test(candidate.message as string),
+    );
+  }
+
+  return false;
 }
 
 async function fetchSessionWithTransientRetry(accessToken: string): Promise<Response> {
@@ -75,8 +156,11 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [sessionRetryTick, setSessionRetryTick] = useState(0);
   const sessionRef = useRef<Session | null>(null);
+  const consultantRef = useRef<ConsultantSession | null>(null);
+  const validatedAccessTokenRef = useRef<string | null>(null);
 
   sessionRef.current = session;
+  consultantRef.current = consultant;
 
   useEffect(() => {
     let active = true;
@@ -120,6 +204,7 @@ export default function App() {
           setLoading(false);
           return;
         }
+        sessionRef.current = data.session;
         setSession(data.session);
         setLoading(false);
       })
@@ -138,15 +223,26 @@ export default function App() {
         return;
       }
       hydrated = true;
-      setSession((previous) => {
-        if (previous?.access_token && previous.access_token === nextSession?.access_token) {
-          return previous;
+      const previousToken = sessionRef.current?.access_token ?? null;
+      const nextToken = nextSession?.access_token ?? null;
+      const tokenChanged = previousToken !== nextToken;
+
+      if (tokenChanged) {
+        sessionRef.current = nextSession;
+        setSession(nextSession);
+        if (!nextToken) {
+          validatedAccessTokenRef.current = null;
+          setConsultant(null);
         }
-        return nextSession;
-      });
+        setError("");
+      } else if (event === "SIGNED_OUT" && !nextToken) {
+        validatedAccessTokenRef.current = null;
+        setConsultant(null);
+        setError("");
+      }
+
       setLoading(false);
-      setError("");
-      if (event !== "SIGNED_OUT") {
+      if (event !== "SIGNED_OUT" && tokenChanged) {
         setNotice("");
       }
     });
@@ -162,7 +258,15 @@ export default function App() {
   useEffect(() => {
     const currentSession = sessionRef.current;
     if (!sessionAccessToken || !currentSession) {
+      validatedAccessTokenRef.current = null;
       setConsultant(null);
+      return;
+    }
+
+    if (
+      validatedAccessTokenRef.current === sessionAccessToken &&
+      consultantRef.current !== null
+    ) {
       return;
     }
 
@@ -182,6 +286,8 @@ export default function App() {
         }
       }
       if (active) {
+        validatedAccessTokenRef.current = null;
+        sessionRef.current = null;
         setSession(null);
         setConsultant(null);
       }
@@ -199,8 +305,11 @@ export default function App() {
             return;
           }
           if (refreshError || !data.session) {
-            await clearStaleLocalSession();
-            return;
+            if (isDefinitiveRefreshRevocation(refreshError)) {
+              await clearStaleLocalSession();
+              return;
+            }
+            throw new Error("session_refresh_recoverable");
           }
           activeSession = data.session;
         }
@@ -216,17 +325,18 @@ export default function App() {
           if (!active) {
             return;
           }
-          if (
-            !refreshError &&
-            data.session &&
-            data.session.access_token !== activeSession.access_token
-          ) {
-            activeSession = data.session;
-            response = await fetchSessionWithTransientRetry(activeSession.access_token);
-          } else {
-            await clearStaleLocalSession();
-            return;
+          if (refreshError || !data.session) {
+            if (isDefinitiveRefreshRevocation(refreshError)) {
+              await clearStaleLocalSession();
+              return;
+            }
+            throw new Error("session_refresh_recoverable");
           }
+          if (data.session.access_token === activeSession.access_token) {
+            throw new Error("session_refresh_unchanged");
+          }
+          activeSession = data.session;
+          response = await fetchSessionWithTransientRetry(activeSession.access_token);
         }
 
         if (!active) {
@@ -244,7 +354,9 @@ export default function App() {
 
         const result = (await response.json()) as ConsultantSession;
         if (active) {
+          validatedAccessTokenRef.current = activeSession.access_token;
           if (activeSession.access_token !== currentSession!.access_token) {
+            sessionRef.current = activeSession;
             setSession(activeSession);
           }
           setConsultant(result);
@@ -287,6 +399,7 @@ export default function App() {
         if (!data.session) {
           setNotice(t("app.confirmEmail"));
         } else {
+          sessionRef.current = data.session;
           setSession(data.session);
           setName("");
           setPassword("");
@@ -299,6 +412,7 @@ export default function App() {
         if (signinError) {
           throw signinError;
         }
+        sessionRef.current = data.session;
         setSession(data.session);
         setPassword("");
       }
@@ -367,6 +481,8 @@ export default function App() {
       if (signoutError) {
         await supabase.auth.signOut({ scope: "local" });
       }
+      validatedAccessTokenRef.current = null;
+      sessionRef.current = null;
       setSession(null);
       setConsultant(null);
       setError("");
@@ -377,6 +493,8 @@ export default function App() {
       } catch {
         // Ignora erro ao limpar sessão local
       }
+      validatedAccessTokenRef.current = null;
+      sessionRef.current = null;
       setSession(null);
       setConsultant(null);
       setError("");
@@ -599,7 +717,10 @@ export default function App() {
                 <div className="mt-5 flex flex-wrap gap-3">
                   <Button
                     disabled={submitting}
-                    onClick={() => setSessionRetryTick((value) => value + 1)}
+                    onClick={() => {
+                      validatedAccessTokenRef.current = null;
+                      setSessionRetryTick((value) => value + 1);
+                    }}
                     variant="primary"
                   >
                     {t("app.retrySession")}
