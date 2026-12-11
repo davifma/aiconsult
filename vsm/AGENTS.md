@@ -8,7 +8,7 @@ A Plataforma VSM é uma solução de consultoria agêntica para mapear colaborat
 
 ## Autoridade e documentos oficiais
 
-Respeite a [Constituição vigente](./.specify/memory/constitution.md) em toda decisão e alteração. A versão atualmente ratificada é **1.2.0** (19 princípios, incluindo XVIII — Identidade Visual e Coerência Semântica e XIX — Aceite Incremental e Continuidade do Desenvolvimento); não a altere nem trate propostas como princípios aprovados sem autorização expressa do responsável pelo produto.
+Respeite a [Constituição vigente](./.specify/memory/constitution.md) em toda decisão e alteração. A versão atualmente ratificada é **1.3.0** (19 princípios, incluindo XVIII — Identidade Visual e Coerência Semântica, XIX — Aceite Incremental e Continuidade do Desenvolvimento e a obrigatoriedade de revisão arquitetural diante de falhas nos Princípios II e XIX); não a altere nem trate propostas como princípios aprovados sem autorização expressa do responsável pelo produto.
 
 O GitHub Spec Kit e a metodologia Spec Driven Development (SDD) são obrigatórios. Consulte os artefatos oficiais antes de implementar:
 
@@ -37,6 +37,12 @@ O projeto VSM está no subdiretório `vsm/` do repositório Git `aiconsult`. Res
 ## Testes, segurança e privacidade
 
 Mudanças comportamentais seguem test-first: escreva um teste relevante, confirme RED, implemente o mínimo e confirme GREEN. Execute apenas verificações pertinentes, não repita testes anteriormente aprovados sem justificativa técnica, necessidade de regressão ou alteração relevante no comportamento validado, e não declare aprovação sem saída verificável. Use dados sintéticos; não crie dados residuais nem use usuários reais em teste sem autorização.
+
+## Revisão arquitetural obrigatória diante de falhas (Princípios II e XIX — Constituição 1.3.0)
+
+Sempre que uma falha for identificada (em desenvolvimento, testes automatizados, testes exploratórios, Code Review ou uso do produto), em qualquer componente (frontend, backend, banco de dados, integrações, segurança, infraestrutura ou agentes de IA), execute revisão arquitetural proporcional à complexidade e ao impacto: (1) reproduzir e contextualizar; (2) investigar a causa raiz; (3) revisar arquitetura, dependências e interações do componente afetado; (4) identificar outras manifestações da mesma classe de problema; (5) avaliar se a arquitetura favorece recorrência; (6) definir solução que trate a causa, não apenas o sintoma; (7) implementar testes de regressão para a falha original e cenários relacionados; (8) registrar decisões arquiteturais e evidências de validação.
+
+A revisão arquitetural é obrigatória; a refatoração não. Correções localizadas são aceitáveis quando a revisão demonstrar que a arquitetura existente é adequada. É vedado acumular correções pontuais sem avaliar suas consequências arquiteturais, e a aprovação isolada de testes automatizados não comprova consistência arquitetural.
 
 Siga menor privilégio, validação de entrada, RLS, segregação de ambientes e tratamento explícito de falhas. Nunca exponha credenciais, senhas, tokens, chaves ou códigos de bootstrap em código versionado, frontend, logs, relatórios ou mensagens. Não coloque service-role no bundle ou no ambiente do processo frontend. Não execute reset, apagamento de dados ou alteração de histórico de migrations sem autorização explícita. Não habilite Docker desprotegido nem amplie exposição de rede.
 

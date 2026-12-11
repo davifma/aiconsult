@@ -81,6 +81,8 @@ It does not mean implementation is complete.
 - [ ] CHK046 Pending items are classified into real delivery blockers, technical debts allowing continuity, and mandatory pre-publication requirements.
 - [ ] CHK047 Agent-independent continuity documents (`AGENTS.md`, `HANDOFF.md`, `TEST-STATUS.md`, `TECHNICAL-DEBT.md`) remain aligned with official Spec Kit artifacts.
 - [ ] CHK048 Full convergence verification via `/speckit-converge` is planned before closing the increment, distinct from incremental acceptance, versioning, CI approval and publication authorization.
+- [ ] CHK049 Failure-handling and regression practices enforce proportional architectural review (root cause, affected component architecture/interactions, related scenarios of the same problem class, and recorded decisions/evidence) without requiring unjustified refactoring when the existing architecture is adequate (Principles II and XIX).
+- [ ] CHK050 Verification criteria recognize that passing automated tests alone does not prove architectural consistency and prohibit accumulating unassessed point fixes across any component (Principles II and XIX).
 
 ## Notes
 

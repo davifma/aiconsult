@@ -54,6 +54,15 @@ For each behavioral change:
 No implementation task may be marked complete before its measurable automated verification,
 or approved documented exception, is complete.
 
+For bug fixes or failures identified at any stage (development, automated/exploratory testing,
+Code Review or product use), perform a proportional architectural review before implementing the
+fix (Principles II and XIX): reproduce and contextualize, identify root cause, review affected
+component architecture and interactions, check related scenarios of the same problem class, assess
+whether the architecture favors recurrence, choose a root-cause fix (a localized fix is acceptable
+when the architecture is adequate; refactoring is not mandatory), add regression tests for both
+the original failure and related scenarios, and record architectural decisions and validation
+evidence. Do not accumulate unassessed point fixes.
+
 ## Phase 3: User Story 1
 
 **Goal**: [Story goal]
@@ -95,6 +104,7 @@ or approved documented exception, is complete.
 - Accepting a vertical slice does not automatically conclude a user story, phase, or increment, and is distinct from versioning, CI approval, and publication authorization.
 - Classify pending items strictly into: (1) real blockers for the current delivery, (2) technical debts allowing continuity, and (3) mandatory pre-publication requirements.
 - Do not repeat previously approved tests without technical justification, regression need, or relevant behavioral change.
+- Passing automated tests alone does not prove architectural consistency; mandatory proportional architectural review applies to failures across all components (frontend, backend, database, integrations, security, infrastructure and AI agents) without mandating unjustified refactors.
 
 ## Exception Register
 
