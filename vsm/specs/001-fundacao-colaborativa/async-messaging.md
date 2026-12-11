@@ -7,7 +7,7 @@ Convites, recuperação de senha, notificações e exclusões devem representar 
 com estado, tentativa, próxima tentativa, idempotency key e resultado.
 
 O backend pode processar lotes em uma operação controlada ou endpoint administrativo interno.
-O Render Free não será considerado um worker contínuo porque os serviços gratuitos podem hibernar.
+Embora o Northflank Developer Sandbox mantenha o serviço ativo sem hibernação, o plano gratuito não é presumido suficiente para workers intensivos ou cargas de produção comercial (possuindo recursos reduzidos e restrição de uso não comercial).
 
 ## Operações
 
@@ -69,8 +69,8 @@ Para desenvolvimento e validação local:
 - mensagens simuladas em ambiente de teste;
 - nenhum mecanismo artificial para contornar hibernação.
 
-Para publicação com usuários reais:
+Para publicação com usuários reais (abertura comercial):
 
 - a adequação deve ser aprovada após validar provedores, backup, retomada e capacidade;
-- Render Free não é presumido suficiente;
+- Northflank Developer Sandbox e Supabase Free não são presumidos suficientes para produção comercial (evolução *in-place* para planos pagos e workers dedicados somente mediante aprovação explícita);
 - nenhuma contratação automática é autorizada.

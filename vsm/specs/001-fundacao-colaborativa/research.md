@@ -1,6 +1,6 @@
 # Pesquisa técnica
 
-**Data:** 2026-12-09
+**Data:** 2026-12-09 (atualizada em 2026-12-11 com pesquisa oficial do Northflank)
 
 **Objetivo:** registrar decisões compatíveis com documentação oficial atual e o plano gratuito.
 
@@ -59,19 +59,22 @@
   - https://developers.cloudflare.com/pages/platform/limits/
   - https://www.cloudflare.com/products/pages/
 
-## Decisão: Render para backend
+## Decisão: Northflank para backend (atualizada em 2026-12-11)
 
-- Decisão: usar Render apenas para validação inicial do backend.
-- Racional: compatibilidade com Python/FastAPI.
-- Limitações críticas:
-  - serviço gratuito hiberna após 15 minutos sem requisição;
-  - processo pode levar aproximadamente um minuto para voltar;
-  - sistema de arquivos é efêmero;
-  - 750 horas gratuitas por workspace por mês;
-  - Postgres gratuito expira após 30 dias e não oferece backups;
-  - não há discos persistentes no plano gratuito.
-- Evidência: https://render.com/docs/free
-- Consequência: banco de produção não pode depender do Free Render Postgres.
+- Decisão: adotar **Northflank** como plataforma definitiva de hospedagem do backend Python/FastAPI em container Docker portável, substituindo a decisão anterior pelo Render.
+- Racional:
+  - execução **always-on** (sem hibernação por inatividade) já no plano gratuito `Developer Sandbox`;
+  - execução padrão via container OCI/Docker (sem lock-in proprietário) e evolução *in-place* para futuras cargas de processamento agêntico (workers/LangGraph/LiteLLM) na mesma conta/projeto/endereço.
+- Limitações e condições verificadas na documentação oficial:
+  - `Developer Sandbox`: até 2 serviços, 2 jobs, 1 addon/banco, 2 projetos e 1 cluster BYOC (até \$20/mês equivalentes na Northflank Cloud), com perfil típico pequeno `nf-compute-20` (0,2 vCPU e 512 MB RAM) e armazenamento efêmero (~1 GB);
+  - exige método de pagamento válido (cartão via Stripe) na criação de recursos para verificação de identidade e prevenção de abuso, sem cobrança recorrente dentro do Sandbox;
+  - não é destinado a produção/uso comercial no plano gratuito;
+  - nos planos pagos (`Pay-as-you-go`), usa cobrança por segundo (ex.: CPU \$0,01667/vCPU-h, RAM \$0,00833/GB-h, egress \$0,06/GB, disco NVMe ~\$0,11657–\$0,15/GiB/mês) com *billing thresholds* (padrão \$50) e *billing alerts*, sem hard cap nativo de \$0 — exigindo permanência estrita no Sandbox durante a experimentação a custo zero.
+- Evidências:
+  - https://northflank.com/pricing
+  - https://northflank.com/docs/v1/application/account-and-billing/plans
+  - https://northflank.com/docs/v1/application/account-and-billing/billing
+- Consequência: viável a custo zero para experimentação restrita (1 serviço stateless `nf-compute-20`, banco no Supabase); abertura comercial exigirá upgrade autorizado *in-place* para plano pago.
 
 ## Decisão: CI com GitHub Actions
 
@@ -91,9 +94,8 @@
 
 - Backend serverless específico do Supabase para todas as regras: rejeitado porque o
   processamento de sucessão, convite e exclusão exige fronteira operacional rastreável.
-- Render Postgres gratuito como banco persistente: inadequado para validação com usuários reais
-  por expiração em 30 dias e ausência de backup.
-- Render backend Free como produção: inadequado pela hibernação e pelos limites de uso.
+- Render Free (backend e Postgres): substituído pelo Northflank devido à hibernação em 15 minutos, cold start elevado, expiração do Postgres gratuito em 30 dias e menor aderência à futura expansão agêntica em containers.
+- Banco/addon do Northflank para dados da plataforma: não adotado, mantendo o Supabase (PostgreSQL + Auth + RLS) como fonte única de dados.
 - LangGraph, LiteLLM e provedores de IA neste incremento: fora do escopo, não implementados.
 
 ## Pendências não resolvidas

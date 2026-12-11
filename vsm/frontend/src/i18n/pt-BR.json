@@ -8,6 +8,7 @@
     "configurationMissing": "A configuração de acesso ao Supabase está ausente. Inicie o ambiente local novamente.",
     "connectionError": "Não foi possível consultar a configuração. Verifique se o backend e o Supabase locais estão ativos.",
     "sessionError": "Não foi possível validar esta sessão. Entre novamente ou tente mais tarde.",
+    "sessionExpiredNotice": "Sua sessão anterior expirou. Entre novamente para continuar.",
     "retrySession": "Tentar novamente",
     "authenticationError": "Não foi possível autenticar. Confira os dados e tente novamente.",
     "confirmEmail": "Confirme seu e-mail para continuar. Depois, entre com sua conta.",

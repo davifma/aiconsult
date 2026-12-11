@@ -294,8 +294,109 @@ function Ensure-Docker {
     throw "Docker Engine nao ficou pronto apos 180 segundos. Ultimo erro: $script:LastDockerError"
 }
 
+function Get-SupabaseLocalEnvironment {
+    $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
+    if ($null -eq $npm) {
+        throw 'npm.cmd nao foi encontrado no PATH.'
+    }
+
+    $cliArguments = @(
+        'exec',
+        '--yes',
+        '--package=supabase@3.5.0',
+        '--',
+        'supabase',
+        'status',
+        '--output',
+        'env'
+    )
+
+    Push-Location $VsmRoot
+    try {
+        $output = & $npm.Source @cliArguments 2>&1
+        $exitCode = $LASTEXITCODE
+    }
+    finally {
+        Pop-Location
+    }
+
+    if ($exitCode -ne 0) {
+        throw "Nao foi possivel consultar a configuracao do Supabase local (codigo $exitCode)."
+    }
+
+    $values = @{}
+    foreach ($line in $output) {
+        $text = [string]$line
+        if ($text -match '^\s*([A-Z0-9_]+)="?(.*?)"?\s*$') {
+            $values[$Matches[1]] = $Matches[2]
+        }
+    }
+
+    foreach ($requiredName in @('API_URL', 'ANON_KEY', 'SERVICE_ROLE_KEY')) {
+        if (-not $values.ContainsKey($requiredName) -or -not $values[$requiredName]) {
+            throw "A configuracao local do Supabase esta incompleta ($requiredName ausente)."
+        }
+    }
+
+    return $values
+}
+
+function Ensure-BootstrapSecret {
+    $secretPath = Join-Path $RuntimeRoot 'bootstrap-code'
+    if (-not (Test-Path -LiteralPath $secretPath)) {
+        $randomBytes = New-Object byte[] 32
+        $randomGenerator = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        try {
+            $randomGenerator.GetBytes($randomBytes)
+            $bootstrapCode = [Convert]::ToBase64String($randomBytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+            [System.IO.File]::WriteAllText(
+                $secretPath,
+                $bootstrapCode,
+                (New-Object System.Text.UTF8Encoding($false))
+            )
+        }
+        finally {
+            [Array]::Clear($randomBytes, 0, $randomBytes.Length)
+            $randomGenerator.Dispose()
+        }
+    }
+
+    $currentIdentity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+    $secretAcl = New-Object System.Security.AccessControl.FileSecurity
+    $secretAcl.SetAccessRuleProtection($true, $false)
+    $secretRule = New-Object System.Security.AccessControl.FileSystemAccessRule(
+        $currentIdentity.User,
+        [System.Security.AccessControl.FileSystemRights]::FullControl,
+        [System.Security.AccessControl.AccessControlType]::Allow
+    )
+    $secretAcl.SetAccessRule($secretRule)
+    [System.IO.File]::SetAccessControl($secretPath, $secretAcl)
+
+    return [System.IO.File]::ReadAllText($secretPath).Trim()
+}
+
+function Sync-FrontendLocalEnv {
+    param([hashtable]$SupabaseValues)
+
+    $frontendEnvironment = Join-Path $FrontendRoot '.env.local'
+    $frontendEnvContent = @"
+VITE_SUPABASE_URL=$($SupabaseValues['API_URL'])
+VITE_SUPABASE_ANON_KEY=$($SupabaseValues['ANON_KEY'])
+"@
+    [System.IO.File]::WriteAllText(
+        $frontendEnvironment,
+        $frontendEnvContent,
+        (New-Object System.Text.UTF8Encoding($false))
+    )
+}
+
 function Start-Frontend {
-    param([int]$Port)
+    param(
+        [int]$Port,
+        [hashtable]$SupabaseValues
+    )
+
+    Sync-FrontendLocalEnv -SupabaseValues $SupabaseValues
 
     $uri = "http://127.0.0.1:$Port/"
     if (Test-ExistingLocalService -Name 'Frontend' -Port $Port -Uri $uri -Predicate { param($p) Test-FrontendProcess $p }) {
@@ -344,11 +445,25 @@ function Start-Frontend {
 }
 
 function Start-Backend {
-    param([int]$Port)
+    param(
+        [int]$Port,
+        [hashtable]$SupabaseValues,
+        [string]$BootstrapCode
+    )
 
     $uri = "http://127.0.0.1:$Port/health"
+    $setupStatusUri = "http://127.0.0.1:$Port/api/consultant/setup-status"
     if (Test-ExistingLocalService -Name 'Backend' -Port $Port -Uri $uri -Predicate { param($p) Test-BackendProcess $p }) {
-        return
+        if (Test-Http200 $setupStatusUri) {
+            Write-Info "Backend confirmado com comunicacao ativa com o Supabase local: $setupStatusUri"
+            return
+        }
+        Write-Info 'Backend existente nao respondeu HTTP 200 em /api/consultant/setup-status; reiniciando apenas o processo VSM com a configuracao atual...'
+        $staleProcesses = @(Find-OwnedProcesses { param($p) Test-BackendProcess $p })
+        foreach ($stale in $staleProcesses) {
+            Stop-Process -Id ([int]$stale.ProcessId) -Force -ErrorAction SilentlyContinue
+        }
+        Start-Sleep -Seconds 1
     }
 
     $uv = Get-Command uv.exe -ErrorAction SilentlyContinue
@@ -368,15 +483,28 @@ function Start-Backend {
     $stderr = Join-Path $RuntimeRoot "backend-$logId.err.log"
     $arguments = '-m uvicorn app.main:app --host 127.0.0.1 --port ' + $Port
     try {
+        $env:VSM_SUPABASE_URL = $SupabaseValues['API_URL']
+        $env:VSM_SUPABASE_ANON_KEY = $SupabaseValues['ANON_KEY']
+        $env:VSM_SUPABASE_SERVICE_ROLE_KEY = $SupabaseValues['SERVICE_ROLE_KEY']
+        $env:VSM_INITIAL_CONSULTANT_CODE = $BootstrapCode
+        $env:VSM_ENV = 'development'
         $process = Start-Process -FilePath $python -ArgumentList $arguments -WorkingDirectory $BackendRoot -RedirectStandardOutput $stdout -RedirectStandardError $stderr -WindowStyle Hidden -PassThru -ErrorAction Stop
     }
     catch {
         throw "Nao foi possivel iniciar o backend: $($_.Exception.Message)"
     }
+    finally {
+        $env:VSM_SUPABASE_URL = $null
+        $env:VSM_SUPABASE_ANON_KEY = $null
+        $env:VSM_SUPABASE_SERVICE_ROLE_KEY = $null
+        $env:VSM_INITIAL_CONSULTANT_CODE = $null
+        $env:VSM_ENV = $null
+    }
 
     Write-Info "Backend iniciado pelo processo Uvicorn PID $($process.Id)."
     try {
         Wait-ForHttp200 -Name 'Backend' -Uri $uri
+        Wait-ForHttp200 -Name 'Backend (Supabase)' -Uri $setupStatusUri
     }
     catch {
         if (Test-Path -LiteralPath $stderr) {
@@ -440,9 +568,12 @@ try {
     Wait-ForHttp200 -Name 'Supabase Studio' -Uri "http://127.0.0.1:$studioPort/"
     Wait-ForHttp200 -Name 'Mailpit' -Uri "http://127.0.0.1:$mailpitPort/"
 
-    Start-Backend -Port $backendPort
+    $supabaseValues = Get-SupabaseLocalEnvironment
+    $bootstrapCode = Ensure-BootstrapSecret
+
+    Start-Backend -Port $backendPort -SupabaseValues $supabaseValues -BootstrapCode $bootstrapCode
     Wait-ForHttp200 -Name 'Documentacao do backend' -Uri "http://127.0.0.1:$backendPort/docs"
-    Start-Frontend -Port $frontendPort
+    Start-Frontend -Port $frontendPort -SupabaseValues $supabaseValues
 
     $frontendCount = @(Find-OwnedProcesses { param($p) Test-FrontendProcess $p }).Count
     $backendCount = @(Find-OwnedProcesses { param($p) Test-BackendProcess $p }).Count

@@ -25,6 +25,120 @@ type SetupStatus = {
 };
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "";
+const SESSION_EXPIRY_SKEW_MS = 30_000;
+const TRANSIENT_SESSION_STATUSES = new Set([502, 503, 504]);
+const TRANSIENT_RETRY_DELAYS_MS = [250, 500];
+const DEFINITIVE_REFRESH_ERROR_NAMES = new Set([
+  "AuthSessionMissingError",
+  "AuthInvalidJwtError",
+]);
+const RETRYABLE_OR_AMBIGUOUS_AUTH_ERROR_NAMES = new Set([
+  "AuthRetryableFetchError",
+  "AuthUnknownError",
+  "AuthRefreshDiscardedError",
+]);
+const DEFINITIVE_REFRESH_ERROR_CODES = new Set([
+  "refresh_token_not_found",
+  "refresh_token_already_used",
+  "session_not_found",
+  "session_expired",
+  "invalid_grant",
+  "bad_jwt",
+  "invalid_credentials",
+  "user_not_found",
+  "user_banned",
+  "no_authorization",
+]);
+const DEFINITIVE_REFRESH_ERROR_PATTERNS = [
+  /invalid refresh token/i,
+  /refresh token not found/i,
+  /refresh token.*(already used|revoked|expired|invalid)/i,
+  /invalid_grant/i,
+  /auth session missing/i,
+  /session[_\s]+(not found|expired)/i,
+];
+
+function isSessionExpiredOrExpiringSoon(targetSession: Session): boolean {
+  return (
+    typeof targetSession.expires_at === "number" &&
+    targetSession.expires_at * 1000 <= Date.now() + SESSION_EXPIRY_SKEW_MS
+  );
+}
+
+function isDefinitiveRefreshRevocation(refreshError: unknown): boolean {
+  if (!refreshError || typeof refreshError !== "object") {
+    return false;
+  }
+
+  const candidate = refreshError as {
+    name?: unknown;
+    code?: unknown;
+    status?: unknown;
+    message?: unknown;
+  };
+
+  if (
+    typeof candidate.name === "string" &&
+    RETRYABLE_OR_AMBIGUOUS_AUTH_ERROR_NAMES.has(candidate.name)
+  ) {
+    return false;
+  }
+
+  if (
+    typeof candidate.status === "number" &&
+    (candidate.status === 0 ||
+      candidate.status === 408 ||
+      candidate.status === 429 ||
+      candidate.status >= 500)
+  ) {
+    return false;
+  }
+
+  if (
+    typeof candidate.name === "string" &&
+    DEFINITIVE_REFRESH_ERROR_NAMES.has(candidate.name)
+  ) {
+    return true;
+  }
+
+  if (
+    typeof candidate.code === "string" &&
+    DEFINITIVE_REFRESH_ERROR_CODES.has(candidate.code.toLowerCase())
+  ) {
+    return true;
+  }
+
+  if (typeof candidate.message === "string") {
+    return DEFINITIVE_REFRESH_ERROR_PATTERNS.some((pattern) =>
+      pattern.test(candidate.message as string),
+    );
+  }
+
+  return false;
+}
+
+async function fetchSessionWithTransientRetry(accessToken: string): Promise<Response> {
+  let attempt = 0;
+  while (true) {
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/session`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (
+        !TRANSIENT_SESSION_STATUSES.has(response.status) ||
+        attempt >= TRANSIENT_RETRY_DELAYS_MS.length
+      ) {
+        return response;
+      }
+    } catch (error) {
+      if (attempt >= TRANSIENT_RETRY_DELAYS_MS.length) {
+        throw error;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, TRANSIENT_RETRY_DELAYS_MS[attempt]));
+    attempt += 1;
+  }
+}
 
 export default function App() {
   const { t } = useTranslation();
@@ -41,10 +155,16 @@ export default function App() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [sessionRetryTick, setSessionRetryTick] = useState(0);
-  const initialSessionResolved = useRef(false);
+  const sessionRef = useRef<Session | null>(null);
+  const consultantRef = useRef<ConsultantSession | null>(null);
+  const validatedAccessTokenRef = useRef<string | null>(null);
+
+  sessionRef.current = session;
+  consultantRef.current = consultant;
 
   useEffect(() => {
     let active = true;
+    let hydrated = false;
     if (!supabase) {
       setLoading(false);
       setError(t("app.configurationMissing"));
@@ -75,23 +195,22 @@ export default function App() {
     void supabase.auth
       .getSession()
       .then(({ data, error: sessionError }) => {
-        if (!active) {
+        if (!active || hydrated) {
           return;
         }
-        if (initialSessionResolved.current) {
-          return;
-        }
-        initialSessionResolved.current = true;
+        hydrated = true;
         if (sessionError) {
           setError(t("app.sessionError"));
           setLoading(false);
           return;
         }
+        sessionRef.current = data.session;
         setSession(data.session);
         setLoading(false);
       })
       .catch(() => {
-        if (active) {
+        if (active && !hydrated) {
+          hydrated = true;
           setError(t("app.sessionError"));
           setLoading(false);
         }
@@ -99,12 +218,33 @@ export default function App() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      initialSessionResolved.current = true;
-      setSession(nextSession);
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active) {
+        return;
+      }
+      hydrated = true;
+      const previousToken = sessionRef.current?.access_token ?? null;
+      const nextToken = nextSession?.access_token ?? null;
+      const tokenChanged = previousToken !== nextToken;
+
+      if (tokenChanged) {
+        sessionRef.current = nextSession;
+        setSession(nextSession);
+        if (!nextToken) {
+          validatedAccessTokenRef.current = null;
+          setConsultant(null);
+        }
+        setError("");
+      } else if (event === "SIGNED_OUT" && !nextToken) {
+        validatedAccessTokenRef.current = null;
+        setConsultant(null);
+        setError("");
+      }
+
       setLoading(false);
-      setError("");
-      setNotice("");
+      if (event !== "SIGNED_OUT" && tokenChanged) {
+        setNotice("");
+      }
     });
 
     return () => {
@@ -113,36 +253,99 @@ export default function App() {
     };
   }, [t]);
 
+  const sessionAccessToken = session?.access_token ?? null;
+
   useEffect(() => {
-    if (!session) {
+    const currentSession = sessionRef.current;
+    if (!sessionAccessToken || !currentSession) {
+      validatedAccessTokenRef.current = null;
       setConsultant(null);
       return;
     }
 
+    if (
+      validatedAccessTokenRef.current === sessionAccessToken &&
+      consultantRef.current !== null
+    ) {
+      return;
+    }
+
     let active = true;
-    const currentSession = session;
     setError("");
+
+    async function clearStaleLocalSession() {
+      if (active) {
+        setNotice(t("app.sessionExpiredNotice"));
+        setError("");
+      }
+      if (supabase) {
+        try {
+          await supabase.auth.signOut({ scope: "local" });
+        } catch {
+          // Ignora falha ao limpar armazenamento local e força retorno ao login
+        }
+      }
+      if (active) {
+        validatedAccessTokenRef.current = null;
+        sessionRef.current = null;
+        setSession(null);
+        setConsultant(null);
+      }
+    }
 
     async function validateSession() {
       try {
-        let activeSession = currentSession;
-        let response = await fetch(`${apiBaseUrl}/api/session`, {
-          headers: { Authorization: `Bearer ${activeSession.access_token}` },
-        });
+        let activeSession: Session = currentSession!;
+        let refreshedOnce = false;
 
-        if (response.status === 401 && supabase) {
+        if (isSessionExpiredOrExpiringSoon(activeSession) && supabase) {
+          refreshedOnce = true;
           const { data, error: refreshError } = await supabase.auth.refreshSession();
-          if (
-            active &&
-            !refreshError &&
-            data.session &&
-            data.session.access_token !== activeSession.access_token
-          ) {
-            activeSession = data.session;
-            response = await fetch(`${apiBaseUrl}/api/session`, {
-              headers: { Authorization: `Bearer ${activeSession.access_token}` },
-            });
+          if (!active) {
+            return;
           }
+          if (refreshError || !data.session) {
+            if (isDefinitiveRefreshRevocation(refreshError)) {
+              await clearStaleLocalSession();
+              return;
+            }
+            throw new Error("session_refresh_recoverable");
+          }
+          activeSession = data.session;
+        }
+
+        let response = await fetchSessionWithTransientRetry(activeSession.access_token);
+        if (!active) {
+          return;
+        }
+
+        if (response.status === 401 && supabase && !refreshedOnce) {
+          refreshedOnce = true;
+          const { data, error: refreshError } = await supabase.auth.refreshSession();
+          if (!active) {
+            return;
+          }
+          if (refreshError || !data.session) {
+            if (isDefinitiveRefreshRevocation(refreshError)) {
+              await clearStaleLocalSession();
+              return;
+            }
+            throw new Error("session_refresh_recoverable");
+          }
+          if (data.session.access_token === activeSession.access_token) {
+            throw new Error("session_refresh_unchanged");
+          }
+          activeSession = data.session;
+          response = await fetchSessionWithTransientRetry(activeSession.access_token);
+        }
+
+        if (!active) {
+          return;
+        }
+
+        if (response.status === 401) {
+          await clearStaleLocalSession();
+          return;
         }
 
         if (!response.ok) {
@@ -151,7 +354,9 @@ export default function App() {
 
         const result = (await response.json()) as ConsultantSession;
         if (active) {
-          if (activeSession.access_token !== currentSession.access_token) {
+          validatedAccessTokenRef.current = activeSession.access_token;
+          if (activeSession.access_token !== currentSession!.access_token) {
+            sessionRef.current = activeSession;
             setSession(activeSession);
           }
           setConsultant(result);
@@ -169,7 +374,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [session, sessionRetryTick, t]);
+  }, [sessionAccessToken, sessionRetryTick, t]);
 
   async function handleAuthentication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -194,7 +399,7 @@ export default function App() {
         if (!data.session) {
           setNotice(t("app.confirmEmail"));
         } else {
-          initialSessionResolved.current = true;
+          sessionRef.current = data.session;
           setSession(data.session);
           setName("");
           setPassword("");
@@ -207,7 +412,7 @@ export default function App() {
         if (signinError) {
           throw signinError;
         }
-        initialSessionResolved.current = true;
+        sessionRef.current = data.session;
         setSession(data.session);
         setPassword("");
       }
@@ -271,15 +476,32 @@ export default function App() {
       return;
     }
     setSubmitting(true);
-    const { error: signoutError } = await supabase.auth.signOut();
-    if (signoutError) {
-      setError(t("app.signoutError"));
-    } else {
+    try {
+      const { error: signoutError } = await supabase.auth.signOut();
+      if (signoutError) {
+        await supabase.auth.signOut({ scope: "local" });
+      }
+      validatedAccessTokenRef.current = null;
+      sessionRef.current = null;
       setSession(null);
       setConsultant(null);
+      setError("");
       setPassword("");
+    } catch {
+      try {
+        await supabase.auth.signOut({ scope: "local" });
+      } catch {
+        // Ignora erro ao limpar sessão local
+      }
+      validatedAccessTokenRef.current = null;
+      sessionRef.current = null;
+      setSession(null);
+      setConsultant(null);
+      setError("");
+      setPassword("");
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
   }
 
   const isSignup = mode === "signup" && setupAvailable === true;
@@ -495,7 +717,10 @@ export default function App() {
                 <div className="mt-5 flex flex-wrap gap-3">
                   <Button
                     disabled={submitting}
-                    onClick={() => setSessionRetryTick((value) => value + 1)}
+                    onClick={() => {
+                      validatedAccessTokenRef.current = null;
+                      setSessionRetryTick((value) => value + 1);
+                    }}
                     variant="primary"
                   >
                     {t("app.retrySession")}

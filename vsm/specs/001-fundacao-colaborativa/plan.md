@@ -6,6 +6,8 @@
 
 **Atualização de planejamento (Constituição 1.2.0)**: 2026-12-10 — adequação incremental para incorporar os Princípios XVIII e XIX (`NFR-022` a `NFR-030`, `AC77` a `AC85`, `SC-017` a `SC-020`), preservando integralmente as decisões arquiteturais e técnicas aprovadas.
 
+**Atualização de hospedagem e publicação (Northflank)**: 2026-12-11 — substituição aprovada do Render pelo **Northflank** como plataforma definitiva do backend Python/FastAPI (em container Docker portável), definição dos dois ambientes operacionais iniciais (`DEV` local e ambiente online definitivo inicialmente restrito à equipe), estratégia de publicação contínua e sequência mínima até a primeira publicação com custo mensal zero priorizado.
+
 **Especificação**: [spec.md](./spec.md)
 
 **Status da especificação**: aprovada pelo responsável pelo produto para início do planejamento técnico.
@@ -16,11 +18,11 @@ As condições futuras de implementação e publicação não foram consideradas
 Esta fase define a solução técnica da Fundação Colaborativa sem implementar funcionalidades:
 
 - frontend React/TypeScript/Vite, Tailwind CSS e shadcn/ui;
-- backend Python/FastAPI;
-- PostgreSQL hospedado no Supabase, com Supabase Auth;
+- backend Python/FastAPI (empacotado em container Docker portável, preparado para futura expansão agêntica);
+- PostgreSQL, Supabase Auth e Supabase Storage;
 - autorização no backend e Row Level Security como defesa adicional;
-- CI com GitHub Actions;
-- publicação inicial prevista para Cloudflare Pages e Render;
+- CI/CD controlado com GitHub Actions;
+- arquitetura definitiva de publicação: **Cloudflare Pages** (frontend) + **Northflank** (backend) + **Supabase** (banco, autenticação e armazenamento);
 - testes Vitest, Playwright e Pytest;
 - internacionalização com i18next desde a fundação;
 - abstrações mínimas suficientes para futura integração de LangGraph, LiteLLM e provedores de IA.
@@ -48,7 +50,7 @@ Backups, retenção e tratamento de arquivos externos permanecem dependentes da 
 **Testes**: testes automatizados são planejados para todas as regras verificáveis.
 Exceções exigem justificativa e aprovação do responsável pelo produto.
 
-**Plataforma alvo**: navegador moderno, frontend estático publicado na Cloudflare Pages e API pública hospedada no Render.
+**Plataforma alvo**: navegador moderno, frontend estático publicado na **Cloudflare Pages**, API Python/FastAPI em container Docker portável hospedada no **Northflank**, e dados/autenticação/armazenamento no **Supabase**.
 
 **Tipo de projeto**: aplicação web com frontend e backend separados.
 
@@ -86,7 +88,7 @@ GATE antes da implementação. Reavaliação obrigatória após o desenho.
 | XI. Inteligência coletiva | Não neste incremento | Nenhum mapa ou contribuição metodológica | Regras fora do presente incremento | Revisão de escopo |
 | XII. Visibilidade e integridade | Parcial | Não tratar mapas neste incremento; planejar acesso e integridade da fundação | Autorizações e auditoria do incremento | Testes de acesso |
 | XIII. Experiência centrada no humano | Sim | Interfaces claras, acessíveis e internacionalizadas | Critérios UX, i18n e testes Playwright | Testes de acessibilidade e e2e |
-| XIV. Sustentabilidade econômica | Sim | Priorizar planos gratuitos durante validação, sem contrato automático | Registro de limites e custos potenciais | Revisão financeira antes da publicação |
+| XIV. Sustentabilidade econômica | Sim | Priorizar planos gratuitos (`Cloudflare Pages Free`, `Northflank Developer Sandbox`, `Supabase Free`, `GitHub Actions Free`) com custo mensal zero na experimentação restrita, alertas de faturamento e nenhuma contratação automática; upgrade pago somente com aprovação explícita | Registro de limites oficiais, alertas de custo e revisão financeira antes de qualquer gasto ou abertura comercial | Revisão financeira e gate `T117` antes da publicação |
 | XV. Incremento orientado por especificações | Sim | Plano rastreável à especificação ratificada para planejamento | Matriz FR/AC/NFR → artefatos de design | Análise de consistência |
 | XVI. Internacionalização | Sim | i18next, pt-BR padrão, catálogos, fallback e formatos regionais | Catálogos e testes i18n | Unit/integration/e2e i18n |
 | XVII. Privacidade | Sim | Política central futura como condição de publicação, minimização e segurança desde agora | Matriz de dados e retenção, políticas RLS | Revisão de segurança, LGPD e testes |
@@ -146,7 +148,16 @@ A execução das próximas entregas seguirá três recortes verticais pequenos, 
 
 1. **Recorte 1 — Design Tokens iniciais e adequação visual da interface existente**: centralização de tokens (`tokens.css`/`tokens.ts`), criação apenas dos primitivos usados pela tela inicial/Área da Consultoria, remoção dos `teal` dispersos em `styles.css` e `App.tsx`, testes unitários de tokens/contraste e regressão focalizada de UI/E2E. **Preserva integralmente o aceite funcional da primeira entrega**, exigindo aceite visual próprio sem repetir testes não afetados.
 2. **Recorte 2 — Gerenciamento de clientes**: `RED` de isolamento e criação (`T059`), schema/RLS de clientes (parcela de `T024`), núcleo de autorização de cliente (`T030`), serviço/API (`T062`) e interface reutilizando o Design System (`T065` parte clientes), com aceite humano independente.
-3. **Recorte 3 — Gerenciamento de jornadas**: `RED` de jornadas e igualdade administrativa (`T060`), schema/RLS de jornadas/participações (conclusão de `T024`), autorização de jornada (`T030`), serviços/API (`T063–T064`) e interface reutilizando/evoluindo o Design System (`T065` parte jornadas), com aceite humano independente.
+3. **Recorte 3 — Gerenciamento de jornadas**: `RED` de jornadas e igualdade administrativa (`T060`), schema/RLS de jornadas/participações (conclusão de `T024`), autorização de jornada (`T030` Parcela B), serviços/API (`T063–T064`) e interface reutilizando/evoluindo o Design System (`T065` Parcela B), com aceite humano independente (`T140`).
+4. **Recorte 4 (mínimo para primeira publicação online restrita) — Convites de plataforma para novos consultores (`US3`)**: hierarquia/aciclicidade (`T016`, `T051`, `T054`), migrations de revogação e convite de plataforma (`T026`, parcela `platform_invitation` de `T027`), concessão/revogação e emissão/aceitação/revogação de convites (`T052–T053`, `T055–T058`), garantindo controle de ingresso fechado no ambiente online.
+5. **Trilha paralela de infraestrutura e publicação contínua (preparada em paralelo aos Recortes 3 e 4)**: container Docker portável do backend (`backend/Dockerfile`), identificação de versão e `/health`, headers/CORS restritivo (`T111`), redação segura de logs (`T038`), secret scan no CI (`T084`/`T112`), revisão de limites gratuitos (`T117`), workflow controlado de deploy/migrations no GitHub Actions e smoke tests reais pós-publicação. Detalhamento completo em [deployment.md](./deployment.md).
+
+### Ambientes operacionais e fronteira entre experimentação restrita e abertura comercial
+
+- **DEV (local)**: ambiente existente (`Vite` + `FastAPI` + `Supabase local`) com dados sintéticos.
+- **Ambiente online definitivo**: provisionado uma única vez sobre `Cloudflare Pages + Northflank + Supabase` para evoluir futuramente ao uso comercial sem troca planejada de fornecedor, banco de dados ou endereço público. Inicia em modo de **experimentação restrita às pessoas envolvidas no desenvolvimento do produto**, com clientes e jornadas exclusivamente fictícios.
+- **Separação futura de ambientes adicionais** (ex.: homologação/staging): planejada via projetos/branches independentes nos mesmos provedores, sem obrigar migração do ambiente online inicial.
+- **Distinção normativa obrigatória**: infraestrutura definitiva **não** equivale a autorização para abertura comercial ou usuários reais externos. A abertura comercial permanece condicionada ao cumprimento integral dos requisitos constitucionais (política central de retenção aprovada, exclusão automatizada, sucessão segura, backups/restauração validados, WCAG 2.2 AA integral, `/speckit-converge` e upgrade autorizado dos planos gratuitos). Ver [deployment.md](./deployment.md) e [risks-and-decisions.md](./risks-and-decisions.md).
 
 ### Continuidade, proporcionalidade e convergência
 
@@ -200,7 +211,8 @@ Nenhuma exceção constitucional está registrada como aceita. O produto deve ap
 - Os contratos incluem convites e exclusão sem implementar código.
 - Os testes cobrem autorização negativa, cascata, concorrência e recuperação.
 - A política central de retenção permanece pendente e bloqueia publicação real.
-- Os planos gratuitos foram avaliados e não são considerados garantia de produção.
+- Os planos gratuitos (`Cloudflare Pages Free`, `Northflank Developer Sandbox` e `Supabase Free`) foram verificados em documentação oficial e **não** são considerados garantia de produção ou uso comercial.
+- O backend em container Docker portável no Northflank evita dependências proprietárias desnecessárias e suporta ampliação in-place para futuro processamento agêntico.
 - O Constitution Check contempla integralmente os 19 princípios da Constituição 1.2.0.
 - O Design System incremental centraliza tokens e primitivos apenas para a UI existente e Clientes/Jornadas, sem antecipar componentes de incrementos futuros e sem novas dependências obrigatórias.
 - A estratégia de testes diferencia verificações automatizadas e manuais de WCAG 2.2 nível AA e respeita a não repetição injustificada de testes aprovados.

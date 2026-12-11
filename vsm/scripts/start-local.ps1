@@ -50,7 +50,7 @@ if (-not (Test-Path $secretPath)) {
 }
 
 $currentIdentity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
-$secretAcl = Get-Acl $secretPath
+$secretAcl = New-Object System.Security.AccessControl.FileSecurity
 $secretAcl.SetAccessRuleProtection($true, $false)
 $secretRule = New-Object System.Security.AccessControl.FileSystemAccessRule(
     $currentIdentity.User,
@@ -58,7 +58,7 @@ $secretRule = New-Object System.Security.AccessControl.FileSystemAccessRule(
     [System.Security.AccessControl.AccessControlType]::Allow
 )
 $secretAcl.SetAccessRule($secretRule)
-Set-Acl -Path $secretPath -AclObject $secretAcl
+[System.IO.File]::SetAccessControl($secretPath, $secretAcl)
 
 $env:VSM_SUPABASE_URL = $supabaseValues["API_URL"]
 $env:VSM_SUPABASE_ANON_KEY = $supabaseValues["ANON_KEY"]
@@ -139,7 +139,8 @@ for ($attempt = 0; $attempt -lt 30; $attempt++) {
     Start-Sleep -Milliseconds 500
     try {
         $health = Invoke-RestMethod -Uri "http://127.0.0.1:8000/health" -TimeoutSec 2
-        $backendReady = $health.status -eq "ok"
+        $setupStatus = Invoke-WebRequest -Uri "http://127.0.0.1:8000/api/consultant/setup-status" -UseBasicParsing -TimeoutSec 2
+        $backendReady = ($health.status -eq "ok") -and ($setupStatus.StatusCode -eq 200)
     }
     catch {
         $backendReady = $false

@@ -462,8 +462,17 @@ legítima e testar a inexistência de sucessor elegível.
   auditoria, logs, backups, serviços externos e dados anonimizados ou pseudonimizados.
 - **NFR-017E**: Para cada categoria da política central, a especificação futura DEVE definir
   finalidade, necessidade, fundamentação, período, exclusão, anonimização, exceções e descarte seguro.
-- **NFR-017F**: A aprovação da política de retenção DEVE ser condição obrigatória para publicação
-  com usuários reais.
+- **NFR-017F**: A aprovação da política central definitiva de retenção DEVE ser condição
+  obrigatória para publicação comercial ou abertura a usuários reais externos. Como etapa
+  intermediária distinta, mediante aprovação explícita do responsável pelo produto (2026-12-11),
+  admite-se a modalidade **Experimentação Online Restrita** no ambiente online definitivo, sem
+  dispensa das obrigações constitucionais, legais ou definitivas do incremento, sujeita
+  cumulativamente a: (1) participação exclusiva de pessoas autorizadas e envolvidas no
+  desenvolvimento; (2) contas individuais e revogáveis; (3) clientes e jornadas exclusivamente
+  fictícios; (4) ausência de dados comerciais sensíveis; (5) política provisória de retenção
+  explicitamente aprovada antes da liberação do acesso; (6) procedimento seguro, verificável e
+  auditável de exclusão de contas; (7) proteção dos dados pessoais mínimos dos participantes; e
+  (8) proibição de abertura comercial antes do atendimento integral dos requisitos definitivos.
 - **NFR-018**: Testes automatizados DEVEM cobrir autorização negativa, i18n e privacidade
   quando tecnicamente viáveis.
 - **NFR-019**: O incremento DEVE ser publicado em ambiente acessível pela internet,

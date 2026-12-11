@@ -120,6 +120,15 @@ jobs:
         run: |
           docker exec -i "$SUPABASE_DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < ../supabase/tests/authorization.sql
           docker exec -i "$SUPABASE_DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < ../supabase/tests/first_consultant.sql
+      - name: Validate backend Docker image build (T143)
+        run: |
+          docker build \
+            -f Dockerfile \
+            --build-arg "VSM_APP_VERSION=ci-${GITHUB_SHA::7}" \
+            --build-arg "VSM_ENV=ci" \
+            -t vsm-backend:ci-check \
+            .
+          docker rmi -f vsm-backend:ci-check >/dev/null 2>&1 || true
       - name: Stop disposable PostgreSQL test container
         if: always()
         run: docker rm -f "$SUPABASE_DB_CONTAINER" >/dev/null 2>&1 || true
