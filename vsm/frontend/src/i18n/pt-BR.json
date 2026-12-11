@@ -111,10 +111,11 @@
     "nameTooLongError": "O nome da jornada deve ter no máximo 160 caracteres.",
     "descriptionTooLongError": "A descrição da jornada deve ter no máximo 1000 caracteres.",
     "loadError": "Não foi possível carregar as jornadas autorizadas. Tente novamente.",
-    "createError": "Não foi possível criar a jornada. Confira os dados e tente novamente.",
+    "retryLoad": "Tentar novamente",
+    "createError": "Não foi possível criar a jornada \"{{name}}\". Confira os dados e tente novamente.",
     "detailError": "Não foi possível consultar esta jornada no seu contexto autorizado.",
-    "updateError": "Não foi possível atualizar os dados da jornada. Tente novamente.",
-    "createdSuccess": "Jornada criada com sucesso.",
-    "updatedSuccess": "Jornada atualizada com sucesso."
+    "updateError": "Não foi possível atualizar os dados da jornada \"{{name}}\". Tente novamente.",
+    "createdSuccess": "Jornada criada com sucesso: {{name}}.",
+    "updatedSuccess": "Jornada atualizada com sucesso: {{name}}."
   }
 }

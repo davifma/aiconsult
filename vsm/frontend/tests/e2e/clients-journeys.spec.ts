@@ -442,8 +442,14 @@ test.describe("T061 Parcela B - Gerenciamento de jornadas (Recorte 3)", () => {
       .fill("Mapeamento do atendimento e fechamento comercial.");
     await page.getByRole("button", { name: /criar jornada/i }).click();
 
-    await expect(page.getByText("Jornada Fluxo Comercial")).toBeVisible();
-    await expect(page.getByText(/jornada criada com sucesso/i)).toBeVisible();
+    await expect(
+      page.locator('[data-vsm-journey-list="authorized"]').getByText("Jornada Fluxo Comercial", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/jornada criada com sucesso: jornada fluxo comercial\./i),
+    ).toBeVisible();
 
     // Criação da 2ª jornada para o mesmo cliente (AC15)
     await page.getByRole("button", { name: /nova jornada/i }).click();
@@ -474,9 +480,15 @@ test.describe("T061 Parcela B - Gerenciamento de jornadas (Recorte 3)", () => {
     await page.getByLabel(/situação da jornada/i).selectOption("inactive");
     await page.getByRole("button", { name: /salvar jornada/i }).click();
 
-    await expect(page.getByText("Jornada Comercial Atualizada")).toBeVisible();
+    await expect(
+      page
+        .locator('[data-vsm-journey-list="authorized"]')
+        .getByText("Jornada Comercial Atualizada", { exact: true }),
+    ).toBeVisible();
     await expect(page.locator('[data-vsm-journey-status="inactive"]')).toContainText(/inativa/i);
-    await expect(page.getByText(/jornada atualizada com sucesso/i)).toBeVisible();
+    await expect(
+      page.getByText(/jornada atualizada com sucesso: jornada comercial atualizada\./i),
+    ).toBeVisible();
   });
 
   test("preserva foco por teclado na edição de jornadas, Design System e responsividade em mobile e desktop", async ({

@@ -688,4 +688,761 @@ describe("JourneysSection - regressão de corrida no filtro por cliente", () => 
     );
     expect(screen.getByRole("button", { name: /criar jornada/i })).not.toBeDisabled();
   });
+
+  it("P2-6 (recuperação): criação bem-sucedida após falha na listagem dispara nova consulta respeitando o filtro ativo, exibe carregamento, limpa o erro e mostra a jornada criada", async () => {
+    const recoveryListDeferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<{ items: JourneyRecord[] }>;
+    }>();
+
+    const createdAfterError: JourneyRecord = {
+      id: "00000000-0000-4000-8000-00000000e301",
+      client_id: CLIENT_SIBIPIRUNA.id,
+      client_name: CLIENT_SIBIPIRUNA.name,
+      name: "Jornada Recuperada Pós-Erro",
+      description: "Criada enquanto a listagem estava em erro",
+      status: "active",
+      created_at: "2026-12-11T18:10:00+00:00",
+      updated_at: "2026-12-11T18:10:00+00:00",
+    };
+
+    const listRequestUrls: string[] = [];
+    let filteredGetCount = 0;
+
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/journeys") && init?.method === "POST") {
+        return Promise.resolve({
+          ok: true,
+          status: 201,
+          json: async () => createdAfterError,
+        });
+      }
+      if (url.includes(`/api/journeys?client_id=${CLIENT_SIBIPIRUNA.id}`)) {
+        listRequestUrls.push(url);
+        filteredGetCount += 1;
+        if (filteredGetCount === 1) {
+          return Promise.resolve({
+            ok: false,
+            status: 500,
+            json: async () => ({ detail: "temporary_list_failure" }),
+          });
+        }
+        return recoveryListDeferred.promise;
+      }
+      listRequestUrls.push(url);
+      return Promise.resolve({
+        ok: false,
+        status: 500,
+        json: async () => ({ detail: "temporary_list_failure" }),
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA, CLIENT_VAZIO]}
+      />,
+    );
+
+    // 1. Falha inicial na listagem geral
+    expect(
+      await screen.findByText(/não foi possível carregar as jornadas autorizadas/i),
+    ).toBeInTheDocument();
+
+    // 2. Seleciona filtro específico de cliente, que também falha
+    const filterSelect = screen.getByLabelText(/filtrar por cliente/i);
+    fireEvent.change(filterSelect, { target: { value: CLIENT_SIBIPIRUNA.id } });
+    expect(
+      await screen.findByText(/não foi possível carregar as jornadas autorizadas/i),
+    ).toBeInTheDocument();
+    expect(filteredGetCount).toBe(1);
+
+    // 3. Cria jornada enquanto a listagem filtrada está em erro
+    fireEvent.click(screen.getByRole("button", { name: /nova jornada/i }));
+    fireEvent.change(screen.getByLabelText(/cliente da jornada/i), {
+      target: { value: CLIENT_SIBIPIRUNA.id },
+    });
+    fireEvent.change(screen.getByLabelText(/nome da jornada/i), {
+      target: { value: "Jornada Recuperada Pós-Erro" },
+    });
+    fireEvent.submit(screen.getByLabelText(/nome da jornada/i).closest("form")!);
+
+    // 4. Deve disparar nova consulta respeitando o filtro ativo e exibir carregamento
+    await waitFor(() => {
+      expect(filteredGetCount).toBe(2);
+    });
+    expect(listRequestUrls[listRequestUrls.length - 1]).toContain(
+      `/api/journeys?client_id=${CLIENT_SIBIPIRUNA.id}`,
+    );
+    expect(screen.getByText(/carregando jornadas autorizadas/i)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/não foi possível carregar as jornadas autorizadas/i),
+    ).not.toBeInTheDocument();
+
+    // 5. Quando a nova consulta conclui com sucesso, erro some e a jornada criada fica visível
+    await act(async () => {
+      recoveryListDeferred.resolve(jsonResponse([createdAfterError]));
+    });
+
+    expect(await screen.findByText("Jornada Recuperada Pós-Erro")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/não foi possível carregar as jornadas autorizadas/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/carregando jornadas autorizadas/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/jornada criada com sucesso/i)).toBeInTheDocument();
+  });
+
+  it("P2-6 (nova falha e retry manual): se a nova consulta após criação também falhar, mantém o erro visível e permite tentar novamente manualmente", async () => {
+    const secondGetDeferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<{ detail: string }>;
+    }>();
+    const manualRetryDeferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<{ items: JourneyRecord[] }>;
+    }>();
+
+    const createdAfterDoubleError: JourneyRecord = {
+      id: "00000000-0000-4000-8000-00000000e302",
+      client_id: CLIENT_SIBIPIRUNA.id,
+      client_name: CLIENT_SIBIPIRUNA.name,
+      name: "Jornada Após Dupla Falha",
+      description: "Recuperada via retry manual",
+      status: "active",
+      created_at: "2026-12-11T18:15:00+00:00",
+      updated_at: "2026-12-11T18:15:00+00:00",
+    };
+
+    let getCount = 0;
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/journeys") && init?.method === "POST") {
+        return Promise.resolve({
+          ok: true,
+          status: 201,
+          json: async () => createdAfterDoubleError,
+        });
+      }
+      getCount += 1;
+      if (getCount === 1) {
+        return Promise.resolve({
+          ok: false,
+          status: 500,
+          json: async () => ({ detail: "initial_list_failure" }),
+        });
+      }
+      if (getCount === 2) {
+        return secondGetDeferred.promise;
+      }
+      return manualRetryDeferred.promise;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA]}
+      />,
+    );
+
+    // 1. Falha inicial na listagem
+    expect(
+      await screen.findByText(/não foi possível carregar as jornadas autorizadas/i),
+    ).toBeInTheDocument();
+
+    // 2. Cria jornada com sucesso (dispara 2º GET)
+    fireEvent.click(screen.getByRole("button", { name: /nova jornada/i }));
+    fireEvent.change(screen.getByLabelText(/nome da jornada/i), {
+      target: { value: "Jornada Após Dupla Falha" },
+    });
+    fireEvent.submit(screen.getByLabelText(/nome da jornada/i).closest("form")!);
+
+    await waitFor(() => {
+      expect(getCount).toBe(2);
+    });
+    expect(screen.getByText(/carregando jornadas autorizadas/i)).toBeInTheDocument();
+
+    // 3. O 2º GET também falha: erro permanece visível com ação manual para tentar novamente
+    await act(async () => {
+      secondGetDeferred.resolve({
+        ok: false,
+        status: 500,
+        json: async () => ({ detail: "second_list_failure" }),
+      });
+    });
+
+    expect(
+      await screen.findByText(/não foi possível carregar as jornadas autorizadas/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Jornada Após Dupla Falha")).not.toBeInTheDocument();
+
+    const retryButton = screen.getByRole("button", { name: /tentar novamente/i });
+    expect(retryButton).toBeInTheDocument();
+
+    // 4. Usuário aciona "Tentar novamente" manualmente e recupera a lista com a jornada criada
+    fireEvent.click(retryButton);
+    await waitFor(() => {
+      expect(getCount).toBe(3);
+    });
+    expect(screen.getByText(/carregando jornadas autorizadas/i)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/não foi possível carregar as jornadas autorizadas/i),
+    ).not.toBeInTheDocument();
+
+    await act(async () => {
+      manualRetryDeferred.resolve(jsonResponse([createdAfterDoubleError]));
+    });
+
+    expect(await screen.findByText("Jornada Após Dupla Falha")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/não foi possível carregar as jornadas autorizadas/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it("Achado 1a: coordena PATCH concluído com GET de listagem em andamento na troca de filtro para exibir os dados efetivamente persistidos", async () => {
+    const patchDeferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+    const staleFilteredGet = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<{ items: JourneyRecord[] }>;
+    }>();
+    const freshFilteredGet = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<{ items: JourneyRecord[] }>;
+    }>();
+
+    const updatedJourney1: JourneyRecord = {
+      ...SIBIPIRUNA_JOURNEYS[0],
+      name: "Jornada Sibipiruna 1 Persistida",
+      updated_at: "2026-12-11T19:00:00+00:00",
+    };
+
+    let filteredGetCount = 0;
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`) && init?.method === "PATCH") {
+        return patchDeferred.promise;
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`)) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => SIBIPIRUNA_JOURNEYS[0],
+        });
+      }
+      if (url.includes(`client_id=${CLIENT_SIBIPIRUNA.id}`)) {
+        filteredGetCount += 1;
+        return filteredGetCount === 1 ? staleFilteredGet.promise : freshFilteredGet.promise;
+      }
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA, CLIENT_VAZIO]}
+      />,
+    );
+
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+    // 1. Abre Jornada 1, edita e inicia PATCH (pendente)
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[0]);
+    const editNameInput = await screen.findByLabelText(/nome da jornada/i);
+    fireEvent.change(editNameInput, { target: { value: "Jornada Sibipiruna 1 Persistida" } });
+    fireEvent.submit(editNameInput.closest("form")!);
+
+    // 2. Enquanto PATCH está pendente, altera filtro para CLIENT_SIBIPIRUNA (1º GET filtrado inicia antes do PATCH commitar)
+    fireEvent.change(screen.getByLabelText(/filtrar por cliente/i), {
+      target: { value: CLIENT_SIBIPIRUNA.id },
+    });
+    await waitFor(() => {
+      expect(filteredGetCount).toBe(1);
+    });
+
+    // 3. PATCH conclui enquanto o 1º GET filtrado ainda está em andamento: deve disparar 2º GET fresco
+    await act(async () => {
+      patchDeferred.resolve({
+        ok: true,
+        status: 200,
+        json: async () => updatedJourney1,
+      });
+    });
+
+    await waitFor(() => {
+      expect(filteredGetCount).toBe(2);
+    });
+
+    // 4. 1º GET obsoleto chega com o nome antigo (ignorado) e 2º GET fresco traz o dado persistido
+    await act(async () => {
+      staleFilteredGet.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+      freshFilteredGet.resolve(jsonResponse([updatedJourney1, SIBIPIRUNA_JOURNEYS[1]]));
+    });
+
+    expect(await screen.findByText("Jornada Sibipiruna 1 Persistida")).toBeInTheDocument();
+  });
+
+  it("Achado 1b: impede duplo envio síncrono e salvamentos simultâneos da mesma jornada entre sessões, preservando edição de outras jornadas", async () => {
+    const patchJourney1Deferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+
+    const updatedJourney1: JourneyRecord = {
+      ...SIBIPIRUNA_JOURNEYS[0],
+      name: "Jornada Sibipiruna 1 Salva",
+      updated_at: "2026-12-11T19:05:00+00:00",
+    };
+    const updatedJourney2: JourneyRecord = {
+      ...SIBIPIRUNA_JOURNEYS[1],
+      name: "Jornada Sibipiruna 2 Salva em Paralelo",
+      updated_at: "2026-12-11T19:06:00+00:00",
+    };
+
+    let patchCount1 = 0;
+    let patchCount2 = 0;
+
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`) && init?.method === "PATCH") {
+        patchCount1 += 1;
+        return patchJourney1Deferred.promise;
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[1].id}`) && init?.method === "PATCH") {
+        patchCount2 += 1;
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => updatedJourney2,
+        });
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`)) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => SIBIPIRUNA_JOURNEYS[0],
+        });
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[1].id}`)) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => SIBIPIRUNA_JOURNEYS[1],
+        });
+      }
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA]}
+      />,
+    );
+
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+    // 1. Abre Jornada 1 e envia dois submits síncronos seguidos: apenas 1 PATCH deve ser disparado
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[0]);
+    const editInput1 = await screen.findByLabelText(/nome da jornada/i);
+    fireEvent.change(editInput1, { target: { value: "Jornada Sibipiruna 1 Salva" } });
+    const form1 = editInput1.closest("form")!;
+    fireEvent.submit(form1);
+    fireEvent.submit(form1);
+    expect(patchCount1).toBe(1);
+
+    // 2. Enquanto PATCH da Jornada 1 está pendente, fecha e abre a Jornada 2: edição e salvamento de 2 funcionam normalmente
+    fireEvent.click(screen.getByRole("button", { name: /fechar jornada/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[1]);
+    const editInput2 = await screen.findByLabelText(/nome da jornada/i);
+    expect(editInput2).toHaveValue("Jornada Sibipiruna 2");
+    expect(screen.getByRole("button", { name: /salvar jornada/i })).not.toBeDisabled();
+    fireEvent.change(editInput2, { target: { value: "Jornada Sibipiruna 2 Salva em Paralelo" } });
+    fireEvent.submit(editInput2.closest("form")!);
+
+    expect(await screen.findByText("Jornada Sibipiruna 2 Salva em Paralelo")).toBeInTheDocument();
+    expect(patchCount2).toBe(1);
+
+    // 3. Reabre a Jornada 1 (nova sessão de edição) enquanto PATCH 1 ainda está pendente:
+    //    salvamento da Jornada 1 continua bloqueado até o PATCH anterior concluir
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[0]);
+    const reopenedInput1 = await screen.findByLabelText(/nome da jornada/i);
+    expect(reopenedInput1).toHaveValue("Jornada Sibipiruna 1");
+    expect(screen.getByRole("button", { name: /salvando/i })).toBeDisabled();
+    fireEvent.change(reopenedInput1, { target: { value: "Tentativa Concorrente Bloqueada" } });
+    fireEvent.submit(reopenedInput1.closest("form")!);
+    expect(patchCount1).toBe(1);
+
+    // 4. Quando PATCH 1 conclui, lista reflete dado persistido e novo salvamento volta a ficar disponível
+    await act(async () => {
+      patchJourney1Deferred.resolve({
+        ok: true,
+        status: 200,
+        json: async () => updatedJourney1,
+      });
+    });
+
+    expect(await screen.findByText("Jornada Sibipiruna 1 Salva")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /salvar jornada/i })).not.toBeDisabled();
+  });
+
+  it("Achado 2: limpa criação já submetida ao abrir uma jornada, mas preserva rascunho ainda não enviado", async () => {
+    const postCreateDeferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+
+    const submittedCreated: JourneyRecord = {
+      id: "00000000-0000-4000-8000-00000000e401",
+      client_id: CLIENT_SIBIPIRUNA.id,
+      client_name: CLIENT_SIBIPIRUNA.name,
+      name: "Jornada Já Submetida",
+      description: "Escopo já submetido",
+      status: "active",
+      created_at: "2026-12-11T19:10:00+00:00",
+      updated_at: "2026-12-11T19:10:00+00:00",
+    };
+
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/journeys") && init?.method === "POST") {
+        return postCreateDeferred.promise;
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`)) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => SIBIPIRUNA_JOURNEYS[0],
+        });
+      }
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA]}
+      />,
+    );
+
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+    // Parte A: dados já submetidos não devem reaparecer ao reabrir "Nova jornada"
+    fireEvent.click(screen.getByRole("button", { name: /nova jornada/i }));
+    fireEvent.change(screen.getByLabelText(/nome da jornada/i), {
+      target: { value: "Jornada Já Submetida" },
+    });
+    fireEvent.change(screen.getByLabelText(/descrição da jornada/i), {
+      target: { value: "Escopo já submetido" },
+    });
+    fireEvent.submit(screen.getByLabelText(/nome da jornada/i).closest("form")!);
+
+    // Abre uma jornada existente enquanto o POST está pendente
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[0]);
+    expect(await screen.findByRole("heading", { name: /consulta e edição da jornada/i })).toBeInTheDocument();
+
+    await act(async () => {
+      postCreateDeferred.resolve({
+        ok: true,
+        status: 201,
+        json: async () => submittedCreated,
+      });
+    });
+
+    expect(await screen.findByText("Jornada Já Submetida")).toBeInTheDocument();
+
+    // Ao abrir "Nova jornada" novamente, os campos devem estar limpos
+    fireEvent.click(screen.getByRole("button", { name: /nova jornada/i }));
+    expect(screen.getByLabelText(/nome da jornada/i)).toHaveValue("");
+    expect(screen.getByLabelText(/descrição da jornada/i)).toHaveValue("");
+
+    // Parte B: rascunho ainda não enviado NÃO deve ser descartado silenciosamente ao consultar uma jornada
+    fireEvent.change(screen.getByLabelText(/nome da jornada/i), {
+      target: { value: "Rascunho Ainda Não Enviado" },
+    });
+    fireEvent.change(screen.getByLabelText(/descrição da jornada/i), {
+      target: { value: "Anotação local preservada" },
+    });
+
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[0]);
+    expect(await screen.findByRole("heading", { name: /consulta e edição da jornada/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /nova jornada/i }));
+    expect(screen.getByLabelText(/nome da jornada/i)).toHaveValue("Rascunho Ainda Não Enviado");
+    expect(screen.getByLabelText(/descrição da jornada/i)).toHaveValue("Anotação local preservada");
+  });
+
+  it("Achado 3: associa mensagens de sucesso e erro à jornada afetada sem ocultar falha em segundo plano nem confundir com a jornada aberta", async () => {
+    const patchJourney1Deferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<{ detail: string }>;
+    }>();
+
+    const updatedJourney2: JourneyRecord = {
+      ...SIBIPIRUNA_JOURNEYS[1],
+      name: "Jornada Sibipiruna 2 Atualizada",
+      updated_at: "2026-12-11T19:15:00+00:00",
+    };
+
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`) && init?.method === "PATCH") {
+        return patchJourney1Deferred.promise;
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[1].id}`) && init?.method === "PATCH") {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => updatedJourney2,
+        });
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`)) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => SIBIPIRUNA_JOURNEYS[0],
+        });
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[1].id}`)) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => SIBIPIRUNA_JOURNEYS[1],
+        });
+      }
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA]}
+      />,
+    );
+
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+    // 1. Inicia salvamento da Jornada 1 (falhará em segundo plano)
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[0]);
+    const editInput1 = await screen.findByLabelText(/nome da jornada/i);
+    fireEvent.change(editInput1, { target: { value: "Jornada Sibipiruna 1 Com Erro" } });
+    fireEvent.submit(editInput1.closest("form")!);
+
+    // 2. Abre e salva a Jornada 2 com sucesso
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[1]);
+    const editInput2 = await screen.findByLabelText(/nome da jornada/i);
+    fireEvent.change(editInput2, { target: { value: "Jornada Sibipiruna 2 Atualizada" } });
+    fireEvent.submit(editInput2.closest("form")!);
+
+    expect(
+      await screen.findByText(/jornada atualizada com sucesso.*jornada sibipiruna 2 atualizada/i),
+    ).toBeInTheDocument();
+
+    // 3. PATCH 1 falha em segundo plano: erro deve citar explicitamente Jornada Sibipiruna 1 e NÃO apagar o sucesso da Jornada 2
+    await act(async () => {
+      patchJourney1Deferred.resolve({
+        ok: false,
+        status: 500,
+        json: async () => ({ detail: "update_failed" }),
+      });
+    });
+
+    expect(
+      await screen.findByText(/não foi possível atualizar os dados da jornada.*jornada sibipiruna 1/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/jornada atualizada com sucesso.*jornada sibipiruna 2 atualizada/i),
+    ).toBeInTheDocument();
+  });
+
+  it("Achado 4: restaura foco após criação, foca ao reabrir a mesma jornada, preserva origem em falha de abertura e não rouba foco de formulário mais recente", async () => {
+    const rafCallbacks: FrameRequestCallback[] = [];
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      rafCallbacks.push(cb);
+      return rafCallbacks.length;
+    });
+
+    function flushAnimationFrames() {
+      const pending = rafCallbacks.splice(0, rafCallbacks.length);
+      for (const callback of pending) {
+        callback(performance.now());
+      }
+    }
+
+    const slowCreateDeferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+
+    const createdFast: JourneyRecord = {
+      id: "00000000-0000-4000-8000-00000000e501",
+      client_id: CLIENT_SIBIPIRUNA.id,
+      client_name: CLIENT_SIBIPIRUNA.name,
+      name: "Jornada Foco Criação",
+      description: "",
+      status: "active",
+      created_at: "2026-12-11T19:20:00+00:00",
+      updated_at: "2026-12-11T19:20:00+00:00",
+    };
+    const createdSlow: JourneyRecord = {
+      id: "00000000-0000-4000-8000-00000000e502",
+      client_id: CLIENT_SIBIPIRUNA.id,
+      client_name: CLIENT_SIBIPIRUNA.name,
+      name: "Jornada Lenta Anterior",
+      description: "",
+      status: "active",
+      created_at: "2026-12-11T19:21:00+00:00",
+      updated_at: "2026-12-11T19:21:00+00:00",
+    };
+
+    let postCalls = 0;
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/journeys") && init?.method === "POST") {
+        postCalls += 1;
+        if (postCalls === 1) {
+          return Promise.resolve({
+            ok: true,
+            status: 201,
+            json: async () => createdFast,
+          });
+        }
+        return slowCreateDeferred.promise;
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`)) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => SIBIPIRUNA_JOURNEYS[0],
+        });
+      }
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[1].id}`)) {
+        return Promise.resolve({
+          ok: false,
+          status: 500,
+          json: async () => ({ detail: "detail_failed" }),
+        });
+      }
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      render(
+        <JourneysSection
+          accessToken="synthetic-token"
+          apiBaseUrl=""
+          clients={[CLIENT_SIBIPIRUNA]}
+        />,
+      );
+
+      expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+      // 4a. Criação bem-sucedida devolve o foco para o botão "Nova jornada"
+      const newJourneyButton = screen.getByRole("button", { name: /nova jornada/i });
+      fireEvent.click(newJourneyButton);
+      act(() => {
+        flushAnimationFrames();
+      });
+      const createInput = screen.getByLabelText(/nome da jornada/i);
+      fireEvent.change(createInput, { target: { value: "Jornada Foco Criação" } });
+      fireEvent.submit(createInput.closest("form")!);
+
+      expect(await screen.findByText("Jornada Foco Criação")).toBeInTheDocument();
+      act(() => {
+        flushAnimationFrames();
+      });
+      expect(document.activeElement).toBe(newJourneyButton);
+
+      // 4b. Reabrir a MESMA jornada já selecionada move o foco de volta para "Nome da jornada"
+      const inspectButtons = screen.getAllByRole("button", { name: /abrir e editar jornada/i });
+      const journey1Button = inspectButtons[1]; // index 0 é createdFast recém-inserida no topo
+      const journey2Button = inspectButtons[2];
+
+      fireEvent.click(journey1Button);
+      const editInput = await screen.findByLabelText(/nome da jornada/i);
+      act(() => {
+        flushAnimationFrames();
+      });
+      expect(document.activeElement).toBe(editInput);
+
+      // Move foco para fora (botão da própria jornada 1 na lista) e aciona novamente
+      journey1Button.focus();
+      expect(document.activeElement).toBe(journey1Button);
+      fireEvent.click(journey1Button);
+      await waitFor(() => {
+        flushAnimationFrames();
+        expect(document.activeElement).toBe(screen.getByLabelText(/nome da jornada/i));
+      });
+
+      // 4c. Falha ao tentar abrir Jornada 2 NÃO deve corromper a origem do foco da Jornada 1 aberta
+      fireEvent.click(journey2Button);
+      expect(
+        await screen.findByText(/não foi possível consultar esta jornada/i),
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /fechar jornada/i }));
+      act(() => {
+        flushAnimationFrames();
+      });
+      expect(document.activeElement).toBe(journey1Button);
+
+      // 4d. Conclusão de POST anterior NÃO rouba foco de formulário de criação mais recente
+      fireEvent.click(newJourneyButton);
+      act(() => {
+        flushAnimationFrames();
+      });
+      fireEvent.change(screen.getByLabelText(/nome da jornada/i), {
+        target: { value: "Jornada Lenta Anterior" },
+      });
+      fireEvent.submit(screen.getByLabelText(/nome da jornada/i).closest("form")!);
+
+      // Cancela pelo cabeçalho, reabre novo formulário e mantém foco no input mais recente
+      fireEvent.click(screen.getAllByRole("button", { name: /^cancelar$/i })[0]);
+      fireEvent.click(newJourneyButton);
+      act(() => {
+        flushAnimationFrames();
+      });
+      const newerCreateInput = screen.getByLabelText(/nome da jornada/i);
+      newerCreateInput.focus();
+      expect(document.activeElement).toBe(newerCreateInput);
+
+      await act(async () => {
+        slowCreateDeferred.resolve({
+          ok: true,
+          status: 201,
+          json: async () => createdSlow,
+        });
+      });
+      act(() => {
+        flushAnimationFrames();
+      });
+      expect(document.activeElement).toBe(newerCreateInput);
+    } finally {
+      rafSpy.mockRestore();
+    }
+  });
 });
