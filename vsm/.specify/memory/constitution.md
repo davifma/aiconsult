@@ -1,12 +1,13 @@
 <!--
 Sync Impact Report
-- Version change: 1.2.0 -> 1.3.0 (MINOR: expansão material de orientação obrigatória nos Princípios II e XIX — Revisão Arquitetural Obrigatória diante de Falhas)
+- Version change: 1.3.0 -> 1.4.0 (MINOR: incorporação dos Princípios XX e XXI e complementação dos Princípios II e XIX com arquitetura em camadas, revisão arquitetural orientada à camada responsável e independência contextual da apresentação)
 - Modified principles:
-  - II. Verificação orientada por testes (complementado com a insuficiência isolada de testes automatizados para comprovar consistência arquitetural e obrigatoriedade de regressão para a falha original e cenários relacionados)
-  - XIX. Aceite Incremental e Continuidade do Desenvolvimento (complementado com a subseção "Revisão arquitetural obrigatória diante de falhas" e aplicabilidade transversal)
+  - II. Verificação orientada por testes (complementado com testabilidade independente por camada, validação de contratos entre camadas e regressão na camada responsável pela causa raiz)
+  - XIX. Aceite Incremental e Continuidade do Desenvolvimento (complementado na subseção "Revisão arquitetural obrigatória diante de falhas" com identificação da camada responsável, avaliação de contratos entre camadas, justificativa explícita para alterações em múltiplas camadas, demonstração de preservação das responsabilidades arquiteturais e proporcionalidade sem refatoração generalizada)
   - Demais 17 princípios (I, III–XVIII) preservados integralmente sem alteração
 - Added sections:
-  - Princípio XIX -> "Revisão arquitetural obrigatória diante de falhas"
+  - XX. Separação de responsabilidades e arquitetura em camadas (Camada de Dados, Camada de Negócio, Camada de Apresentação e 13 diretrizes obrigatórias)
+  - XXI. Independência e organização contextual da apresentação (11 diretrizes obrigatórias)
 - Removed sections: nenhuma
 - Templates and governance docs synchronized:
   - AGENTS.md
@@ -15,7 +16,7 @@ Sync Impact Report
   - .specify/templates/overrides/tasks-template.md
   - .specify/templates/overrides/checklist-template.md
 - Follow-up TODOs:
-  - Alinhar referências à versão 1.3.0 nos artefatos ativos do incremento 001-fundacao-colaborativa (plan.md, tasks.md, contracts/traceability-matrix.md e checklists/requirements.md) quando autorizado pelo responsável pelo produto, sem alterar código da aplicação nem o progresso atual das tarefas.
+  - Sincronizar posteriormente (quando autorizado pelo responsável pelo produto) os artefatos ativos do incremento 001-fundacao-colaborativa (spec.md, plan.md, tasks.md, data-model.md, contracts/traceability-matrix.md, contracts/test-strategy.md, checklists/requirements.md, risks-and-decisions.md) e os documentos de continuidade (HANDOFF.md, TEST-STATUS.md, TECHNICAL-DEBT.md) com a Constituição 1.4.0, sem alterar código de aplicação, banco de dados, aceites humanos ou contagem de tarefas concluídas nesta etapa.
   - Preservar este Sync Impact Report para revisão humana da emenda (removível antes do commit definitivo, se desejado).
 -->
 
@@ -52,9 +53,12 @@ casos-limite relevantes, e uma mudança não deve ser considerada concluída enq
 verificação direcionada falhar.
 
 A aprovação de testes automatizados, isoladamente, NÃO comprova a consistência
-arquitetural da solução. Diante de qualquer falha identificada, os testes de regressão
-DEVEM cobrir tanto a falha original quanto os cenários relacionados da mesma classe de
-problema identificados na revisão arquitetural obrigatória prevista no Princípio XIX.
+arquitetural da solução. Cada camada arquitetural (Dados, Negócio, Apresentação e eventuais
+camadas intermediárias tecnicamente justificadas) DEVE ser testável de forma independente,
+incluindo a verificação dos contratos e interações entre camadas quando aplicável. Diante de
+qualquer falha identificada, os testes de regressão DEVEM cobrir a correção na camada
+responsável pela causa raiz, os cenários relacionados da mesma classe de problema e a
+preservação das responsabilidades arquiteturais previstas nos Princípios XIX e XX.
 
 ### III. Mudanças pequenas, independentes e revisáveis
 A implementação deve preferir a menor mudança coerente que satisfaça a especificação.
@@ -432,23 +436,35 @@ Essa classificação NÃO autoriza o descumprimento dos requisitos constituciona
 ambiente e ao escopo em execução.
 
 #### Revisão arquitetural obrigatória diante de falhas
-Sempre que uma falha for identificada, independentemente de sua origem ou severidade, o agente
-DEVE:
+Sempre que uma falha for identificada, independentemente de sua origem ou severidade, toda
+investigação e correção DEVE:
 
 1. Reproduzir e contextualizar a falha.
 2. Investigar sua causa raiz.
-3. Revisar a arquitetura do componente afetado, suas dependências e interações.
-4. Identificar outras manifestações possíveis da mesma classe de problema.
-5. Avaliar se a arquitetura existente favorece a recorrência de falhas.
-6. Definir uma solução que trate a causa, não apenas o sintoma.
-7. Implementar testes de regressão para a falha original e os cenários relacionados.
-8. Registrar as decisões arquiteturais e evidências de validação.
+3. Identificar a camada arquitetural responsável pela causa raiz, considerando que a camada
+   em que a falha se manifesta não determina necessariamente onde sua causa raiz está
+   localizada.
+4. Revisar a arquitetura do componente afetado, suas dependências, os contratos e as
+   interações entre camadas.
+5. Identificar outras manifestações possíveis da mesma classe de problema.
+6. Avaliar se a arquitetura existente favorece a recorrência de falhas.
+7. Definir e aplicar uma solução que corrija a causa raiz na camada responsável, justificando
+   explicitamente quaisquer alterações necessárias em outras camadas e demonstrando a
+   preservação das responsabilidades arquiteturais.
+8. Implementar e executar testes de regressão pertinentes para a falha original, os cenários
+   relacionados e os contratos entre camadas afetados.
+9. Registrar as decisões arquiteturais, as justificativas por camada afetada e as evidências
+   de validação.
 
-A revisão arquitetural é obrigatória; a refatoração não. A profundidade da revisão DEVE ser
-proporcional à complexidade e ao impacto da falha.
+A revisão arquitetural é obrigatória; a refatoração não. A revisão arquitetural DEVE ser
+ampla o suficiente para compreender o problema, mas a intervenção DEVE ser proporcional à
+causa identificada, à complexidade e ao impacto da falha. Revisão arquitetural NÃO significa
+autorização para refatoração generalizada.
 
 Uma correção localizada é aceitável quando a revisão demonstrar que a arquitetura existente é
-adequada. É vedado acumular correções pontuais sem avaliar suas consequências arquiteturais.
+adequada. É vedado acumular correções pontuais sem avaliar suas consequências arquiteturais
+ou transferir indevidamente responsabilidades entre camadas como estratégia para contornar
+falhas.
 
 A aprovação de testes automatizados, isoladamente, NÃO comprova a consistência arquitetural da
 solução.
@@ -480,6 +496,75 @@ O aceite incremental NÃO substitui a convergência integral.
 O aceite funcional, o versionamento, a aprovação do pipeline de integração contínua e a
 autorização de publicação DEVEM ser tratados como eventos distintos.
 
+### XX. Separação de responsabilidades e arquitetura em camadas
+O sistema DEVE possuir, obrigatoriamente, uma arquitetura com pelo menos três camadas de
+responsabilidades distintas.
+
+#### Camada de Dados
+Responsável pela persistência, integridade, relacionamentos, consistência, segurança e
+recuperação dos dados.
+
+#### Camada de Negócio
+Responsável pelas regras de negócio, processos, fluxos, validações, autorizações e
+orquestração das operações.
+
+#### Camada de Apresentação
+Responsável pela interação com o usuário, organização das informações, navegação,
+acessibilidade, responsividade e representação visual dos estados do sistema.
+
+#### Diretrizes obrigatórias
+1. As camadas DEVEM possuir responsabilidades claramente delimitadas e contratos de
+   comunicação bem definidos.
+2. Camadas intermediárias adicionais poderão existir quando tecnicamente justificadas.
+3. Cada camada DEVE ser testável independentemente.
+4. Falhas exclusivamente relacionadas à apresentação DEVEM ser corrigidas na camada de
+   apresentação.
+5. Falhas de processos, regras de negócio e orquestração DEVEM ser corrigidas nas camadas
+   intermediárias responsáveis.
+6. A arquitetura de dados somente DEVERÁ ser alterada quando houver uma necessidade efetiva
+   relacionada aos dados, à sua integridade, persistência, segurança ou estrutura.
+7. A camada em que uma falha se manifesta não determina necessariamente a camada em que sua
+   causa raiz está localizada.
+8. A revisão arquitetural obrigatória DEVE identificar a camada responsável pela causa raiz
+   antes de definir a estratégia de correção.
+9. Alterações em múltiplas camadas exigem justificativa técnica explícita para cada camada
+   afetada.
+10. É vedada a transferência indevida de responsabilidades entre camadas como estratégia para
+    contornar falhas.
+11. Alterações em uma camada DEVEM preservar, sempre que possível, os contratos e o
+    funcionamento das demais.
+12. Nenhuma regra crítica de negócio, integridade ou segurança poderá depender exclusivamente
+    da camada de apresentação.
+13. Mudanças exclusivamente visuais NÃO DEVEM provocar alterações injustificadas nas regras
+    de negócio ou na arquitetura de dados.
+
+### XXI. Independência e organização contextual da apresentação
+A camada de apresentação DEVE possuir independência em relação à estrutura de armazenamento
+dos dados e à implementação das regras de negócio.
+
+#### Diretrizes obrigatórias
+1. As informações DEVEM ser organizadas segundo o contexto e as necessidades do usuário, e
+   não segundo a estrutura de armazenamento.
+2. Entidades identificáveis por uma chave única, incluindo pessoas, clientes e jornadas,
+   DEVEM aparecer uma única vez nas listagens principais do respectivo contexto.
+3. A apresentação principal DEVE privilegiar a situação atual, as informações relevantes e o
+   histórico resumido da entidade.
+4. O histórico completo disponível DEVE ser apresentado na visualização de detalhes,
+   respeitando as permissões de acesso, a privacidade e as políticas de retenção.
+5. Filtros, agrupamentos, ordenações e consolidações DEVEM ser responsabilidades da
+   apresentação e dos mecanismos de consulta que a atendem.
+6. A organização visual NÃO DEVE determinar a estrutura de armazenamento dos dados.
+7. Mudanças exclusivamente relacionadas à apresentação NÃO DEVEM provocar alterações
+   desnecessárias no modelo de dados ou nas regras de negócio.
+8. A consolidação visual NÃO DEVE eliminar registros históricos, comprometer a
+   rastreabilidade ou substituir mecanismos de integridade e autorização.
+9. Interfaces destinadas especificamente à consulta de eventos, análise histórica ou auditoria
+   poderão apresentar múltiplas ocorrências relacionadas à mesma entidade.
+10. As ações disponíveis DEVEM considerar a situação atual da entidade e as permissões efetivas
+    do operador.
+11. A camada de apresentação NÃO DEVE inventar identidades, relações ou estados de negócio
+    para produzir uma consolidação visual.
+
 ## Restrições técnicas e de qualidade
 
 - O frontend deve utilizar React, TypeScript e Vite como referências iniciais.
@@ -510,6 +595,14 @@ autorização de publicação DEVEM ser tratados como eventos distintos.
 - O Design System compartilhado deve centralizar Design Tokens, paleta institucional e
   componentes reutilizáveis de forma incremental, sem antecipar componentes sem necessidade
   funcional identificada.
+- A arquitetura deve delimitar no mínimo as camadas de Dados, Negócio e Apresentação com
+  contratos explícitos e testabilidade independente por camada; alterações no modelo de dados
+  ou em múltiplas camadas exigem justificativa técnica explícita por camada afetada.
+- A camada de apresentação deve organizar informações conforme o contexto do usuário (exibindo
+  entidades por chave única uma única vez nas listagens principais, com situação atual, resumo
+  e histórico completo nos detalhes, ressalvadas interfaces específicas de eventos ou auditoria),
+  sem ditar a estrutura de armazenamento, eliminar registros históricos, inventar estados de
+  negócio ou substituir mecanismos de integridade e autorização.
 
 ## Fluxo de desenvolvimento
 
@@ -519,9 +612,10 @@ autorização de publicação DEVEM ser tratados como eventos distintos.
 - Entregas verticais incrementais exigem critérios de aceite identificáveis, evidências
   proporcionais, aprovação humana explícita e classificação proporcional das pendências;
   a convergência integral deve ser verificada antes do encerramento definitivo do incremento.
-- Pull requests e revisões finais devem verificar conformidade com os 19 princípios desta
-  constituição, registrar os testes ou validações realizados e, quando houver correção de
-  falhas, registrar as decisões arquiteturais da revisão obrigatória correspondente.
+- Pull requests e revisões finais devem verificar conformidade com os 21 princípios desta
+  constituição, registrar os testes ou validações realizados por camada e, quando houver
+  correção de falhas ou alterações em múltiplas camadas, registrar as decisões arquiteturais,
+  a camada responsável pela causa raiz e a justificativa explícita para cada camada afetada.
 - Complexidade além da menor solução viável deve possuir justificativa documentada e pode
   ser simplificada ou adiada quando não atender a um requisito declarado.
 - Exceções intencionais devem ser aprovadas por escrito pelos responsáveis antes da
@@ -553,6 +647,10 @@ aprovada e ratificada expressamente pelo responsável pelo produto em 2026-12-09
 da versão 1.2.0 (incorporação dos princípios XVIII e XIX) foi aprovada e ratificada
 expressamente pelo responsável pelo produto em 2026-12-10. A emenda da versão 1.3.0
 (obrigatoriedade de revisão arquitetural diante de falhas nos princípios II e XIX) foi
-aprovada e ratificada expressamente pelo responsável pelo produto em 2026-12-11.
+aprovada e ratificada expressamente pelo responsável pelo produto em 2026-12-11. A emenda da
+versão 1.4.0 (incorporação dos princípios XX e XXI e complementação dos princípios II e XIX
+quanto à separação de responsabilidades por camada e revisão arquitetural orientada à camada
+responsável) foi aprovada e ratificada expressamente pelo responsável pelo produto em
+2026-12-12.
 
-**Versão**: 1.3.0 | **Ratificada**: 2026-12-09 | **Última emenda (1.3.0)**: 2026-12-11
+**Versão**: 1.4.0 | **Ratificada**: 2026-12-09 | **Última emenda (1.4.0)**: 2026-12-12

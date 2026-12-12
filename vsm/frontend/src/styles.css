@@ -22,6 +22,8 @@ body {
 .vsm-input {
   display: block;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   border: 1px solid var(--vsm-border-default);
   border-radius: var(--vsm-radius-md);
   background-color: var(--vsm-surface-card);

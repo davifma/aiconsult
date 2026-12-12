@@ -41,6 +41,7 @@ Constitution principle identifiers.
 - [ ] T013 [P] Add automated i18n tests for pt-BR, user preference, regional formats and fallback
 - [ ] T014 [P] Define or incrementally evolve centralized Design Tokens and shared Design System primitives needed by the slice (Principle XVIII; no premature components)
 - [ ] T015 [P] Add visual-identity and WCAG 2.2 AA accessibility verification tasks (contrast, keyboard navigation, non-color-only cues, semantic vs functional state colors) when UI is affected
+- [ ] T016 [P] Verify architectural layer boundaries (Data, Business, Presentation), independent testability per layer, explicit technical justification for any data-model or multi-layer change, and contextual presentation independence (Principles XX and XXI)
 
 ## Test-First Requirement
 
@@ -56,12 +57,16 @@ or approved documented exception, is complete.
 
 For bug fixes or failures identified at any stage (development, automated/exploratory testing,
 Code Review or product use), perform a proportional architectural review before implementing the
-fix (Principles II and XIX): reproduce and contextualize, identify root cause, review affected
-component architecture and interactions, check related scenarios of the same problem class, assess
-whether the architecture favors recurrence, choose a root-cause fix (a localized fix is acceptable
-when the architecture is adequate; refactoring is not mandatory), add regression tests for both
-the original failure and related scenarios, and record architectural decisions and validation
-evidence. Do not accumulate unassessed point fixes.
+fix (Principles II, XIX and XX): reproduce and contextualize, identify root cause and the
+responsible architectural layer (never assuming the manifestation layer is the root-cause layer),
+review affected component architecture, contracts and inter-layer interactions, check related
+scenarios of the same problem class, assess whether the architecture favors recurrence, fix the
+root cause in the responsible layer, explicitly justify any change needed in other layers,
+demonstrate preserved architectural responsibilities without shifting responsibilities improperly,
+add regression tests for the original failure, related scenarios and affected layer contracts, and
+record architectural decisions and validation evidence. Review broadly enough to understand the
+problem, but intervene proportionally — architectural review does not authorize generalized
+refactoring, and unassessed point fixes must not accumulate.
 
 ## Phase 3: User Story 1
 
@@ -104,7 +109,7 @@ evidence. Do not accumulate unassessed point fixes.
 - Accepting a vertical slice does not automatically conclude a user story, phase, or increment, and is distinct from versioning, CI approval, and publication authorization.
 - Classify pending items strictly into: (1) real blockers for the current delivery, (2) technical debts allowing continuity, and (3) mandatory pre-publication requirements.
 - Do not repeat previously approved tests without technical justification, regression need, or relevant behavioral change.
-- Passing automated tests alone does not prove architectural consistency; mandatory proportional architectural review applies to failures across all components (frontend, backend, database, integrations, security, infrastructure and AI agents) without mandating unjustified refactors.
+- Passing automated tests alone does not prove architectural consistency; mandatory proportional architectural review applies to failures across all components and layers (Data, Business, Presentation, integrations, security, infrastructure and AI agents), ensuring root-cause fixes in the responsible layer, explicit justification for multi-layer or data-model changes, and presentation independence without mandating generalized refactors (Principles II, XIX, XX and XXI).
 
 ## Exception Register
 

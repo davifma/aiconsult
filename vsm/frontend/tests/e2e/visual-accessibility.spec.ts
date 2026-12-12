@@ -207,4 +207,154 @@ test.describe("T134 - Acessibilidade, identidade visual e responsividade", () =>
     );
     expect(areaOverflow).toBe(false);
   });
+
+  test("T152 / F01: elimina rolagem horizontal em 360 px na Área da Consultoria com conteúdos longos sem mascarar com overflow-x-hidden", async ({
+    page,
+  }) => {
+    const longConsultantEmail =
+      "consultor.inicial.nome.muito.extenso.f01@organizacao-exemplo-longa.vsm.invalid";
+    const longInvitedEmail =
+      "convidado.sintetico.sem.espacos.muito.extenso.f01@organizacao-exemplo-longa.vsm.invalid";
+    const longClientId = "00000000-0000-4000-8000-00000000c901";
+    const longClientName =
+      "Cliente Sintético Jacarandá VSM-7F2B232A IdentificadorSemEspacosMuitoExtensoParaValidarQuebraDeLinhaEm360px";
+    const longJourneyId = "00000000-0000-4000-8000-00000000d901";
+    const longInviteToken =
+      "synthetic-one-time-token-f01-0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    await mockAuthAndSession(page, {
+      setupAvailable: false,
+      isConsultant: true,
+      canInviteConsultants: true,
+    });
+    await page.route("**/api/session", (route) =>
+      route.fulfill({
+        json: {
+          identity: {
+            display_name: longConsultantEmail,
+            email: longConsultantEmail,
+          },
+          is_consultant: true,
+          can_invite_consultants: true,
+          setup_available: false,
+        },
+      }),
+    );
+    await page.route("**/api/invitations/platform", (route) => {
+      if (route.request().method() === "POST") {
+        return route.fulfill({
+          status: 201,
+          json: {
+            id: "00000000-0000-4000-8000-00000000f902",
+            invited_email: longInvitedEmail,
+            status: "pending",
+            expires_at: "2026-12-15T22:00:00+00:00",
+            created_at: "2026-12-12T10:00:00+00:00",
+            accepted_at: null,
+            revoked_at: null,
+            invitation_token: longInviteToken,
+          },
+        });
+      }
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              id: "00000000-0000-4000-8000-00000000f901",
+              invited_email:
+                "convidado.existente.muito.extenso.f01@organizacao-exemplo-longa.vsm.invalid",
+              status: "pending",
+              expires_at: "2026-12-15T22:00:00+00:00",
+              created_at: "2026-12-12T09:00:00+00:00",
+              accepted_at: null,
+              revoked_at: null,
+            },
+          ],
+        },
+      });
+    });
+    await page.route("**/api/clients", (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            {
+              id: longClientId,
+              name: longClientName,
+              status: "active",
+              created_at: "2026-12-12T08:00:00+00:00",
+              updated_at: "2026-12-12T08:00:00+00:00",
+            },
+          ],
+        },
+      }),
+    );
+    await page.route("**/api/journeys*", (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            {
+              id: longJourneyId,
+              client_id: longClientId,
+              client_name: longClientName,
+              name: "Jornada Sintética ComIdentificadorMuitoExtensoSemEspacosParaValidarLayoutEm360px",
+              description:
+                "Descrição longa com referência contínua https://exemplo.vsm.invalid/fluxo/identificador-continuo-muito-extenso-para-quebra-em-360px",
+              status: "active",
+              created_at: "2026-12-12T08:30:00+00:00",
+              updated_at: "2026-12-12T08:30:00+00:00",
+            },
+          ],
+        },
+      }),
+    );
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/");
+    await page.getByLabel(/e-mail/i).fill(longConsultantEmail);
+    await page.getByLabel(/senha/i).fill("Synthetic-password-42");
+    await page.getByRole("button", { name: /entrar/i }).click();
+
+    await expect(page.getByRole("heading", { name: /área da consultoria/i })).toBeVisible();
+    await expect(page.getByText(longClientName).first()).toBeVisible();
+
+    // Emite um convite longo para exibir também o painel de link único e o banner de feedback em 360 px
+    await page.getByRole("button", { name: /convidar consultor/i }).click();
+    await page.getByLabel(/e-mail do consultor convidado/i).fill(longInvitedEmail);
+    await page.getByRole("button", { name: /emitir convite/i }).click();
+    await expect(page.getByLabel(/link do convite individual/i)).toHaveValue(
+      new RegExp(`\\?invite=${longInviteToken}`),
+    );
+
+    const layoutAudit = await page.evaluate(() => {
+      const htmlStyle = getComputedStyle(document.documentElement);
+      const bodyStyle = getComputedStyle(document.body);
+      const main = document.querySelector("main");
+      const section = document.querySelector("section");
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        htmlOverflowX: htmlStyle.overflowX,
+        bodyOverflowX: bodyStyle.overflowX,
+        mainOverflowX: main ? getComputedStyle(main).overflowX : "",
+        sectionOverflowX: section ? getComputedStyle(section).overflowX : "",
+      };
+    });
+
+    expect(
+      layoutAudit.scrollWidth,
+      `Overflow horizontal detectado em 360 px: scrollWidth=${layoutAudit.scrollWidth}, innerWidth=${layoutAudit.innerWidth}`,
+    ).toBeLessThanOrEqual(layoutAudit.innerWidth);
+    expect(["hidden", "clip"]).not.toContain(layoutAudit.htmlOverflowX);
+    expect(["hidden", "clip"]).not.toContain(layoutAudit.bodyOverflowX);
+    expect(["hidden", "clip"]).not.toContain(layoutAudit.mainOverflowX);
+    expect(["hidden", "clip"]).not.toContain(layoutAudit.sectionOverflowX);
+
+    // Garante preservação da usabilidade em desktop após os ajustes estruturais
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const desktopAudit = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(desktopAudit.scrollWidth).toBeLessThanOrEqual(desktopAudit.innerWidth);
+  });
 });

@@ -55,7 +55,9 @@ For every item below, mark **Aplicável** or **Não aplicável** and provide a j
 | INC-001 | Divisão em recortes verticais pequenos, coerentes, testáveis e perceptíveis pelo usuário, com critérios de aceite identificáveis | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
 | INC-002 | Classificação proporcional de pendências (impedimentos reais, dívidas que permitem continuidade, requisitos obrigatórios antes da publicação) | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
 | INC-003 | Continuidade independente do agente, priorização das nove skills oficiais do Spec Kit e convergência integral antes do encerramento do incremento | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
-| INC-004 | Revisão arquitetural obrigatória e proporcional diante de falhas (sem exigir refatoração sem justificativa técnica) e testes de regressão para a falha original e cenários relacionados (Princípios II e XIX) | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
+| INC-004 | Revisão arquitetural obrigatória e proporcional diante de falhas identificando a camada responsável pela causa raiz, avaliando contratos entre camadas, justificando explicitamente alterações em múltiplas camadas, preservando responsabilidades arquiteturais sem refatoração generalizada e cobrindo falha original e cenários relacionados em regressão (Princípios II, XIX e XX) | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
+| ARCH-001 | Separação de responsabilidades em no mínimo três camadas (Dados, Negócio e Apresentação) com contratos explícitos, testabilidade independente por camada, nenhuma regra crítica dependente exclusivamente da apresentação e justificativa técnica explícita para alterações em múltiplas camadas ou no modelo de dados (Princípio XX) | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
+| PRES-001 | Independência e organização contextual da apresentação: entidades identificáveis por chave única exibidas uma única vez nas listagens principais (situação atual, informações relevantes e histórico resumido) com histórico completo nos detalhes respeitando permissões, privacidade e retenção — ressalvadas interfaces específicas de eventos/auditoria — sem ditar armazenamento, eliminar histórico, inventar estados ou substituir integridade/autorização (Princípio XXI) | [Aplicável/Não aplicável] | [Evidência] | [Mecanismo de teste] |
 
 Any **Não aplicável** entry must include the reason and reference the affected requirement or scope boundary.
 
@@ -86,6 +88,7 @@ For each acceptance criterion, identify an automated test or an explicit, justif
 - **AC-004**: [Privacy, minimization, masking or anonymization scenario, when applicable]
 - **AC-005**: [Visual identity, Design Tokens reuse, WCAG 2.2 AA contrast/keyboard and non-color-only communication scenario, when applicable]
 - **AC-006**: [Incremental vertical slice acceptance criteria, proportional evidence and explicit distinction from full user story/increment closure]
+- **AC-007**: [Layered responsibility boundary, independent layer testability, and contextual presentation scenario — e.g., unique-key entity deduplication in primary listing vs full history in details without losing audit/authorization guarantees — when applicable]
 
 ## Success Criteria *(mandatory)*
 

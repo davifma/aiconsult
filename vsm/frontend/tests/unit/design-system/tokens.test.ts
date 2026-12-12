@@ -162,7 +162,7 @@ describe("T133 - Design Tokens centralizados, paleta institucional e WCAG 2.2 AA
     expect(cssProps["--vsm-focus-ring"]).toBeTruthy();
   });
 
-  it("não mantém cores cromáticas teal legadas em styles.css, App.tsx, ClientsSection.tsx ou JourneysSection.tsx", () => {
+  it("não mantém cores cromáticas teal legadas em styles.css, App.tsx, ClientsSection.tsx, JourneysSection.tsx ou PlatformInvitationsSection.tsx", () => {
     const legacyPattern = /\bteal-\d+|#115e59|#134e4a|#0f766e|rgb\(15\s+118\s+110/i;
     const stylesCss = readFileSync(stylesCssPath, "utf8");
     const appTsx = readFileSync(appTsxPath, "utf8");
@@ -170,10 +170,16 @@ describe("T133 - Design Tokens centralizados, paleta institucional e WCAG 2.2 AA
     const clientsSectionTsx = readFileSync(clientsSectionPath, "utf8");
     const journeysSectionPath = path.join(frontendRoot, "src/pages/management/JourneysSection.tsx");
     const journeysSectionTsx = readFileSync(journeysSectionPath, "utf8");
+    const platformInvitationsSectionPath = path.join(
+      frontendRoot,
+      "src/pages/consultants/PlatformInvitationsSection.tsx",
+    );
+    const platformInvitationsSectionTsx = readFileSync(platformInvitationsSectionPath, "utf8");
 
     expect(stylesCss).not.toMatch(legacyPattern);
     expect(appTsx).not.toMatch(legacyPattern);
     expect(clientsSectionTsx).not.toMatch(legacyPattern);
     expect(journeysSectionTsx).not.toMatch(legacyPattern);
+    expect(platformInvitationsSectionTsx).not.toMatch(legacyPattern);
   });
 });

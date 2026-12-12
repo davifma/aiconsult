@@ -27,6 +27,20 @@ from app.services.journey_service import (
     list_authorized_journeys,
     update_authorized_journey,
 )
+from app.services.platform_invitation_service import (
+    PlatformInvitationAcceptResponse,
+    PlatformInvitationCreatedResponse,
+    PlatformInvitationCreateRequest,
+    PlatformInvitationListResponse,
+    PlatformInvitationPreviewResponse,
+    PlatformInvitationResponse,
+    PlatformInvitationTokenRequest,
+    accept_individual_platform_invitation,
+    create_individual_platform_invitation,
+    list_issued_platform_invitations,
+    preview_individual_platform_invitation,
+    revoke_issued_platform_invitation,
+)
 
 
 app = FastAPI(title="VSM Backend", version="0.1.0")
@@ -365,6 +379,96 @@ def update_journey(
     _auth_user(token, url, anon_key)
     return update_authorized_journey(
         journey_id,
+        request,
+        url=url,
+        anon_key=anon_key,
+        access_token=token,
+    )
+
+
+@app.get(
+    "/api/invitations/platform",
+    response_model=PlatformInvitationListResponse,
+)
+def list_platform_invitations(
+    authorization: Annotated[str | None, Header()] = None,
+) -> PlatformInvitationListResponse:
+    token = _request_access_token(authorization)
+    url, anon_key = _supabase_configuration()
+    _auth_user(token, url, anon_key)
+    return list_issued_platform_invitations(
+        url=url,
+        anon_key=anon_key,
+        access_token=token,
+    )
+
+
+@app.post(
+    "/api/invitations/platform",
+    status_code=status.HTTP_201_CREATED,
+    response_model=PlatformInvitationCreatedResponse,
+)
+def create_platform_invitation(
+    request: PlatformInvitationCreateRequest,
+    authorization: Annotated[str | None, Header()] = None,
+) -> PlatformInvitationCreatedResponse:
+    token = _request_access_token(authorization)
+    url, anon_key = _supabase_configuration()
+    _auth_user(token, url, anon_key)
+    return create_individual_platform_invitation(
+        request,
+        url=url,
+        anon_key=anon_key,
+        access_token=token,
+    )
+
+
+@app.post(
+    "/api/invitations/platform/{invitation_id}/revoke",
+    response_model=PlatformInvitationResponse,
+)
+def revoke_platform_invitation(
+    invitation_id: UUID,
+    authorization: Annotated[str | None, Header()] = None,
+) -> PlatformInvitationResponse:
+    token = _request_access_token(authorization)
+    url, anon_key = _supabase_configuration()
+    _auth_user(token, url, anon_key)
+    return revoke_issued_platform_invitation(
+        invitation_id,
+        url=url,
+        anon_key=anon_key,
+        access_token=token,
+    )
+
+
+@app.post(
+    "/api/invitations/platform/preview",
+    response_model=PlatformInvitationPreviewResponse,
+)
+def preview_platform_invitation(
+    request: PlatformInvitationTokenRequest,
+) -> PlatformInvitationPreviewResponse:
+    url, anon_key = _supabase_configuration()
+    return preview_individual_platform_invitation(
+        request,
+        url=url,
+        anon_key=anon_key,
+    )
+
+
+@app.post(
+    "/api/invitations/platform/accept",
+    response_model=PlatformInvitationAcceptResponse,
+)
+def accept_platform_invitation(
+    request: PlatformInvitationTokenRequest,
+    authorization: Annotated[str | None, Header()] = None,
+) -> PlatformInvitationAcceptResponse:
+    token = _request_access_token(authorization)
+    url, anon_key = _supabase_configuration()
+    _auth_user(token, url, anon_key)
+    return accept_individual_platform_invitation(
         request,
         url=url,
         anon_key=anon_key,

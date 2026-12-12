@@ -12,6 +12,14 @@
 
 **Sincronização constitucional (Constituição 1.3.0)**: 2026-12-11 — alinhamento aos Princípios II e XIX quanto à obrigatoriedade de revisão arquitetural proporcional diante de falhas (`INC-004`), sem alterar requisitos funcionais, regras de negócio, critérios de aceitação aprovados ou evidências históricas anteriores.
 
+**Emenda funcional e operacional (Decisões humanas pós-Entrega 4.1)**: 2026-12-12 — incorporação da organização da Área da Consultoria em cinco telas independentes (`FR-035` a `FR-035B`), detalhamento e renovação segura de links de convites (`FR-031C` a `FR-031F`), permissão adicional independente de desativar consultores com regras `RD01` a `RD14` (`FR-036` e `FR-036-RD01` a `FR-036-RD14`), registro formal das falhas confirmadas na Entrega 4.1 (`F01`, `F02`, `F03`) sob revisão arquitetural obrigatória (Constituição `1.3.0`) e registro das dívidas do produto aprovadas (`DP-001`, `DP-002`), preservando integralmente todos os requisitos, identificadores, critérios de aceitação, evidências e aceites anteriores.
+
+**Esclarecimentos aprovados (`AMB-01` a `AMB-07`)**: 2026-12-12 — incorporação das decisões humanas sobre reativação de consultores (`FR-036A`), autodesativação (`FR-036B`), continuidade de clientes e jornadas ativas (`FR-036C`), sucessão independente por permissão com convite excepcional restrito (`FR-036D`), interação entre as duas hierarquias com proteção pós-cascata e aviso prévio de autoperda (`FR-036E`), preservação de participações Governança/Operacional e acesso ao perfil/exclusão (`FR-036F`) e visibilidade de convites restrita ao próprio emissor (`FR-031C`), mantendo registradas as decisões complementares de segurança do convite excepcional de sucessão (`SUC-01` a `SUC-03`).
+
+**Emenda constitucional e funcional (Constituição 1.4.0 — Arquitetura em Camadas, Organização Contextual e Convidar novamente)**: 2026-12-12 — incorporação dos Princípios XX e XXI e das complementações dos Princípios II e XIX (`NFR-031` a `NFR-035`, `ARCH-001`, `PRES-001`, atualização de `INC-004`), requisito transversal de exibição única por chave identificadora nas listagens principais aplicado inicialmente à tela unificada **Consultores** (`FR-035C` a `FR-035G`), acréscimo e diferenciação explícita da ação **Convidar novamente** frente a **Gerar novo link** (`FR-031D`, `FR-031G`, `FR-031H`, `FR-031I`), critérios `AC107` a `AC120` e `SC-025` a `SC-027`, preservando integralmente todos os requisitos, regras `RD01` a `RD14`, dívidas `DP-001`/`DP-002`, falhas da Entrega 4.1A, evidências e aceites anteriores.
+
+**Esclarecimentos aprovados (`AMB-08` a `AMB-10`)**: 2026-12-12 — incorporação das decisões humanas sobre identificação/consolidação provisória e definitiva com precedência puramente visual na tela **Consultores** (`AMB-08` / `FR-035D`), matriz de visibilidade de consultores cadastrados, pessoas convidadas e históricos granulares garantindo reforço nas camadas responsáveis e preservação integral de `AMB-07` (`AMB-09` / `FR-035F`, `FR-035G`), e elegibilidade/atomicidade com preservação do convite anterior em caso de falha na operação **Convidar novamente** (`AMB-10` / `FR-031G`, `FR-031I`), encerrando todas as marcações `[NEEDS CLARIFICATION]` da especificação.
+
 ## Clarifications
 
 ### Session 2026-12-09
@@ -41,6 +49,29 @@
 - Q: Como podem ser dependências entre concessões? → A: Não são permitidas dependências circulares. A estrutura é hierárquica exclusivamente para fins de autorização, sem hierarquia profissional ou privilégios adicionais sobre clientes e jornadas.
 - Q: Quais eventos representam perda definitiva de disponibilidade do concedente? → A: Exclusão da conta, desativação definitiva da conta e revogação da permissão adicional. Inatividade, ausência temporária e encerramento de sessão não representam perda definitiva.
 - Q: O que acontece em revogação em cascata? → A: Todas as permissões adicionais dependentes da autorização revogada são revogadas automaticamente, preservando cadastro de consultor, participações legítimas nas jornadas e histórico.
+
+### Session 2026-12-12 (Decisões humanas pós-Entrega 4.1)
+
+- Q: Como a Área da Consultoria deve ser organizada? → A: Em cinco telas independentes com navegação compartilhada (**Visão geral**, **Consultores**, **Clientes**, **Jornadas** e **Meu perfil**), carregamento sob demanda por área, preservação de filtros/estados relevantes, paginação quando aplicável e sem novos indicadores analíticos na Visão geral neste momento.
+- Q: Como administrar convites existentes e renovação de link? → A: Permitir consultar detalhes dos convites em qualquer situação e disponibilizar **Gerar novo link** exclusivamente para convites pendentes, invalidando imediatamente o token anterior com atomicidade, sem armazenar tokens brutos recuperáveis e sem envio automático de e-mail nesta etapa; o aceite é evento histórico imutável e convites aceitos, revogados ou expirados não podem ser reutilizados.
+- Q: Como governar a desativação de consultores? → A: Por meio de uma permissão adicional independente da permissão de incluir consultores (sem criar superadministrador implícito), regida integralmente pelas regras `RD01` a `RD14`, podendo reutilizar mecanismo comum de concessão, delegação, revogação e cascata; ambiguidades residuais ficam bloqueadas aguardando decisão humana explícita.
+- Q: Como tratar envio automático de e-mails de convite e revisão da política de senhas neste momento? → A: Registrados como dívidas do produto aprovadas (`DP-001` e `DP-002`), postergadas para acelerar entregas funcionais, sem reduzir controles existentes nem autorizar disponibilização insegura a usuários reais.
+- Q: (`AMB-01`) Quem pode reativar um consultor desativado e sob quais condições? → A: Qualquer titular ativo da permissão de desativar consultores pode reativar um consultor, mediante justificativa obrigatória, confirmação explícita e registro de auditoria, sem exigir novo convite e sem restaurar automaticamente permissões adicionais, vínculos com clientes ou participações de Consultoria em jornadas.
+- Q: (`AMB-02`) Um consultor pode solicitar a autodesativação do próprio cadastro? → A: Sim. Qualquer consultor ativo pode solicitar a desativação do próprio cadastro, independentemente de possuir a permissão de desativar outros consultores, respeitando a proteção pós-cascata dos últimos titulares e a continuidade de clientes e jornadas ativas; a autodesativação não equivale à exclusão da conta.
+- Q: (`AMB-03`) Como garantir continuidade para clientes além de jornadas na desativação? → A: Nenhum cliente ativo nem nenhuma jornada ativa pode ficar sem pelo menos um consultor ativo responsável; quando necessário, a transferência prévia de responsabilidade deve ocorrer antes da desativação, preservando registros e históricos.
+- Q: (`AMB-04`) Como funciona a sucessão do último titular com duas permissões adicionais independentes? → A: A sucessão ocorre de forma independente para cada permissão adicional. Quando o último titular precisar sair sem outro consultor elegível, permite-se procedimento excepcional de sucessão capaz de emitir convite específico de sucessão — sem conceder ao emissor a permissão geral de incluir consultores — restrito, seguro, auditável, condicionado à transferência efetiva da responsabilidade, bloqueado contra contorno das regras ordinárias de inclusão e sem impedir indefinidamente a exclusão da conta.
+- Q: (`AMB-05`) Como interagem as duas hierarquias na desativação de um titular de outra permissão ou do próprio concedente? → A: Um titular da permissão de desativar consultores pode desativar tanto um titular da permissão de incluir consultores quanto seu próprio concedente direto ou indireto (a hierarquia é de autorização, não profissional). Antes de efetivar, avalia-se atomicamente toda a cascata nas duas hierarquias, protege-se o último titular de ambas no estado resultante pós-cascata e informa-se previamente o operador caso a desativação também provoque a perda de suas próprias permissões.
+- Q: (`AMB-06`) A desativação de consultor afeta participações de Governança/Operacional ou o acesso ao perfil/exclusão? → A: Não. A desativação afeta exclusivamente o cadastro e os acessos relacionados ao perfil Consultoria, preservando participações legítimas da mesma identidade nos perfis Governança e Operacional, bem como o acesso ao próprio perfil e à solicitação de exclusão da conta.
+- Q: (`AMB-07`) Qual o escopo de visibilidade na consulta de convites de plataforma? → A: Cada titular da permissão de incluir consultores pode consultar somente os convites que ele próprio emitiu; a permissão não concede acesso irrestrito às atividades dos demais titulares.
+
+### Session 2026-12-12 (Constituição 1.4.0, organização contextual em Consultores e Convidar novamente)
+
+- Q: Como aplicar os Princípios XX e XXI e as complementações dos Princípios II e XIX ao Incremento 01? → A: Exigir delimitação explícita entre Camada de Dados, Camada de Negócio e Camada de Apresentação, testabilidade independente por camada, correção de falhas na camada responsável pela causa raiz com justificativa explícita para alterações em múltiplas camadas, proibição de alterações no modelo de dados motivadas exclusivamente pela apresentação e organização contextual das interfaces independente do armazenamento.
+- Q: Como organizar entidades por chave única nas listagens principais e, inicialmente, na tela Consultores? → A: Toda entidade identificável por chave única deve aparecer uma única vez nas listagens principais do respectivo contexto (priorizando situação atual e histórico resumido, com histórico completo nos detalhes respeitando permissões, privacidade e retenção). Na tela **Consultores**, consultores cadastrados (ativos e desativados) e convidados (pendentes, revogados e expirados) devem compor uma única listagem principal com filtros por situação atual, sem separação em listagens principais independentes e sem alterar o modelo de dados apenas por razões visuais.
+- Q: Como diferenciar **Gerar novo link** e **Convidar novamente**? → A: **Gerar novo link** aplica-se exclusivamente a um convite **Pendente**, preservando sua validade original e invalidando o link anterior; **Convidar novamente** emite um novo convite individual para pessoa elegível, com nova validade configurável, revogando atomicamente eventual convite pendente anterior, preservando o histórico, mantendo o painel do novo link disponível após a emissão e sem envio automático de e-mails (`DP-001`).
+- Q: (`AMB-08`) Como identificar, consolidar e priorizar a situação atual de pessoas ainda não cadastradas na tela Consultores? → A: Opção A aprovada: antes do cadastro utiliza-se o e-mail normalizado como referência provisória de consolidação; após o cadastro utiliza-se o identificador único da pessoa, preservando vínculos históricos comprovados, sem inventar identidades nem associar registros sem vínculo comprovado e sem alterar o modelo de dados exclusivamente para consolidação visual. A precedência de apresentação da situação atual na listagem principal é: (1) Consultor ativo ou desativado; (2) Convite pendente; (3) Situação do convite encerrado mais recente (revogado ou expirado) — determinando exclusivamente a exibição, sem modificar estados armazenados.
+- Q: (`AMB-09`) Quem visualiza consultores cadastrados, convidados e cada bloco do histórico na tela Consultores frente a `AMB-07`? → A: Opção B aprovada com complementações preservando integralmente `AMB-07`: todos os consultores ativos podem consultar nome e situação dos consultores cadastrados (sem ganhar permissões administrativas nem acesso a clientes, jornadas ou dados privados dessas pessoas); pessoas convidadas ainda não cadastradas e o histórico de convites permanecem restritos ao respectivo emissor, enquanto autorizado; o histórico de desativação e reativação e as justificativas de desativação são visíveis aos titulares da permissão de desativar consultores; o histórico de concessão e revogação de permissões é visível aos titulares da respectiva permissão; toda consolidação visual (resumos, contadores, filtros e detalhes) considera exclusivamente dados autorizados ao operador, garantidos pelas camadas responsáveis (não exclusivamente pela interface).
+- Q: (`AMB-10`) Qual a elegibilidade e o alcance da ação **Convidar novamente** diante de consultores ativos/desativados e convites pendentes de outro operador? → A: Opção A aprovada: consultor ativo não pode ser convidado novamente; consultor desativado deve passar por reativação (`FR-036A`), sem novo convite; convite pendente emitido pelo próprio operador permite **Gerar novo link** ou **Convidar novamente**; convite pendente emitido por outro operador bloqueia nova emissão sem revelar informações privadas sobre o outro emissor; convites revogados ou expirados permitem **Convidar novamente** respeitando permissões e elegibilidade. A operação revoga atomicamente apenas eventual convite pendente emitido pelo próprio operador e cria o novo convite com nova validade; caso a nova emissão falhe, o convite anterior não é revogado.
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -289,6 +320,15 @@ legítima e testar a inexistência de sucessor elegível.
 - O exercício de resolver conflitos futuros fora da estrutura hierárquica não foi aprovado.
 - Sucessão do último titular sem outro consultor cadastrado ou elegível.
 - Ausência temporária versus perda definitiva de disponibilidade em situações excepcionais.
+- Navegação entre telas independentes da Área da Consultoria com filtros ativos, paginação e largura útil reduzida (`360 px`), sem carregamento simultâneo desnecessário.
+- Operações concorrentes sobre um mesmo convite pendente: geração de novo link simultânea a aceite, revogação, expiração ou segunda geração de novo link.
+- Tentativa de desativação ou autodesativação de consultor que deixaria algum cliente ativo ou jornada ativa sem consultor ativo responsável (`RD11`, `FR-036C`) ou deixaria a plataforma sem titular ativo da permissão de incluir ou de desativar consultores no estado resultante pós-cascata (`FR-011C`, `RD05`, `FR-036E`).
+- Desativação pelo consultor de seu próprio concedente direto ou indireto na hierarquia de permissões (com aviso prévio sobre perda das próprias permissões e execução atômica da cascata).
+- Consultor desativado que mantém participações legítimas como Governança ou Operacional em jornadas distintas e acesso a `Meu perfil`/exclusão de conta (`FR-036F`), bem como reativação posterior sem restauração automática de permissões ou acessos (`RD14`, `FR-036A`).
+- Tentativa de uso indevido do convite excepcional de sucessão para contornar as regras ordinárias de inclusão de consultores (`FR-008`, `FR-009`, `FR-036D`).
+- Pessoa ainda não cadastrada com múltiplos convites históricos (ex.: convites revogados ou expirados anteriores e um convite pendente atual) exibida uma única vez na listagem principal da tela **Consultores**, com histórico completo preservado na visualização de detalhes (`FR-035C`, `FR-035D`, `FR-035F`).
+- Operação **Convidar novamente** executada para destinatário elegível que já possui convite pendente (exigindo revogação atômica do convite pendente anterior e emissão do novo convite com nova validade sem permitir dois pendentes simultâneos) ou sob concorrência com aceite, revogação, expiração ou geração de novo link (`FR-031G`, `FR-031H`).
+- Tentativa de alteração exclusivamente visual ou de correção de falha que proponha mudança injustificada na Camada de Dados ou transfira regras críticas de negócio/autorização exclusivamente para a Camada de Apresentação (`NFR-031` a `NFR-035`).
 
 ## Requisitos funcionais
 
@@ -399,6 +439,56 @@ legítima e testar a inexistência de sucessor elegível.
 - **FR-031A**: Convites pendentes de novo consultor NÃO DEVEM permitir ingresso quando o
   emissor perder a autorização necessária.
 - **FR-031B**: Convites de novo consultor expirados ou revogados NÃO devem conceder acesso.
+- **FR-031C**: Cada consultor titular da permissão adicional de incluir consultores DEVE poder
+  consultar os detalhes exclusivamente dos convites individuais de plataforma que ele próprio
+  emitiu, independentemente de sua situação (`Pendente`, `Aceito`, `Expirado` ou `Revogado`), sem
+  armazenar ou expor tokens brutos recuperáveis e sem conceder acesso às atividades ou convites dos
+  demais titulares (`AMB-07`).
+- **FR-031D**: Para convites de plataforma em situação **Pendente**, o emissor autorizado DEVE
+  dispor da ação **Gerar novo link**, que DEVE atomicamente invalidar de imediato o token anterior,
+  **preservar a validade original do convite** (sem prorrogação automática), gerar um novo token
+  seguro não recuperável posteriormente, disponibilizar o novo link para cópia e compartilhamento,
+  preservar o histórico do convite e garantir consistência diante de operações concorrentes
+  (aceite, revogação, expiração ou nova geração simultânea).
+- **FR-031E**: A emissão, a geração de novo link e a reemissão (**Convidar novamente**) de convite
+  NÃO DEVEM disparar envio automático de e-mail nesta etapa (em alinhamento à dívida do produto
+  `DP-001`), mantendo o compartilhamento controlado do link individual.
+- **FR-031F**: Convites de plataforma em situação **Aceito**, **Revogado** ou **Expirado** NÃO PODEM
+  ser reutilizados nem receber geração de novo link; o aceite de um convite constitui evento histórico
+  imutável que NÃO PODE ser revogado retroativamente.
+- **FR-031G**: O sistema DEVE disponibilizar ao consultor titular da permissão adicional de incluir
+  consultores a operação **Convidar novamente**, que DEVE: (1) permitir a emissão de um **novo convite
+  individual** para a mesma pessoa quando elegível (`FR-031I`); (2) permitir definir uma **nova
+  validade** configurável (`FR-024A`); (3) **revogar atomicamente** apenas eventual convite pendente
+  anterior emitido pelo **próprio operador** (nunca revogando convite pendente de outro operador);
+  (4) garantir que, **caso a nova emissão falhe, o convite pendente anterior NÃO seja revogado**;
+  (5) preservar integralmente o histórico dos convites anteriores; (6) garantir atomicidade e
+  consistência diante de operações concorrentes (impedindo mais de um convite pendente ativo
+  simultâneo para o mesmo destinatário); (7) apresentar o novo link individual para compartilhamento
+  manual sem armazenar tokens brutos recuperáveis; (8) manter o painel do novo link disponível após a
+  emissão até ocultação explícita, invalidação ou substituição por nova emissão; e (9) não disparar
+  envio automático de e-mails (`DP-001`, `AMB-10`).
+- **FR-031H**: O sistema DEVE diferenciar claramente, nas regras de negócio, nos registros históricos
+  e na interface, as operações **Gerar novo link** (`FR-031D` — exclusiva de convite **Pendente**,
+  mantendo o mesmo convite e sua **validade original**, apenas invalidando o link anterior e gerando
+  novo token) e **Convidar novamente** (`FR-031G` — emissão de um **novo convite** para pessoa elegível
+  com **nova validade** e revogação atômica de eventual convite pendente anterior emitido pelo próprio
+  operador), preservando a proibição de reutilização de convites aceitos, revogados ou expirados
+  (`FR-031F`) e sem envio automático de e-mails (`DP-001`).
+- **FR-031I** (`AMB-10`): A elegibilidade da operação **Convidar novamente** DEVE obedecer
+  estritamente às seguintes regras de negócio (garantidas pelas camadas responsáveis, não apenas pela
+  interface):
+  - **Consultor ativo**: NÃO pode ser convidado novamente (operação bloqueada);
+  - **Consultor desativado**: NÃO pode ser convidado novamente (deve passar pelo processo de
+    reativação conforme `FR-036A`/`AMB-01`, sem novo convite);
+  - **Convite pendente emitido pelo próprio operador**: permite escolher entre **Gerar novo link**
+    (`FR-031D`) ou **Convidar novamente** (`FR-031G`);
+  - **Convite pendente emitido por outro operador**: bloqueia nova emissão (preservando `FR-031` e
+    `AMB-07`) sem revelar informações privadas sobre o outro emissor;
+  - **Convite revogado**: permite **Convidar novamente**, respeitando permissões vigentes e demais
+    condições de elegibilidade;
+  - **Convite expirado**: permite **Convidar novamente**, respeitando permissões vigentes e demais
+    condições de elegibilidade.
 - **FR-032**: O fluxo regular de solicitação e processamento de exclusão de conta DEVE ser
   integralmente automatizado desde o primeiro incremento.
 - **FR-032-01**: O estado da solicitação de exclusão DEVE assumir somente os estados aprovados:
@@ -430,6 +520,139 @@ legítima e testar a inexistência de sucessor elegível.
 - **FR-034A**: Sucessão DEVE exigir autorização legítima, preservar rastreabilidade, considerar
   revogação em cascata e não transferir autoridade automaticamente.
 - **FR-034B**: O procedimento de sucessão NÃO DEVE impedir indefinidamente o direito à exclusão.
+- **FR-035**: A Área da Consultoria DEVE ser organizada em cinco telas independentes com estrutura
+  de navegação compartilhada: **Visão geral**, **Consultores**, **Clientes**, **Jornadas** e
+  **Meu perfil**, respeitando autorizações vigentes (`FR-025`), responsividade, acessibilidade
+  WCAG 2.2 nível AA (`NFR-025`), internacionalização (`NFR-001` a `NFR-006`) e reutilização do
+  Design System aprovado (`NFR-022` a `NFR-026`).
+- **FR-035A**: Cada tela da Área da Consultoria DEVE carregar seus dados sob demanda, evitando
+  requisições desnecessárias e o carregamento simultâneo de todos os registros de outras áreas;
+  as telas DEVEM preservar filtros e estados relevantes durante a navegação e prever paginação
+  nas listagens aplicáveis.
+- **FR-035B**: A tela **Visão geral** da Área da Consultoria NÃO DEVE incluir novos indicadores
+  analíticos ou funcionalidades fora do escopo aprovado neste incremento, restringindo-se ao
+  contexto autenticado e ao acesso estruturado às áreas autorizadas.
+- **FR-035C**: Como requisito transversal da Camada de Apresentação (Princípio XXI), entidades
+  identificáveis por uma chave única — incluindo pessoas, clientes e jornadas — DEVEM aparecer uma
+  única vez nas listagens principais do respectivo contexto, privilegiando a **situação atual**,
+  as **informações relevantes** e o **histórico resumido**, enquanto a visualização de **detalhes**
+  DEVE apresentar o **histórico completo disponível** respeitando permissões de acesso, privacidade
+  e políticas de retenção (ressalvadas interfaces dedicadas especificamente à consulta de eventos,
+  análise histórica ou auditoria). A consolidação visual NÃO DEVE eliminar registros históricos,
+  comprometer a rastreabilidade, substituir mecanismos de integridade e autorização, inventar
+  identidades, relações ou estados de negócio nem determinar alterações injustificadas no modelo
+  de dados.
+- **FR-035D** (`AMB-08`): Aplicando inicialmente `FR-035C`, a tela **Consultores** (`FR-035`) DEVE
+  consolidar consultores cadastrados e pessoas convidadas em uma **única listagem principal** por
+  chave única (sem separar consultores cadastrados e convidados em listagens principais independentes),
+  utilizando o **e-mail normalizado** como referência provisória de consolidação **antes do cadastro**
+  e o **identificador único da pessoa** **após o cadastro**, preservando os vínculos históricos
+  comprovados sem inventar identidades, sem associar registros sem vínculo comprovado e sem alterar o
+  modelo de dados exclusivamente para atender à consolidação visual. A situação atual exibida na
+  listagem principal DEVE seguir a precedência puramente visual (sem modificar os estados armazenados):
+  (1) **Consultor ativo** ou **Consultor desativado**; (2) **Convite pendente**; (3) situação do
+  convite encerrado mais recente (**Convite revogado** ou **Convite expirado**), apresentando
+  situação atual, informações relevantes, histórico resumido e ações compatíveis com a situação atual
+  e com as permissões efetivas do operador.
+- **FR-035E**: A tela **Consultores** DEVE oferecer filtros por **situação atual** (incluindo
+  consultores ativos, consultores desativados, convites pendentes, convites revogados, convites
+  expirados e visão consolidada conforme o escopo autorizado), preservando filtros e paginação
+  durante a navegação (`FR-035A`), como responsabilidade da apresentação e dos mecanismos de consulta
+  que a atendem, sem exigir alterações no modelo de dados exclusivamente em função da organização
+  visual.
+- **FR-035F** (`AMB-09`): A visualização de detalhes na tela **Consultores** DEVE apresentar o
+  histórico completo disponível autorizado ao operador para a entidade selecionada, preservando os
+  registros históricos, a integridade das informações, a privacidade e as políticas de retenção, com
+  segregação rigorosa de visibilidade:
+  - **Histórico de convites** (emissões, gerações de novo link, reemissões via **Convidar novamente**,
+    revogações, expirações e aceite imutável, sem tokens brutos recuperáveis): visível exclusivamente
+    ao respectivo emissor, enquanto autorizado (`FR-031C`, `AMB-07` preservado integralmente);
+  - **Histórico de desativação e reativação e justificativas de desativação**: visíveis exclusivamente
+    aos titulares ativos da permissão adicional de desativar consultores;
+  - **Histórico de concessão e revogação de permissões adicionais**: visível exclusivamente aos
+    titulares ativos da respectiva permissão adicional (`incluir consultores` ou `desativar
+    consultores`).
+- **FR-035G** (`AMB-09`): Na tela **Consultores**, todos os consultores ativos PODEM consultar o
+  **nome** e a **situação** dos consultores cadastrados, sem que essa consulta conceda permissões
+  administrativas nem acesso aos clientes, jornadas ou demais informações privadas dessas pessoas.
+  Pessoas convidadas ainda não cadastradas DEVEM ser visíveis exclusivamente ao respectivo emissor,
+  enquanto autorizado (`AMB-07`). Toda consolidação visual — incluindo resumos, contadores, filtros e
+  detalhes — DEVE considerar exclusivamente informações que o operador está autorizado a consultar,
+  sendo todas as autorizações garantidas pelas camadas responsáveis (Negócio e Dados), nunca
+  exclusivamente pela Camada de Apresentação (`NFR-031`, `FR-028`).
+- **FR-036**: O sistema DEVE prover uma **permissão adicional de desativar consultores** independente
+  da permissão adicional de incluir consultores (`FR-010`) e do perfil Consultoria, evitando a criação
+  de um superadministrador implícito; as duas permissões adicionais DEVEM poder reutilizar um mecanismo
+  comum de concessão, delegação, revogação, proteção do último titular e cascata, preservando suas
+  hierarquias e efeitos de forma independente.
+- **FR-036-RD01** (`RD01`): O consultor inicial DEVE receber a permissão adicional de desativar
+  consultores no fluxo inicial protegido, sem concedente ativo obrigatório.
+- **FR-036-RD02** (`RD02`): Novos consultores NÃO DEVEM receber automaticamente a permissão adicional
+  de desativar consultores.
+- **FR-036-RD03** (`RD03`): Consultores titulares da permissão adicional de desativar consultores
+  DEVEM poder concedê-la a outros consultores ativos, com rastreabilidade de concedente, destinatário
+  e instante, concedente ativo único e proibição de dependências circulares.
+- **FR-036-RD04** (`RD04`): Somente o concedente ainda autorizado DEVE poder revogar a permissão
+  adicional de desativar consultores que concedeu.
+- **FR-036-RD05** (`RD05`): O último titular ativo da permissão adicional de desativar consultores
+  DEVE ser protegido, bloqueando revogações, desativações ou exclusões que deixariam a plataforma
+  sem pelo menos um consultor ativo titular dessa permissão.
+- **FR-036-RD06** (`RD06`): A desativação de um consultor DEVE exigir confirmação explícita e
+  justificativa obrigatória.
+- **FR-036-RD07** (`RD07`): O consultor desativado DEVE perder imediatamente o acesso à Área da
+  Consultoria, inclusive em sessões ativas e novas operações.
+- **FR-036-RD08** (`RD08`): Todos os convites pendentes emitidos pelo consultor desativado DEVEM
+  ser imediatamente invalidados no ato da desativação.
+- **FR-036-RD09** (`RD09`): Todas as permissões adicionais do consultor desativado (incluir
+  consultores e desativar consultores) DEVEM ser revogadas na desativação, incluindo a revogação em
+  cascata de concessões dependentes conforme as regras de cascata (`FR-030` a `FR-030E`).
+- **FR-036-RD10** (`RD10`): Clientes, jornadas, contribuições e histórico DEVEM ser integralmente
+  preservados após a desativação de um consultor.
+- **FR-036-RD11** (`RD11`): Jornadas que ficariam sem consultores ativos DEVEM exigir transferência
+  prévia de responsabilidade para outro consultor ativo antes que a desativação possa ser concluída.
+- **FR-036-RD12** (`RD12`): A desativação de um consultor NÃO equivale à exclusão da conta ou dos
+  dados pessoais (`FR-029`, `FR-032`), preservando intacto o direito autônomo do titular à exclusão.
+- **FR-036-RD13** (`RD13`): Toda desativação de consultor DEVE ser auditável, registrando autor,
+  consultor desativado, justificativa, instante e efeitos associados sem exposição desnecessária de
+  dados pessoais ou credenciais (`NFR-013`, `NFR-016`).
+- **FR-036-RD14** (`RD14`): A eventual reativação de um consultor previamente desativado NÃO DEVE
+  restaurar automaticamente permissões adicionais nem acessos anteriores a clientes ou jornadas.
+- **FR-036A** (`AMB-01`): Qualquer titular ativo da permissão adicional de desativar consultores
+  DEVE poder reativar um consultor previamente desativado, mediante justificativa obrigatória,
+  confirmação explícita e registro de auditoria (`RD13`), sem exigir novo convite e sem restaurar
+  automaticamente permissões adicionais, vínculos com clientes ou participações de Consultoria em
+  jornadas (`RD14`).
+- **FR-036B** (`AMB-02`): Qualquer consultor ativo DEVE poder solicitar a desativação do próprio
+  cadastro como consultor, independentemente de possuir a permissão adicional de desativar outros
+  consultores, respeitando integralmente a confirmação explícita com justificativa (`RD06`), a
+  proteção pós-cascata dos últimos titulares de ambas as permissões adicionais (`FR-011C`, `RD05`),
+  a continuidade de clientes e jornadas ativas (`RD11`, `FR-036C`) e a distinção frente à exclusão
+  de conta (`RD12`).
+- **FR-036C** (`AMB-03`): Nenhum cliente ativo nem nenhuma jornada ativa PODE ficar sem pelo menos
+  um consultor ativo responsável em razão de desativação ou autodesativação; quando necessário, a
+  transferência prévia de responsabilidade para outro consultor ativo DEVE ocorrer antes da
+  desativação, preservando integralmente os registros e históricos existentes (`RD10`, `RD11`).
+- **FR-036D** (`AMB-04`): A sucessão do último titular DEVE ocorrer de forma independente para cada
+  permissão adicional (`incluir consultores` e `desativar consultores`), preservando a autoridade
+  independente do sucessor (`FR-034-01`, `FR-034-02`). Quando o último titular precisar deixar a
+  plataforma e não existir outro consultor elegível, o procedimento excepcional de sucessão DEVE
+  permitir a emissão de um convite específico de sucessão — sem conceder ao emissor a permissão
+  geral de incluir consultores — restrito à finalidade de sucessão, seguro, auditável, condicionado
+  à transferência efetiva da responsabilidade, protegido contra utilização para contornar as regras
+  ordinárias de inclusão (`FR-008`, `FR-009`) e sem impedir indefinidamente o exercício do direito à
+  exclusão da conta (`FR-029B`, `FR-034-06`).
+- **FR-036E** (`AMB-05`): A hierarquia de concessões representa exclusivamente estrutura de
+  autorização, não hierarquia profissional (`FR-011-04`). Um titular ativo da permissão de
+  desativar consultores DEVE poder desativar tanto um titular da permissão de incluir consultores
+  quanto seu próprio concedente direto ou indireto. Antes de efetivar a desativação, o sistema DEVE
+  avaliar atomicamente todas as consequências da cascata nas duas hierarquias, proteger os últimos
+  titulares de ambas as permissões considerando o estado resultante pós-cascata (`FR-011C`, `RD05`),
+  informar previamente ao responsável pela operação caso a desativação também provoque a perda de
+  suas próprias permissões e garantir atomicidade e consistência da operação.
+- **FR-036F** (`AMB-06`): A desativação ou autodesativação DEVE afetar exclusivamente o cadastro e
+  os acessos relacionados ao perfil **Consultoria**, preservando eventuais participações legítimas
+  da mesma identidade nos perfis **Governança** e **Operacional** (`FR-020`), bem como o acesso ao
+  próprio perfil (`Meu perfil` / `FR-005`) e à solicitação de exclusão da conta (`FR-029`, `FR-032`).
 
 ## Requisitos não funcionais
 
@@ -526,6 +749,36 @@ legítima e testar a inexistência de sucessor elegível.
 - **NFR-030**: Antes do encerramento definitivo do incremento, DEVE ser executada avaliação de
   convergência integral frente à especificação, ao planejamento e às tarefas, tratando aceite
   funcional, versionamento, aprovação de CI e autorização de publicação como eventos distintos.
+- **NFR-031**: A arquitetura do incremento DEVE manter separação explícita em no mínimo três camadas
+  com responsabilidades delimitadas e contratos de comunicação bem definidos (Princípio XX):
+  **Camada de Dados** (persistência, integridade, relacionamentos, consistência, segurança e
+  recuperação), **Camada de Negócio** (regras de negócio, processos, fluxos, validações,
+  autorizações e orquestração) e **Camada de Apresentação** (interação, organização contextual,
+  navegação, acessibilidade, responsividade e representação visual), admitindo camadas intermediárias
+  adicionais apenas quando tecnicamente justificadas e vedando que qualquer regra crítica de negócio,
+  integridade ou segurança dependa exclusivamente da Camada de Apresentação.
+- **NFR-032**: Cada camada arquitetural (`Dados`, `Negócio`, `Apresentação` e eventuais camadas
+  intermediárias justificadas) DEVE ser testável de forma independente, incluindo verificação dos
+  contratos e interações entre camadas quando aplicável, preservando sempre que possível os contratos
+  e o funcionamento das demais camadas ao evoluir uma camada específica (Princípios II e XX).
+- **NFR-033**: Diante de qualquer falha identificada, a revisão arquitetural obrigatória DEVE
+  reproduzir o problema, identificar a causa raiz e a **camada responsável pela causa raiz** (sem
+  presumir que a camada de manifestação seja a camada da causa raiz), investigar outras manifestações
+  da mesma classe e contratos entre camadas, corrigir a causa raiz na camada responsável (apresentação
+  na Apresentação; processos/regras/orquestração nas camadas intermediárias responsáveis; dados na
+  Dados), demonstrar preservação das responsabilidades arquiteturais sem transferência indevida de
+  responsabilidades entre camadas, executar testes de regressão pertinentes e manter intervenção
+  proporcional sem refatoração generalizada (Princípios II, XIX e XX).
+- **NFR-034**: A arquitetura e o modelo de dados somente PODEM ser alterados quando houver necessidade
+  efetiva relacionada aos dados, à sua integridade, persistência, segurança ou estrutura — nunca
+  exclusivamente por organização visual — e toda alteração que envolva múltiplas camadas DEVE
+  registrar justificativa técnica explícita para cada camada afetada (Princípios XX e XXI).
+- **NFR-035**: A Camada de Apresentação DEVE permanecer independente da estrutura de armazenamento
+  dos dados e da implementação das regras de negócio, assumindo (com os mecanismos de consulta que a
+  atendem) filtros, agrupamentos, ordenações e consolidações contextuais sem ditar o modelo de dados,
+  sem forçar alterações desnecessárias nas regras de negócio ou nos dados, sem eliminar histórico ou
+  substituir integridade/autorização e sem inventar identidades, relações ou estados de negócio
+  (Princípio XXI).
 
 ## Entidades conceituais
 
@@ -563,6 +816,34 @@ legítima e testar a inexistência de sucessor elegível.
 - **Estrutura hierárquica de concessão**: relacionamento utilizado exclusivamente para
   autorização da permissão adicional, sem efeito profissional, hierárquico sobre jornadas
   ou privilégios adicionais sobre clientes.
+- **Autorização adicional de desativar consultores**: privilégio independente do perfil Consultoria
+  e da permissão adicional de incluir consultores, delegável, concedível e revogável pelo concedente
+  autorizado, com proteção do último titular e cascata (`RD01` a `RD05`, `RD09`), sem criar
+  superadministrador implícito.
+- **Evento de desativação de consultor**: registro auditável contendo autor (ou o próprio titular em autodesativação), consultor afetado, tipo de operação (desativação ou reativação), justificativa obrigatória, instante e efeitos colaterais aplicados (perda imediata de acesso exclusivamente ao perfil Consultoria, invalidação de convites pendentes e revogação/cascata de permissões adicionais), distinto de solicitação de exclusão de conta (`RD06` a `RD14`, `FR-036A` a `FR-036F`).
+- **Convite excepcional de sucessão**: convite individual de finalidade estritamente vinculada à sucessão independente de uma permissão adicional cujo último titular precisa deixar a plataforma sem outro consultor elegível, sem conceder permissão geral de incluir consultores ao emissor e condicionado à transferência efetiva de responsabilidade (`FR-036D`).
+- **Histórico de renovação de link de convite**: trilha associada a um convite individual de
+  plataforma registrando emissão inicial, eventuais gerações de novo link (com invalidação imediata
+  do token anterior e sem retenção de tokens brutos recuperáveis), revogação, expiração ou aceite
+  imutável (`FR-031C` a `FR-031F`).
+- **Área da Consultoria estruturada**: organização autenticada da Consultoria em cinco telas
+  independentes com navegação compartilhada (**Visão geral**, **Consultores**, **Clientes**,
+  **Jornadas** e **Meu perfil**), carregamento sob demanda, preservação de filtros/estados e
+  paginação aplicável (`FR-035` a `FR-035B`).
+- **Visão consolidada de Consultor ou Convidado**: projeção contextual da Camada de Apresentação na
+  tela **Consultores** que exibe cada entidade uma única vez na listagem principal — usando e-mail
+  normalizado como referência provisória antes do cadastro e o identificador único da pessoa após o
+  cadastro (`AMB-08`) — aplicando precedência puramente visual (`Consultor ativo/desativado` >
+  `Convite pendente` > `Convite revogado/expirado mais recente`) sem modificar estados armazenados,
+  restrita estritamente aos dados autorizados ao operador em listagens, resumos, contadores, filtros e
+  detalhes (`AMB-09`), sem alterar o armazenamento nem criar identidades fictícias (`FR-035C` a
+  `FR-035G`).
+- **Reemissão de convite (`Convidar novamente`)**: operação atômica pela qual um titular da permissão
+  de incluir consultores emite um novo convite individual com nova validade configurável para pessoa
+  elegível (`FR-031I`), revogando atomicamente apenas eventual convite pendente anterior emitido pelo
+  próprio operador — mantendo intacto o convite anterior caso a nova emissão falhe — e preservando o
+  histórico, claramente distinta da rotação de link (**Gerar novo link**) sobre convite pendente com
+  validade original preservada (`FR-031D`, `FR-031G`, `FR-031H`, `FR-031I`, `AMB-10`).
 
 ## Aplicabilidade constitucional *(obrigatório)*
 
@@ -588,7 +869,9 @@ legítima e testar a inexistência de sucessor elegível.
 | INC-001 | Entregas verticais incrementais com critérios de aceite identificáveis, evidências proporcionais e aprovação humana explícita | Aplicável | Decomposição por recortes verticais com evidências automatizadas/manuais e aprovação explícita, preservando o aceite da primeira entrega e diferenciando-o de conclusão integral | Registro de evidências e aceite nos artefatos e documentos de continuidade |
 | INC-002 | Classificação proporcional de pendências e não repetição injustificada de testes aprovados | Aplicável | Separação em impedimentos reais, dívidas técnicas que permitem continuidade e requisitos pré-publicação, mantendo conformidade constitucional no escopo em execução | Revisão dos documentos de continuidade e histórico de verificações |
 | INC-003 | Continuidade independente do agente, priorização das nove skills oficiais do Spec Kit e convergência integral | Aplicável | Repositório versionado e documentos de continuidade alinhados aos artefatos do Spec Kit, sem modificar skills oficiais e com verificação de convergência integral antes do encerramento | Auditoria documental e execução da verificação de convergência integral |
-| INC-004 | Revisão arquitetural obrigatória e proporcional diante de falhas (Princípios II e XIX — Constituição 1.3.0), sem exigir refatoração sem justificativa técnica | Aplicável | Toda falha identificada (desenvolvimento, testes automatizados/exploratórios, Code Review ou uso) em qualquer componente passa pelos 8 passos de revisão arquitetural proporcional, vedado o acúmulo de correções pontuais sem avaliação arquitetural e reconhecida a insuficiência isolada de testes automatizados para comprovar consistência arquitetural | Testes de regressão para a falha original e cenários relacionados + registro das decisões arquiteturais e evidências de validação |
+| INC-004 | Revisão arquitetural obrigatória e proporcional diante de falhas orientada à camada responsável (Princípios II, XIX e XX — Constituição 1.4.0), sem autorizar refatoração generalizada | Aplicável | Toda falha identificada (desenvolvimento, testes automatizados/exploratórios, Code Review ou uso) em qualquer componente passa pela revisão arquitetural de 9 passos: reproduzir, investigar causa raiz e camada responsável, avaliar contratos/interações entre camadas e manifestações correlatas, corrigir na camada responsável, justificar explicitamente alterações em outras camadas, demonstrar preservação de responsabilidades e validar por regressão — vedado o acúmulo de correções pontuais ou transferência indevida de responsabilidades entre camadas | Testes de regressão na camada responsável e contratos afetados + registro das decisões arquiteturais e justificativas por camada |
+| ARCH-001 | Separação de responsabilidades e arquitetura em no mínimo três camadas (Dados, Negócio e Apresentação) com testabilidade independente e justificativa explícita para alterações em múltiplas camadas ou no modelo de dados (Princípio XX — Constituição 1.4.0) | Aplicável | Responsabilidades e contratos explícitos entre Dados (PostgreSQL/RLS/integridade), Negócio (serviços/autorização/orquestração) e Apresentação (UI/navegação/organização contextual); nenhuma regra crítica dependente exclusivamente da apresentação; mudanças no modelo de dados restritas a necessidade efetiva de dados | Revisão arquitetural de fronteiras, testes independentes por camada (`Dados`, `Negócio`, `Apresentação`) e registro explícito de justificativa por camada afetada |
+| PRES-001 | Independência e organização contextual da apresentação com exibição única por chave identificadora nas listagens principais e histórico completo nos detalhes (Princípio XXI — Constituição 1.4.0) | Aplicável | Entidades identificáveis por chave única (pessoas, clientes e jornadas) exibidas uma única vez nas listagens principais — iniciando pela tela unificada **Consultores** (`FR-035C` a `FR-035F`) — com situação atual, histórico resumido, filtros contextuais e histórico completo nos detalhes respeitando permissões, privacidade e retenção, sem ditar armazenamento nem eliminar histórico/integridade/autorização | Revisão de contratos de consulta/apresentação e testes automatizados/manuais de consolidação contextual, filtros, detalhes e isolamento de acesso |
 
 ## Critérios de aceitação mínimos
 
@@ -680,6 +963,41 @@ Os cenários abaixo exigem critérios objetivos e testes automatizados quando te
 83. Cada recorte vertical concluído apresenta critérios de aceite identificáveis, evidências automatizadas e manuais proporcionais, limitações conhecidas e aprovação explícita do responsável pelo produto, distinta da conclusão integral de história de usuário, fase ou incremento.
 84. Pendências do incremento permanecem classificadas em impedimentos reais para a entrega atual, dívidas técnicas que permitem continuidade e requisitos obrigatórios antes da publicação, mantendo os documentos de continuidade atualizados e coerentes com os artefatos oficiais do Spec Kit.
 85. A convergência integral do incremento frente à especificação, ao planejamento e às tarefas é verificada antes do encerramento definitivo, mantendo aceite funcional, versionamento, aprovação de CI e autorização de publicação como eventos distintos.
+86. A Área da Consultoria apresenta navegação compartilhada entre as cinco telas independentes (**Visão geral**, **Consultores**, **Clientes**, **Jornadas** e **Meu perfil**), respeitando autorizações vigentes, responsividade, acessibilidade WCAG 2.2 nível AA, internacionalização e o Design System aprovado, sem incluir novos indicadores analíticos na Visão geral.
+87. Cada tela da Área da Consultoria carrega seus dados sob demanda (sem carregar simultaneamente registros de áreas não abertas), preserva filtros e estados relevantes durante a navegação e oferece paginação quando aplicável.
+88. Cada consultor titular da permissão de incluir consultores consegue consultar os detalhes exclusivamente dos convites individuais de plataforma que ele próprio emitiu, em qualquer situação (`Pendente`, `Aceito`, `Expirado` ou `Revogado`), sem exposição de tokens brutos recuperáveis e sem acesso aos convites de outros titulares (`AMB-07`).
+89. Para convite individual de plataforma em situação **Pendente**, a ação **Gerar novo link** invalida imediatamente o token anterior, gera um novo token seguro para cópia e compartilhamento, preserva o histórico do convite, mantém consistência diante de operações concorrentes e não dispara envio automático de e-mail nesta etapa.
+90. Convites de plataforma em situação **Aceito**, **Revogado** ou **Expirado** não podem ser reutilizados nem receber geração de novo link, e o aceite permanece evento histórico imutável que não pode ser revogado retroativamente.
+91. A permissão adicional de desativar consultores é independente da permissão de incluir consultores e do perfil Consultoria: o consultor inicial a recebe no fluxo protegido (`RD01`), novos consultores não a recebem automaticamente (`RD02`) e nenhuma das duas cria superadministrador implícito.
+92. Titulares da permissão adicional de desativar consultores conseguem concedê-la a outros consultores (`RD03`), somente o concedente ainda autorizado consegue revogar a permissão que concedeu (`RD04`) e nenhuma operação deixa a plataforma sem pelo menos um titular ativo dessa permissão (`RD05`).
+93. A desativação de um consultor exige confirmação explícita e justificativa obrigatória (`RD06`), revoga imediatamente o acesso à Área da Consultoria inclusive em sessões ativas (`RD07`), invalida seus convites pendentes (`RD08`), revoga suas permissões adicionais e concessões dependentes em cascata (`RD09`) e gera registro auditável sem exposição indevida (`RD13`).
+94. A desativação de um consultor preserva clientes, jornadas, contribuições e histórico (`RD10`), é bloqueada enquanto existir jornada que ficaria sem consultores ativos até a transferência prévia de responsabilidade (`RD11`) e permanece distinta da exclusão de conta e dados pessoais (`RD12`).
+95. A eventual reativação de um consultor previamente desativado não restaura automaticamente permissões adicionais nem acessos anteriores a clientes ou jornadas (`RD14`).
+96. (`F01`) A Área da Consultoria não apresenta rolagem horizontal indevida em largura útil de `360 px` (nem nas demais larguras responsivas suportadas), com causa raiz investigada independentemente por revisão arquitetural proporcional (Constituição `1.3.0`) e regressão automatizada/visual.
+97. (`F02`) Ao revogar um convite pendente, o painel com link individual e botão de copiar referente ao convite revogado é imediatamente ocultado/limpo, impedindo indução ao compartilhamento de link invalidado, com regressão cobrindo revogação e cenários relacionados (como expiração e geração de novo link).
+98. (`F03`) Mensagens de feedback na seção de convites e áreas da Consultoria refletem com clareza a operação atual e o estado vigente, sem empilhamento conflitante ou desatualizado de banners de ações anteriores, com regressão cobrindo sequências de emissão, revogação, renovação de link e erro/recuperação.
+99. As dívidas do produto aprovadas `DP-001` (envio/reenvio automático de convites por e-mail) e `DP-002` (revisão e aprimoramento da política de segurança das senhas) permanecem formalmente registradas com critérios de resolução e condições para Experimentação Online Restrita e publicação comercial, preservando integralmente os controles de segurança e privacidade vigentes.
+100. (`AMB-01`) Qualquer titular ativo da permissão adicional de desativar consultores consegue reativar um consultor desativado mediante justificativa obrigatória, confirmação explícita e registro de auditoria, sem exigir novo convite e sem restaurar automaticamente permissões adicionais, vínculos com clientes ou participações de Consultoria em jornadas.
+101. (`AMB-02`) Qualquer consultor ativo consegue solicitar a autodesativação do próprio cadastro como consultor independentemente de possuir a permissão de desativar outros consultores, respeitando a proteção pós-cascata dos últimos titulares, a continuidade de clientes e jornadas ativas e sem equivaler à exclusão da conta.
+102. (`AMB-03`) A desativação ou autodesativação é bloqueada quando qualquer cliente ativo ou jornada ativa ficaria sem pelo menos um consultor ativo responsável, exigindo transferência prévia de responsabilidade e preservando integralmente registros e históricos.
+103. (`AMB-04`) A sucessão ocorre de forma independente para cada permissão adicional; quando o último titular precisa deixar a plataforma sem outro consultor elegível, o procedimento excepcional pode emitir convite específico de sucessão — sem conceder ao emissor a permissão geral de incluir consultores — restrito, seguro, auditável, condicionado à transferência efetiva de responsabilidade, protegido contra contorno das regras ordinárias de inclusão e sem impedir indefinidamente a exclusão da conta.
+104. (`AMB-05`) Um titular da permissão de desativar consultores consegue desativar tanto um titular da permissão de incluir consultores quanto seu próprio concedente direto ou indireto; o sistema avalia previamente todas as consequências da cascata nas duas hierarquias, protege os últimos titulares no estado resultante pós-cascata, avisa previamente o responsável pela operação se ele também perderá suas próprias permissões e garante atomicidade e consistência.
+105. (`AMB-06`) A desativação ou autodesativação revoga exclusivamente o cadastro e os acessos do perfil Consultoria, preservando participações legítimas da mesma identidade nos perfis Governança e Operacional, o acesso a `Meu perfil` e o direito de solicitar exclusão de conta.
+106. (`AMB-07`) Na consulta de convites de plataforma, cada titular da permissão de incluir consultores visualiza somente os convites que ele próprio emitiu, sendo bloqueado o acesso a convites emitidos por outros titulares.
+107. (`ARCH-001` / Princípio XX) As camadas de **Dados**, **Negócio** e **Apresentação** possuem responsabilidades e contratos claramente delimitados, nenhuma regra crítica de negócio, integridade ou segurança depende exclusivamente da Camada de Apresentação e mudanças exclusivamente visuais não provocam alterações injustificadas nas regras de negócio ou na arquitetura de dados.
+108. (`ARCH-001` / Princípios II e XX) Cada camada arquitetural (`Dados`, `Negócio`, `Apresentação` e eventuais camadas intermediárias justificadas) é testável e verificada de forma independente, acompanhada de testes de contrato/interação entre camadas quando aplicável.
+109. (`INC-004` / Princípios II, XIX e XX) Diante de falhas em qualquer componente, a investigação identifica a causa raiz e a camada responsável, corrige a causa raiz na camada responsável, justifica explicitamente eventuais alterações em outras camadas, demonstra preservação das responsabilidades arquiteturais (sem transferência indevida entre camadas nem refatoração generalizada) e valida com testes de regressão pertinentes.
+110. (`PRES-001` / Princípio XXI) Entidades identificáveis por chave única (pessoas, clientes e jornadas) aparecem uma única vez nas listagens principais do respectivo contexto com situação atual e histórico resumido, apresentando o histórico completo disponível na visualização de detalhes conforme permissões, privacidade e retenção, sem eliminar histórico, inventar identidades/relações/estados de negócio nem substituir integridade ou autorização (ressalvadas interfaces dedicadas a eventos ou auditoria).
+111. (`FR-035D`, `AMB-08`) A tela **Consultores** apresenta uma única listagem principal unificada (sem separar consultores cadastrados e convidados em listagens principais independentes), exibindo cada pessoa ou destinatário uma única vez segundo a chave aplicável (e-mail normalizado antes do cadastro; identificador único da pessoa após o cadastro) e a precedência puramente visual (`Consultor ativo/desativado` > `Convite pendente` > `Convite revogado/expirado mais recente`), com histórico resumido e ações compatíveis com a situação atual e as permissões efetivas do operador.
+112. (`FR-035E`) A tela **Consultores** disponibiliza filtros por situação atual (ativos, desativados, convites pendentes, revogados e expirados), preservando filtros e paginação durante a navegação, sem exigir alterações no modelo de dados exclusivamente para atender à organização visual.
+113. (`FR-035F`, `AMB-09`) A visualização de detalhes de cada item na tela **Consultores** exibe o histórico completo disponível exclusivamente dentro do escopo autorizado ao operador (convites apenas ao próprio emissor enquanto autorizado; desativações, reativações e justificativas apenas a titulares de desativar consultores; concessões e revogações de permissões apenas aos titulares da respectiva permissão), sem tokens brutos recuperáveis e respeitando privacidade e políticas de retenção.
+114. (`FR-031G`, `AMB-10`) A operação **Convidar novamente** permite a consultor titular da permissão de incluir consultores emitir um novo convite individual para pessoa elegível com nova validade configurável, revogando atomicamente apenas eventual convite pendente anterior emitido pelo próprio operador, mantendo intacto o convite anterior caso a nova emissão falhe, preservando integralmente o histórico, exibindo o novo link individual para compartilhamento manual, mantendo o painel do novo link disponível após a emissão e sem enviar e-mails automaticamente (`DP-001`).
+115. (`FR-031H`) A aplicação e os registros históricos diferenciam claramente **Gerar novo link** (sobre convite **Pendente**, mantendo sua validade original e invalidando o token anterior) de **Convidar novamente** (emissão de novo convite para pessoa elegível com nova validade e revogação atômica de eventual pendente anterior do próprio operador), impedindo reutilização de convites aceitos, revogados ou expirados e preservando o aceite como evento histórico imutável.
+116. (`FR-031G` / concorrência) Operações concorrentes envolvendo **Convidar novamente** (simultânea a aceite, revogação, expiração, geração de novo link ou nova tentativa de convidar novamente para o mesmo destinatário) garantem atomicidade, impedem a coexistência de mais de um convite pendente ativo para o mesmo destinatário e preservam a integridade dos dados e do histórico.
+117. (`AMB-08` / `FR-035D`) Pessoas ainda não cadastradas com múltiplos convites históricos são consolidadas provisoriamente pelo e-mail normalizado sem criação de identidade fictícia nem associação sem vínculo comprovado; após o aceite e cadastro, passam a ser consolidadas pelo identificador único da pessoa preservando vínculos históricos comprovados, sendo que a precedência de situação atual afeta exclusivamente a apresentação sem modificar estados armazenados nem exigir alteração do modelo de dados por razões visuais.
+118. (`AMB-09` / `FR-035G`) Todos os consultores ativos conseguem consultar apenas nome e situação dos consultores cadastrados sem receber permissões administrativas nem acesso a clientes, jornadas ou demais dados privados; pessoas convidadas ainda não cadastradas permanecem visíveis exclusivamente ao respectivo emissor enquanto autorizado (`AMB-07`); resumos, contadores, filtros e detalhes consideram exclusivamente dados autorizados ao operador, com autorização aplicada pelas camadas de Negócio e Dados (inclusive diante de chamadas diretas).
+119. (`AMB-09` / `FR-035F`) Tentativas de consulta ao histórico de convites por outro titular que não o emissor (ou após perda de autorização), às justificativas ou histórico de desativação/reativação por quem não possui a permissão de desativar consultores, ou ao histórico de concessão/revogação de uma permissão por quem não é titular da respectiva permissão são rejeitadas pelas camadas responsáveis sem vazamento de dados.
+120. (`AMB-10` / `FR-031I`) A operação **Convidar novamente** é bloqueada para consultor ativo, para consultor desativado (exigindo reativação sem novo convite) e quando houver convite pendente emitido por outro operador (sem revelar informações privadas sobre o outro emissor); é permitida para convite revogado, convite expirado e convite pendente emitido pelo próprio operador (coexistindo com **Gerar novo link**), garantindo que falha na nova emissão nunca revogue indevidamente o convite pendente anterior.
 
 ## Critérios de sucesso mensuráveis
 
@@ -711,6 +1029,35 @@ Os cenários abaixo exigem critérios objetivos e testes automatizados quando te
 - **SC-018**: 100% das telas avaliadas no incremento atendem aos critérios aplicáveis da WCAG 2.2 nível AA (contraste, navegação por teclado, foco visível e comunicação independente de cor), sem violações críticas ou sérias em verificação automatizada e revisão aplicável.
 - **SC-019**: 100% dos recortes verticais aceitos possuem evidências rastreáveis, aprovação humana explícita registrada e delimitação clara frente às histórias de usuário e pendências remanescentes.
 - **SC-020**: 100% dos encerramentos definitivos de incremento são precedidos de verificação de convergência integral frente à especificação, ao planejamento e às tarefas.
+- **SC-021**: 100% das transições entre as cinco telas independentes da Área da Consultoria carregam dados sob demanda apenas da área ativa, preservam filtros relevantes, suportam paginação nas listagens aplicáveis e mantêm zero rolagem horizontal em largura útil de `360 px`.
+- **SC-022**: 100% das gerações de novo link sobre convites pendentes invalidam imediatamente o token anterior, preservam integridade sob concorrência, não mantêm tokens brutos recuperáveis e preservam a imutabilidade histórica de convites aceitos, revogados ou expirados.
+- **SC-023**: 100% dos cenários de teste das regras `RD01` a `RD14` passam com evidência verificável antes do aceite do recorte correspondente, mantendo independência entre as duas permissões adicionais.
+- **SC-024**: 100% das ocorrências da Entrega 4.1A — falhas comprovadas `F01` a `F05` e comportamento `F06` (expiração com a página aberta validada sob controle de tempo) — têm causa raiz e camada responsável investigadas independentemente por revisão arquitetural proporcional (Constituição `1.4.0`) e testes de regressão cobrindo falha original, cenários relacionados e contratos afetados.
+- **SC-025**: 100% das entregas e investigações de falhas evidenciam delimitação explícita entre as camadas de Dados, Negócio e Apresentação, testabilidade independente por camada afetada, correção na camada responsável pela causa raiz e justificativa técnica explícita para qualquer alteração em múltiplas camadas ou no modelo de dados.
+- **SC-026**: 100% das listagens principais de entidades identificáveis por chave única (iniciando pela tela unificada **Consultores**) exibem cada entidade uma única vez com situação atual, resumo e filtros contextuais, preservando 100% do histórico disponível íntegro na visualização de detalhes segundo permissões, privacidade e retenção, sem alterações de armazenamento motivadas apenas por layout.
+- **SC-027**: 100% das operações **Gerar novo link** e **Convidar novamente** respeitam sua semântica distinta (validade original preservada vs. novo convite com nova validade e revogação atômica de pendente anterior), mantêm atomicidade sob concorrência, mantêm o painel do novo link disponível após emissão sem tokens recuperáveis posteriormente e preservam integralmente o histórico sem envio automático de e-mails.
+
+## Ocorrências da Entrega 4.1A (tratamento sob Constituição 1.4.0)
+
+As ocorrências abaixo (falhas comprovadas `F01`–`F05` e comportamento `F06` validado sob controle de tempo) exigem **revisão arquitetural proporcional obrigatória orientada à camada responsável** (Princípios II, XIX e XX — Constituição `1.4.0`, `INC-004`). **Não se deve presumir que possuam a mesma causa raiz**; cada ocorrência deve ser investigada independentemente quanto à causa raiz, camada responsável, interações entre camadas, cenários correlatos da mesma classe e testes de regressão:
+
+| ID | Ocorrência / Classificação | Critério verificável de correção e regressão |
+|---|---|---|
+| **F01** | *(Falha comprovada)* Rolagem horizontal indevida na Área da Consultoria em largura útil de `360 px`. | Eliminar overflow horizontal em `360 px` em toda a Área da Consultoria (incluindo cartões, cabeçalhos, badges, listas, botões, formulários e endereços longos), mantendo legibilidade WCAG 2.2 AA (`NFR-025`, `AC96`) com teste automatizado de regressão em viewport `360 px` sem mascaramento por `overflow-x-hidden` e validação visual. |
+| **F02** | *(Falha comprovada)* Painel com link individual e botão de copiar permanece disponível após a revogação do convite correspondente. | Garantir que a revogação (ou invalidação equivalente, como conflito `409`, expiração confirmada ou geração de novo link) limpe/substitua imediatamente o link do convite invalidado na interface (`AC97`), impedindo cópia ou compartilhamento de link revogado, sem fechar link válido de outro convite, com testes de regressão para o caso original e cenários correlatos. |
+| **F03** | *(Falha comprovada)* Mensagens de feedback de operações anteriores permanecem empilhadas, produzindo informações conflitantes ou desatualizadas. | Estabelecer ciclo de vida claro e não conflitante para banners de feedback nas operações de convites e demais áreas (`AC98`), evitando acúmulo contraditório de mensagens sucessivas sem ocultar erros ativos de operações concorrentes em segundo plano, com testes de regressão para sequências de ações e concorrência. |
+| **F04** | *(Falha comprovada)* Processamento indefinido no aceite de convite utilizando e-mail incorreto. | Garantir que a rejeição por divergência de destinatário (`403 invitation_recipient_mismatch`) conclua o estado de carregamento sem travamento (inclusive sob `StrictMode`, reexecução de efeito ou encerramento de sessão), apresentando mensagem clara de bloqueio e ação de encerrar sessão sem exibir avisos conflitantes (`AC98`, `AC109`). |
+| **F05** | *(Falha comprovada)* Mensagens contraditórias após aceite correto do convite individual. | Garantir transição consistente para a Área da Consultoria após `200 OK` no aceite, atualizando o estado de consultor e exibindo apenas a confirmação de aceite sem apresentar simultaneamente avisos de configuração inicial fechada/ausência do perfil Consultoria nem erros residuais de tentativas anteriores (`AC98`, `AC109`). |
+| **F06** | *(Comportamento validado sob controle de tempo — defeito confirmado e corrigido em `4.1A`)* Painel de link individual durante a expiração do convite com a página aberta. | Validar com relógio controlado (sem espera real de `24 h`/`72 h` e sem alterar as opções de validade do usuário `24 h`, `72 h`, `168 h`, `720 h`) que, ao cruzar `expires_at` com a página aberta, o painel de link e o botão de copiar são ocultados automaticamente, o item na lista atualiza para `Expirado` sem botão de revogação e é exibido feedback não empilhado (`AC97`, `AC109`). |
+
+## Dívidas do produto aprovadas
+
+As dívidas abaixo foram formalmente postergadas por decisão humana em 2026-12-12 para acelerar a entrega de funcionalidades, **não** devem ser implementadas nesta etapa e **não** reduzem os controles de segurança/privacidade vigentes nem autorizam disponibilizar uma aplicação insegura a usuários reais:
+
+| ID | Descrição | Condições na Experimentação Online Restrita | Critério de resolução e condição para disponibilização comercial |
+|---|---|---|---|
+| **DP-001** | Envio automático e reenvio de convites por e-mail. | Admitida entrega assistida por link individual seguro (`FR-031D`/`FR-031E`) exclusivamente entre pessoas autorizadas do desenvolvimento, sem exposição de tokens em logs ou repositório, mantendo validade, revogação e vínculo de destinatário. | Implementar envio/reenvio transacional minimizado (`PRIV-008`, `NFR-004`, `NFR-020`), com testes de falha/retentativa sem exposição de segredos e aprovação humana; eventual manutenção de entrega manual na abertura comercial exige decisão humana expressa. |
+| **DP-002** | Revisão e aprimoramento da política de segurança das senhas. | Mantidos integralmente os controles atuais (hash seguro sem texto puro `NFR-010`, transporte protegido `NFR-008`, bloqueio de cadastro espontâneo `FR-008`, contas individuais revogáveis e ausência de dados comerciais/usuários externos). **Atenção constitucional (Princípios V e XVII)**: não libera acesso a usuários reais externos sem avaliação prévia de suficiência. | Definir e aprovar política formal de senhas (comprimento mínimo, entropia/bloqueio de senhas comprometidas e proteção contra força bruta/rate limiting), implementar validações e testes negativos correspondentes e aprovar revisão de segurança antes de qualquer abertura comercial ou a usuários reais externos. |
 
 ## Decisões pendentes de esclarecimento
 
@@ -720,6 +1067,11 @@ Os cenários abaixo exigem critérios objetivos e testes automatizados quando te
 2. Mecanismos seguros de transição, recuperação e proteção dos estados da exclusão.
 3. Como tratar o período e o estado intermediário entre solicitação de exclusão confirmada
    e conclusão integral do processamento.
+4. **SUC-01 — Limite, validade e cancelamento do convite excepcional de sucessão (`FR-036D`)** *(gate específico para planejamento/implementação de US10 — Sucessão; não bloqueia o planejamento de Área da Consultoria, convites de plataforma nem desativação/reativação de consultores)*: definir quantos convites excepcionais podem existir pendentes simultaneamente por permissão em sucessão (ex.: no máximo um pendente por vez), prazo máximo de validade e invalidação imediata caso o titular desista/cancele sua saída antes do aceite, impedindo uso como convite ordinário disfarçado.
+5. **SUC-02 — Vínculo atômico entre aceite do convite excepcional e efetivação da saída do emissor (`FR-036D`)** *(gate específico para US10)*: definir se o aceite do convite excepcional efetiva a saída/desativação ou o ingresso no fluxo irreversível de exclusão do titular anterior de forma atomicamente vinculada (ou qual tratamento aplicar caso a saída/exclusão do emissor falhe ou seja cancelada após o aceite do sucessor, para evitar burla de `FR-008`/`FR-009`).
+6. **SUC-03 — Verificação reforçada de legitimidade e escopo mínimo do sucessor excepcional (`FR-034A`, `FR-036D`)** *(gate específico para US10)*: confirmar quais mecanismos adicionais de verificação de identidade/autenticação recente do último titular e do sucessor serão exigidos no convite excepcional (para prevenir tomada de controle de conta do último titular) e confirmar que o sucessor excepcional recebe exclusivamente o cadastro de consultor + a permissão específica sucedida (sem clientes, jornadas ou a outra permissão adicional).
+
+*(Nota: as ambiguidades `AMB-01` a `AMB-07` foram deliberadas e incorporadas em 2026-12-12 em `FR-031C`, `FR-036A` a `FR-036F` e `AC100` a `AC106`; as ambiguidades `AMB-08` a `AMB-10` foram integralmente deliberadas e incorporadas em 2026-12-12 em `FR-031G`, `FR-031I`, `FR-035D`, `FR-035F`, `FR-035G` e `AC111`, `AC113`, `AC114`, `AC117` a `AC120`. Nenhum marcador `[NEEDS CLARIFICATION]` permanece pendente na especificação.)*
 
 ### Condições obrigatórias antes da publicação
 
@@ -730,6 +1082,7 @@ Os cenários abaixo exigem critérios objetivos e testes automatizados quando te
 4. Verificação da proteção de dados em serviços externos e backups.
 5. Evidência de testes automatizados para revogação em cascata, exclusão, sucessão,
    concorrência e recuperação de falhas.
+6. Resolução formal das dívidas do produto aprovadas `DP-001` (envio/reenvio automático de convites por e-mail, ou aprovação explícita de alternativa) e `DP-002` (revisão e aprimoramento da política de segurança das senhas) antes da disponibilização comercial ou abertura a usuários reais externos.
 
 ## Fora do escopo
 

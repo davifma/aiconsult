@@ -490,7 +490,7 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
       </div>
 
       {filterClientOptions.length > 0 && (
-        <div className="mt-5 max-w-sm space-y-2">
+        <div className="mt-5 min-w-0 max-w-sm space-y-2">
           <label
             className="block text-sm font-medium text-[var(--vsm-text-primary)]"
             htmlFor={filterSelectId}
@@ -655,11 +655,11 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
           </div>
 
           <dl className="mt-3 grid gap-2 text-xs text-[var(--vsm-text-secondary)] sm:grid-cols-3">
-            <div>
+            <div className="min-w-0">
               <dt className="font-semibold text-[var(--vsm-text-primary)]">
                 {t("journeys.clientMeta")}
               </dt>
-              <dd className="break-words">{selectedJourney.client_name}</dd>
+              <dd className="[overflow-wrap:anywhere]">{selectedJourney.client_name}</dd>
             </div>
             <div>
               <dt className="font-semibold text-[var(--vsm-text-primary)]">
@@ -829,11 +829,11 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
                   key={journey.id}
                 >
                   <div className="min-w-0 space-y-2">
-                    <p className="break-words text-base font-semibold text-[var(--vsm-text-primary)]">
+                    <p className="[overflow-wrap:anywhere] text-base font-semibold text-[var(--vsm-text-primary)]">
                       {journey.name}
                     </p>
                     {journey.description && (
-                      <p className="break-words text-sm leading-6 text-[var(--vsm-text-secondary)]">
+                      <p className="[overflow-wrap:anywhere] text-sm leading-6 text-[var(--vsm-text-secondary)]">
                         {journey.description}
                       </p>
                     )}
