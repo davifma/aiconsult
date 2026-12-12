@@ -248,6 +248,8 @@ jobs:
               if build.get("id") != build_id or build.get("sha") != sha:
                   raise SystemExit("Northflank retornou um build diferente do aprovado.")
               if build.get("concluded"):
+                  if build.get("branch") != "main":
+                      raise SystemExit("Northflank retornou um build fora da branch main.")
                   if build.get("status") != "SUCCESS" or build.get("success") is not True:
                       raise SystemExit("Build Northflank falhou. Deploy interrompido.")
                   break
@@ -259,7 +261,7 @@ jobs:
           request(
               "POST",
               "deployment",
-              {"internal": {"id": service, "buildSHA": sha, "buildId": build_id}},
+              {"internal": {"id": service, "branch": "main", "buildSHA": sha, "buildId": build_id}},
           )
           print(f"NORTHFLANK_DEPLOY_REQUESTED: sha={sha[:7]}")
           PY
