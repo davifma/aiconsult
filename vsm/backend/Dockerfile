@@ -16,7 +16,8 @@ RUN uv sync --locked --no-install-project --no-cache
 
 FROM python:3.12-slim AS runtime
 
-ARG VSM_APP_VERSION=dev
+ARG VSM_APP_VERSION=
+ARG NF_GIT_SHA=
 ARG VSM_ENV=production
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -24,6 +25,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/app/.venv/bin:$PATH" \
     PORT=8000 \
     VSM_APP_VERSION="${VSM_APP_VERSION}" \
+    NF_GIT_SHA="${NF_GIT_SHA}" \
     VSM_ENV="${VSM_ENV}"
 
 RUN groupadd --gid 10001 --system vsm \

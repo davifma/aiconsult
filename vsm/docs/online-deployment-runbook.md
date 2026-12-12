@@ -58,7 +58,7 @@
 | Variável | Tipo | Valor esperado |
 |---|---|---|
 | `VSM_ENV` | Env | `online-restricted` |
-| `VSM_APP_VERSION` | Env | SHA/tag publicado (atualizado no deploy) |
+| `VSM_APP_VERSION` | Env (opcional) | **Deixar não definida no Northflank** para que o `NF_GIT_SHA` injetado automaticamente em cada build/deploy seja retornado em `/health` sem atualização manual (em outros hosts OCI sem `NF_GIT_SHA`, defina com o SHA publicado) |
 | `VSM_SUPABASE_URL` | Env | `https://<ref>.supabase.co` |
 | `VSM_SUPABASE_ANON_KEY` | Secret | Chave `anon` do projeto Supabase online |
 | `VSM_SUPABASE_SERVICE_ROLE_KEY` | Secret | Chave `service_role` do projeto Supabase online |
@@ -88,6 +88,18 @@
      - `SUPABASE_PROJECT_REF`
      - `NORTHFLANK_PROJECT_ID`
      - `NORTHFLANK_SERVICE_ID`
+     - **Declarações obrigatórias do gate de custo zero (`T117` Parcela A — `--require-explicit-env`)**:
+       - `VSM_GATE_NORTHFLANK_PLAN=developer_sandbox`
+       - `VSM_GATE_NORTHFLANK_COMPUTE_PLAN=nf-compute-20`
+       - `VSM_GATE_NORTHFLANK_SERVICES=1`
+       - `VSM_GATE_NORTHFLANK_VOLUMES=0`
+       - `VSM_GATE_NORTHFLANK_ADDONS=0`
+       - `VSM_GATE_NORTHFLANK_EGRESS_GATEWAY=false`
+       - `VSM_GATE_NORTHFLANK_AUTO_CI=false`
+       - `VSM_GATE_BILLING_ALERTS=true`
+       - `VSM_GATE_SUPABASE_PLAN=free`
+       - `VSM_GATE_CLOUDFLARE_PLAN=free`
+       - `VSM_GATE_COMMERCIAL_AUTHORIZED=false`
    - **Secrets (sensíveis)**:
      - `VITE_SUPABASE_ANON_KEY`
      - `SUPABASE_ACCESS_TOKEN`

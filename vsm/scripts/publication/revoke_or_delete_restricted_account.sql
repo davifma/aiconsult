@@ -31,7 +31,12 @@ DECLARE
     v_deleted_invites integer := 0;
     v_deleted_participations integer := 0;
     v_deleted_clients_links integer := 0;
+    v_reassigned_journeys integer := 0;
+    v_deleted_journeys integer := 0;
+    v_deleted_grants integer := 0;
     v_remaining_identity integer := 0;
+    v_journey_rec record;
+    v_replacement_consultant_id uuid;
 BEGIN
     IF v_mode NOT IN ('revoke', 'delete') THEN
         RAISE EXCEPTION 'Invalid action_mode: %. Use revoke or delete.', v_mode;
@@ -99,7 +104,51 @@ BEGIN
         RETURN;
     END IF;
 
-    -- 2. Modo 'delete': exclusão completa no PostgreSQL respeitando FKs
+    -- 2. Modo 'delete': exclusão completa no PostgreSQL respeitando TODAS as FKs de identity
+    -- 2.1. Reatribuir autoria de jornadas fictícias (FR-015/FR-017: autoria não concede privilégios exclusivos)
+    --      ou remover jornada fictícia órfã caso não reste nenhum consultor ativo na plataforma
+    FOR v_journey_rec IN
+        SELECT j.id
+        FROM public.journey j
+        WHERE j.created_by_consultant_id = v_identity_id
+        FOR UPDATE
+    LOOP
+        SELECT p.identity_id
+        INTO v_replacement_consultant_id
+        FROM public.participation p
+        JOIN public."identity" i ON i.id = p.identity_id AND i.status = 'active'
+        JOIN public.consultant_registration cr ON cr.identity_id = p.identity_id AND cr.status = 'active'
+        WHERE p.journey_id = v_journey_rec.id
+          AND p.identity_id <> v_identity_id
+          AND p.profile = 'consultoria'
+          AND p.status = 'active'
+        ORDER BY p.created_at ASC
+        LIMIT 1;
+
+        IF v_replacement_consultant_id IS NULL THEN
+            SELECT cr.identity_id
+            INTO v_replacement_consultant_id
+            FROM public.consultant_registration cr
+            JOIN public."identity" i ON i.id = cr.identity_id AND i.status = 'active'
+            WHERE cr.identity_id <> v_identity_id
+              AND cr.status = 'active'
+            ORDER BY cr.created_at ASC
+            LIMIT 1;
+        END IF;
+
+        IF v_replacement_consultant_id IS NOT NULL THEN
+            UPDATE public.journey
+            SET created_by_consultant_id = v_replacement_consultant_id,
+                updated_at = now()
+            WHERE id = v_journey_rec.id;
+            v_reassigned_journeys := v_reassigned_journeys + 1;
+        ELSE
+            DELETE FROM public.journey
+            WHERE id = v_journey_rec.id;
+            v_deleted_journeys := v_deleted_journeys + 1;
+        END IF;
+    END LOOP;
+
     DELETE FROM public.participation
     WHERE identity_id = v_identity_id;
     GET DIAGNOSTICS v_deleted_participations = ROW_COUNT;
@@ -117,6 +166,30 @@ BEGIN
        OR invited_identity_id = v_identity_id
        OR (v_email IS NOT NULL AND invited_email = lower(btrim(v_email)));
     GET DIAGNOSTICS v_deleted_invites = ROW_COUNT;
+
+    -- 2.2. Tratar permission_grant sem violar permission_grant_single_active_origin
+    UPDATE public.permission_grant
+    SET status = 'revoked',
+        revoked_at = COALESCE(revoked_at, now()),
+        revoked_reason = COALESCE(revoked_reason, 'grantor_account_deleted')
+    WHERE grantor_identity_id = v_identity_id
+      AND status = 'active';
+
+    UPDATE public.permission_grant
+    SET grantor_identity_id = NULL
+    WHERE grantor_identity_id = v_identity_id;
+
+    UPDATE public.permission_grant
+    SET cascade_root_grant_id = NULL
+    WHERE cascade_root_grant_id IN (
+        SELECT id
+        FROM public.permission_grant
+        WHERE grantee_identity_id = v_identity_id
+    );
+
+    DELETE FROM public.permission_grant
+    WHERE grantee_identity_id = v_identity_id;
+    GET DIAGNOSTICS v_deleted_grants = ROW_COUNT;
 
     UPDATE public.inclusion_permission
     SET current_grantor_id = NULL
@@ -143,8 +216,8 @@ BEGIN
         RAISE EXCEPTION 'Deletion verification failed: remaining identity rows = %', v_remaining_identity;
     END IF;
 
-    RAISE NOTICE 'AUDIT_SUMMARY mode=delete identity_id=% deleted_participations=% deleted_client_links=% deleted_invites=% remaining_identity_rows=0',
-        v_identity_id, v_deleted_participations, v_deleted_clients_links, v_deleted_invites;
+    RAISE NOTICE 'AUDIT_SUMMARY mode=delete identity_id=% deleted_participations=% deleted_client_links=% reassigned_journeys=% deleted_journeys=% deleted_invites=% deleted_grants=% remaining_identity_rows=0',
+        v_identity_id, v_deleted_participations, v_deleted_clients_links, v_reassigned_journeys, v_deleted_journeys, v_deleted_invites, v_deleted_grants;
 END
 $$;
 

@@ -3,6 +3,8 @@
 import importlib.util
 import pathlib
 
+import pytest
+
 VSM_ROOT = pathlib.Path(__file__).resolve().parents[4]
 GATE_PATH = VSM_ROOT / "scripts" / "publication" / "check_free_limits.py"
 
@@ -63,3 +65,28 @@ def test_free_limits_gate_blocks_paid_resources_or_missing_billing_alerts() -> N
     assert "northflank_egress_gateway_not_allowed" in violation_codes
     assert "northflank_billing_alerts_missing" in violation_codes
     assert "supabase_paid_plan" in violation_codes
+
+
+def test_free_limits_strict_env_fails_closed_when_declarations_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Codex P2-4: --require-explicit-env deve falhar fechado se VSM_GATE_* não forem informadas."""
+    gate = _load_gate()
+    for var in (
+        "VSM_GATE_NORTHFLANK_PLAN",
+        "VSM_GATE_NORTHFLANK_COMPUTE_PLAN",
+        "VSM_GATE_NORTHFLANK_SERVICES",
+        "VSM_GATE_NORTHFLANK_VOLUMES",
+        "VSM_GATE_NORTHFLANK_ADDONS",
+        "VSM_GATE_NORTHFLANK_EGRESS_GATEWAY",
+        "VSM_GATE_NORTHFLANK_AUTO_CI",
+        "VSM_GATE_BILLING_ALERTS",
+        "VSM_GATE_SUPABASE_PLAN",
+        "VSM_GATE_CLOUDFLARE_PLAN",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
+    result = gate.evaluate_free_limits_from_env(vsm_root=VSM_ROOT, require_explicit_env=True)
+    assert result["passed"] is False
+    violation_codes = {v["code"] for v in result["violations"]}
+    assert "missing_free_limits_declaration" in violation_codes

@@ -2,6 +2,8 @@
 
 import logging
 import re
+import sys
+import traceback
 from typing import Any
 
 _REDACTED = "[REDACTED]"
@@ -84,8 +86,16 @@ class SensitiveDataRedactionFilter(logging.Filter):
                 record.msg = redact_sensitive_text(record.msg)
             if record.args:
                 record.args = _sanitize_arg(record.args)
-        if record.exc_text:
+        if record.exc_info:
+            exc_info = sys.exc_info() if record.exc_info is True else record.exc_info
+            if isinstance(exc_info, tuple) and exc_info[0] is not None:
+                formatted_exc = "".join(traceback.format_exception(*exc_info)).rstrip("\n")
+                record.exc_text = redact_sensitive_text(formatted_exc)
+            record.exc_info = None
+        elif record.exc_text:
             record.exc_text = redact_sensitive_text(record.exc_text)
+        if record.stack_info:
+            record.stack_info = redact_sensitive_text(record.stack_info)
         return True
 
 

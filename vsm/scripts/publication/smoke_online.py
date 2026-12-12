@@ -37,9 +37,11 @@ def run_smoke_checks(
     try:
         # 1. GET <frontend>/ -> HTTP 200
         fe_resp = client.get(f"{frontend_origin}/")
+        fe_body_lower = fe_resp.text.lower()
         record(
             "frontend_reachable",
-            fe_resp.status_code == 200 and "<html" in fe_resp.text.lower() or "<!doctype html" in fe_resp.text.lower(),
+            fe_resp.status_code == 200
+            and ("<html" in fe_body_lower or "<!doctype html" in fe_body_lower),
             f"status={fe_resp.status_code}",
         )
 

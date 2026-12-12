@@ -108,3 +108,38 @@ def test_smoke_online_fails_on_wrong_version_unprotected_api_or_permissive_cors(
     assert "backend_health_version" in failed_checks
     assert "api_session_requires_auth" in failed_checks
     assert "cors_rejects_unauthorized_origin" in failed_checks
+
+
+def test_smoke_online_rejects_non_200_frontend_even_with_html_doctype() -> None:
+    """Codex P2-3: página de erro 503 com <!doctype html> deve falhar frontend_reachable."""
+    smoke = _load_smoke()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url == "https://vsm.pages.dev/":
+            return httpx.Response(503, text="<!doctype html><html><body>Maintenance</body></html>")
+        if url == "https://api.vsm.example/health":
+            return httpx.Response(
+                200,
+                json={"status": "ok", "version": "abc1234", "environment": "online-restricted"},
+                headers={"x-content-type-options": "nosniff", "referrer-policy": "no-referrer"},
+            )
+        if url == "https://api.vsm.example/api/consultant/setup-status":
+            return httpx.Response(200, json={"available": False})
+        if request.method == "GET":
+            return httpx.Response(401)
+        if request.headers.get("origin") == "https://vsm.pages.dev":
+            return httpx.Response(200, headers={"access-control-allow-origin": "https://vsm.pages.dev"})
+        return httpx.Response(400)
+
+    transport = httpx.MockTransport(handler)
+    with httpx.Client(transport=transport) as client:
+        report = smoke.run_smoke_checks(
+            frontend_url="https://vsm.pages.dev",
+            backend_url="https://api.vsm.example",
+            expected_version="abc1234",
+            http_client=client,
+        )
+
+    assert report["passed"] is False
+    assert "frontend_reachable" in {item["check"] for item in report["failures"]}

@@ -176,7 +176,11 @@ def _rpc(
 
 @router.get("/health")
 def health() -> dict[str, str]:
-    version = os.getenv("VSM_APP_VERSION", "").strip() or "dev"
+    version = (
+        os.getenv("VSM_APP_VERSION", "").strip()
+        or os.getenv("NF_GIT_SHA", "").strip()
+        or "dev"
+    )
     environment = os.getenv("VSM_ENV", "").strip() or "development"
     return {
         "status": "ok",

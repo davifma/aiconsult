@@ -8,12 +8,26 @@ Cloudflare Pages Free, bloqueando qualquer recurso tarifado sem autorização co
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import pathlib
 import re
 import sys
 from typing import Any
+
+REQUIRED_GATE_ENV_VARS: tuple[str, ...] = (
+    "VSM_GATE_NORTHFLANK_PLAN",
+    "VSM_GATE_NORTHFLANK_COMPUTE_PLAN",
+    "VSM_GATE_NORTHFLANK_SERVICES",
+    "VSM_GATE_NORTHFLANK_VOLUMES",
+    "VSM_GATE_NORTHFLANK_ADDONS",
+    "VSM_GATE_NORTHFLANK_EGRESS_GATEWAY",
+    "VSM_GATE_NORTHFLANK_AUTO_CI",
+    "VSM_GATE_BILLING_ALERTS",
+    "VSM_GATE_SUPABASE_PLAN",
+    "VSM_GATE_CLOUDFLARE_PLAN",
+)
 
 
 def _env_bool(name: str, default: bool) -> bool:
@@ -164,9 +178,48 @@ def evaluate_free_limits(
     }
 
 
+def evaluate_free_limits_from_env(
+    *,
+    vsm_root: pathlib.Path,
+    require_explicit_env: bool = False,
+) -> dict[str, Any]:
+    """Avalia limites gratuitos a partir do ambiente; em modo estrito bloqueia declarações ausentes."""
+    if require_explicit_env:
+        missing = [
+            name for name in REQUIRED_GATE_ENV_VARS if not (os.getenv(name) or "").strip()
+        ]
+        if missing:
+            return {
+                "passed": False,
+                "monthly_target_usd": 0,
+                "violations": [
+                    {
+                        "code": "missing_free_limits_declaration",
+                        "message": (
+                            "Variáveis obrigatórias de declaração de limites gratuitos ausentes no "
+                            f"Environment: {', '.join(missing)}"
+                        ),
+                    }
+                ],
+            }
+    return evaluate_free_limits(vsm_root=vsm_root, config=default_config_from_env())
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Gate de limites gratuitos e custo mensal zero (T117 Parcela A)."
+    )
+    parser.add_argument(
+        "--require-explicit-env",
+        action="store_true",
+        help="Falha fechado caso alguma variável VSM_GATE_* não seja declarada explicitamente.",
+    )
+    args = parser.parse_args()
     vsm_root = pathlib.Path(__file__).resolve().parents[2]
-    result = evaluate_free_limits(vsm_root=vsm_root, config=default_config_from_env())
+    result = evaluate_free_limits_from_env(
+        vsm_root=vsm_root,
+        require_explicit_env=args.require_explicit_env,
+    )
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["passed"] else 1
 

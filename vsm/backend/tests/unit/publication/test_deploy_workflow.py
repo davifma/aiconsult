@@ -27,7 +27,8 @@ def test_controlled_deploy_workflow_enforces_mandatory_gates() -> None:
     assert "environment: online-restricted" in text
     assert "vsm-ci.yml/runs" in text
     assert "vsm/scripts/security/secret_scan.py" in text
-    assert "vsm/scripts/publication/check_free_limits.py" in text
+    assert "vsm/scripts/publication/check_free_limits.py --require-explicit-env" in text
+    assert "VSM_GATE_NORTHFLANK_PLAN:" in text
     assert "db push" in text
     assert "db reset" not in text
     assert "vsm/scripts/publication/smoke_online.py" in text
@@ -57,21 +58,49 @@ def test_runbook_and_restricted_controls_cover_nfr017f_and_m3() -> None:
 
 
 def test_restricted_account_deletion_script_executes_cleanly_in_rollback_transaction() -> None:
-    """Valida em PostgreSQL real (com ROLLBACK integral) o procedimento de exclusão de T149."""
+    """Valida em PostgreSQL real (com ROLLBACK integral) o procedimento de exclusão de T149,
+    incluindo participante com histórico de permission_grant e autoria de jornada (Codex P2-2)."""
     assert DOCKER is not None
     raw_sql = DELETE_SQL.read_text(encoding="utf-8")
     assert "\nCOMMIT;" in raw_sql
 
     body_without_tx = raw_sql.replace("BEGIN;", "", 1).rsplit("COMMIT;", 1)[0]
     synthetic_sub = "00000000-0000-4000-8000-00000000d999"
+    peer_sub = "00000000-0000-4000-8000-00000000d998"
     test_script = f"""
 BEGIN;
 INSERT INTO public."identity" (auth_subject, email, display_name, status)
-VALUES ('{synthetic_sub}', 'exclusao.t149@vsm.invalid', 'Participante Sintético T149', 'active');
+VALUES
+  ('{synthetic_sub}', 'exclusao.t149@vsm.invalid', 'Participante Sintético T149', 'active'),
+  ('{peer_sub}', 'colega.t149@vsm.invalid', 'Colega Sintético T149', 'active');
 INSERT INTO public.user_locale_preference (identity_id, language)
-SELECT id, 'pt-BR' FROM public."identity" WHERE auth_subject = '{synthetic_sub}';
+SELECT id, 'pt-BR' FROM public."identity" WHERE auth_subject IN ('{synthetic_sub}', '{peer_sub}');
 INSERT INTO public.consultant_registration (identity_id, status)
-SELECT id, 'active' FROM public."identity" WHERE auth_subject = '{synthetic_sub}';
+SELECT id, 'active' FROM public."identity" WHERE auth_subject IN ('{synthetic_sub}', '{peer_sub}');
+INSERT INTO public.inclusion_permission (identity_id, status, current_grantor_id)
+SELECT id, 'active', NULL FROM public."identity" WHERE auth_subject = '{peer_sub}';
+INSERT INTO public.permission_grant (grantor_identity_id, grantee_identity_id, permission_kind, status)
+SELECT
+  (SELECT id FROM public."identity" WHERE auth_subject = '{peer_sub}'),
+  (SELECT id FROM public."identity" WHERE auth_subject = '{synthetic_sub}'),
+  'inclusion_consultants',
+  'active';
+INSERT INTO public.client (id, name, status)
+VALUES ('00000000-0000-4000-8000-00000000c999', 'Cliente Sintético T149', 'active');
+INSERT INTO public.client_consultant (client_id, identity_id)
+SELECT '00000000-0000-4000-8000-00000000c999', id
+FROM public."identity" WHERE auth_subject IN ('{synthetic_sub}', '{peer_sub}');
+INSERT INTO public.journey (id, client_id, name, status, created_by_consultant_id)
+VALUES (
+  '00000000-0000-4000-8000-00000000a999',
+  '00000000-0000-4000-8000-00000000c999',
+  'Jornada Sintética T149',
+  'active',
+  (SELECT id FROM public."identity" WHERE auth_subject = '{synthetic_sub}')
+);
+INSERT INTO public.participation (journey_id, identity_id, profile, status)
+SELECT '00000000-0000-4000-8000-00000000a999', id, 'consultoria', 'active'
+FROM public."identity" WHERE auth_subject IN ('{synthetic_sub}', '{peer_sub}');
 {body_without_tx}
 ROLLBACK;
 """

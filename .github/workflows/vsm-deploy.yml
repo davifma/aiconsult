@@ -86,7 +86,19 @@ jobs:
         run: python3 vsm/scripts/security/secret_scan.py
 
       - name: Verify zero-cost free limits gate (T117 Parcela A)
-        run: python3 vsm/scripts/publication/check_free_limits.py
+        env:
+          VSM_GATE_NORTHFLANK_PLAN: ${{ vars.VSM_GATE_NORTHFLANK_PLAN }}
+          VSM_GATE_NORTHFLANK_COMPUTE_PLAN: ${{ vars.VSM_GATE_NORTHFLANK_COMPUTE_PLAN }}
+          VSM_GATE_NORTHFLANK_SERVICES: ${{ vars.VSM_GATE_NORTHFLANK_SERVICES }}
+          VSM_GATE_NORTHFLANK_VOLUMES: ${{ vars.VSM_GATE_NORTHFLANK_VOLUMES }}
+          VSM_GATE_NORTHFLANK_ADDONS: ${{ vars.VSM_GATE_NORTHFLANK_ADDONS }}
+          VSM_GATE_NORTHFLANK_EGRESS_GATEWAY: ${{ vars.VSM_GATE_NORTHFLANK_EGRESS_GATEWAY }}
+          VSM_GATE_NORTHFLANK_AUTO_CI: ${{ vars.VSM_GATE_NORTHFLANK_AUTO_CI }}
+          VSM_GATE_BILLING_ALERTS: ${{ vars.VSM_GATE_BILLING_ALERTS }}
+          VSM_GATE_SUPABASE_PLAN: ${{ vars.VSM_GATE_SUPABASE_PLAN }}
+          VSM_GATE_CLOUDFLARE_PLAN: ${{ vars.VSM_GATE_CLOUDFLARE_PLAN }}
+          VSM_GATE_COMMERCIAL_AUTHORIZED: ${{ vars.VSM_GATE_COMMERCIAL_AUTHORIZED }}
+        run: python3 vsm/scripts/publication/check_free_limits.py --require-explicit-env
 
   apply-migrations:
     needs: pre-deploy-gates
