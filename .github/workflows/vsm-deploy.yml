@@ -124,7 +124,18 @@ jobs:
             exit 1
           fi
           npx --yes supabase@3.5.0 link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
-          npx --yes supabase@3.5.0 db push --remote --include-all --yes
+          pooler_url="$(python3 - <<'PY'
+          import os
+          from urllib.parse import quote
+
+          username = quote(f"postgres.{os.environ['SUPABASE_PROJECT_REF']}", safe="")
+          password = quote(os.environ["SUPABASE_DB_PASSWORD"], safe="")
+          host = "aws-2-us-east-1.pooler.supabase.com"
+          print(f"postgresql://{username}:{password}@{host}:5432/postgres?sslmode=require")
+          PY
+          )"
+          printf '::add-mask::%s\n' "$pooler_url"
+          npx --yes supabase@3.5.0 db push --db-url "$pooler_url" --include-all --yes
 
   deploy-backend:
     needs: apply-migrations
