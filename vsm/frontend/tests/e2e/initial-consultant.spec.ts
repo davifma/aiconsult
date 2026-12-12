@@ -12,6 +12,15 @@ test("cadastra, configura o primeiro consultor, encerra e inicia nova sessão", 
   await page.route("**/api/consultant/setup-status", (route) =>
     route.fulfill({ json: { available: !consultantConfigured } }),
   );
+  await page.route("**/api/clients", (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
+  await page.route("**/api/journeys**", (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
+  await page.route("**/api/invitations/platform", (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
   await page.route("**/api/session", (route) => {
     return route.fulfill({
       json: {
