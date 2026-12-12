@@ -261,7 +261,7 @@ jobs:
           request(
               "POST",
               "deployment",
-              {"internal": {"id": service, "branch": "main", "buildSHA": sha, "buildId": build_id}},
+              {"internal": {"id": service, "branch": "main", "buildId": build_id}},
           )
           print(f"NORTHFLANK_DEPLOY_REQUESTED: sha={sha[:7]}")
           PY
