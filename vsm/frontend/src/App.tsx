@@ -572,6 +572,40 @@ export default function App() {
             return;
           }
           if (detail === "invitation_already_accepted") {
+            try {
+              const reconciled = await fetch(`${apiBaseUrl}/api/session`, {
+                headers: { Authorization: `Bearer ${sessionAccessToken}` },
+                signal: controller.signal,
+              });
+              if (!active || controller.signal.aborted || seq !== inviteAcceptSeqRef.current) {
+                return;
+              }
+              if (reconciled.ok) {
+                const sessionPayload = (await reconciled.json()) as ConsultantSession;
+                if (!active || controller.signal.aborted || seq !== inviteAcceptSeqRef.current) {
+                  return;
+                }
+                if (sessionPayload.is_consultant) {
+                  inviteAcceptCompletedKeyRef.current = attemptKey;
+                  validatedAccessTokenRef.current = sessionAccessToken;
+                  consultantRef.current = sessionPayload;
+                  setConsultant(sessionPayload);
+                  clearInviteQueryParam();
+                  setInviteToken(null);
+                  setInvitePreview(null);
+                  setInviteError("");
+                  setInviteAcceptRetryable(false);
+                  setError("");
+                  setNoticeState("success");
+                  setNotice(t("app.inviteAcceptedNotice"));
+                  return;
+                }
+              }
+            } catch {
+              if (!active || controller.signal.aborted || seq !== inviteAcceptSeqRef.current) {
+                return;
+              }
+            }
             inviteAcceptCompletedKeyRef.current = attemptKey;
             setInviteError(t("app.inviteAlreadyAcceptedError"));
             return;

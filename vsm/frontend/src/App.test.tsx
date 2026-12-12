@@ -1048,4 +1048,78 @@ describe("App", () => {
     });
     expect(acceptCalls).toBe(1);
   });
+
+  it("Codex P2-1: reconcilia a sessão e abre a Área da Consultoria quando retentativa de /accept retorna 409 invitation_already_accepted mas /api/session confirma is_consultant=true", async () => {
+    window.history.replaceState({}, "", "/?invite=synthetic-token-p2-reconcile");
+    const activeSession = {
+      access_token: "token-p2-reconcile",
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: { id: "00000000-0000-4000-8000-00000000f981", email: "recuperado@vsm.invalid" },
+    };
+    mockAuth.getSession.mockResolvedValue({ data: { session: activeSession }, error: null });
+
+    let sessionCalls = 0;
+    let acceptCalls = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/consultant/setup-status")) {
+        return { ok: true, status: 200, json: async () => ({ available: false }) };
+      }
+      if (url.endsWith("/api/invitations/platform/preview")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            valid: true,
+            status: "pending",
+            invited_email_hint: "r***@vsm.invalid",
+            expires_at: "2026-12-16T22:00:00+00:00",
+          }),
+        };
+      }
+      if (url.endsWith("/api/session")) {
+        sessionCalls += 1;
+        // 1ª chamada antes do aceite: ainda não é consultor; 2ª chamada após 409: já é consultor!
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            identity: { display_name: "Recuperado", email: "recuperado@vsm.invalid" },
+            is_consultant: sessionCalls >= 2,
+            can_invite_consultants: false,
+            setup_available: false,
+          }),
+        };
+      }
+      if (url.endsWith("/api/invitations/platform/accept")) {
+        acceptCalls += 1;
+        if (acceptCalls === 1) {
+          // 1ª tentativa comprometeu no banco mas resposta HTTP foi perdida (erro de rede/503)
+          return { ok: false, status: 503, json: async () => ({ detail: "database_service_unavailable" }) };
+        }
+        return {
+          ok: false,
+          status: 409,
+          json: async () => ({ detail: "invitation_already_accepted" }),
+        };
+      }
+      if (url.endsWith("/api/clients") || url.includes("/api/journeys")) {
+        return { ok: true, status: 200, json: async () => ({ items: [] }) };
+      }
+      return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    // 1ª tentativa falha com 503 e oferece botão Tentar novamente
+    const retryButton = await screen.findByRole("button", { name: /tentar aceitar novamente/i });
+    fireEvent.click(retryButton);
+
+    // 2ª tentativa recebe 409 invitation_already_accepted -> reconcilia via /api/session e abre Área da Consultoria
+    expect(await screen.findByRole("heading", { name: /área da consultoria/i })).toBeInTheDocument();
+    expect(screen.getByText(/convite aceito com sucesso/i)).toBeInTheDocument();
+    expect(screen.queryByText(/este convite já foi utilizado/i)).not.toBeInTheDocument();
+    expect(window.location.search).toBe("");
+  });
 });

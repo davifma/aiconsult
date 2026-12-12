@@ -379,6 +379,66 @@ BEGIN
         WHEN insufficient_privilege THEN
             NULL;
     END;
+
+    -- 16. Codex P2-2: vinculação de destinatário usa e-mail atual de auth.users (rejeita e-mail antigo e aceita e-mail atualizado)
+    RESET ROLE;
+    INSERT INTO auth.users (id, email, raw_user_meta_data)
+    VALUES (
+        '00000000-0000-4000-8000-00000000f188',
+        'email.antigo.p2@vsm.invalid',
+        '{"display_name": "Usuario Email Atualizado"}'::jsonb
+    );
+
+    -- Atualiza e-mail em auth.users; trigger deve sincronizar public.identity.email
+    UPDATE auth.users
+    SET email = 'email.atual.p2@vsm.invalid'
+    WHERE id = '00000000-0000-4000-8000-00000000f188';
+
+    IF (
+        SELECT lower(btrim(email))
+        FROM public."identity"
+        WHERE auth_subject = '00000000-0000-4000-8000-00000000f188'
+    ) <> 'email.atual.p2@vsm.invalid' THEN
+        RAISE EXCEPTION 'auth.users email update must synchronize public.identity.email (Codex P2-2)';
+    END IF;
+
+    -- Simula snapshot legado desatualizado em public.identity.email (antes da migration)
+    UPDATE public."identity"
+    SET email = 'email.antigo.p2@vsm.invalid'
+    WHERE auth_subject = '00000000-0000-4000-8000-00000000f188';
+
+    PERFORM set_config('request.jwt.claim.sub', v_issuer_a_sub::text, true);
+    PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+    SET LOCAL ROLE authenticated;
+
+    PERFORM public.create_platform_invitation('email.antigo.p2@vsm.invalid', repeat('b', 64), 24);
+    PERFORM public.create_platform_invitation('email.atual.p2@vsm.invalid', repeat('c', 64), 24);
+
+    PERFORM set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-00000000f188', true);
+
+    -- Convite para o e-mail antigo deve ser rejeitado mesmo com public.identity.email desatualizado
+    BEGIN
+        PERFORM public.accept_platform_invitation(repeat('b', 64));
+        RAISE EXCEPTION 'Invitation to former email must be rejected when auth.users.email changed (Codex P2-2)';
+    EXCEPTION
+        WHEN insufficient_privilege THEN
+            NULL;
+    END;
+
+    -- Convite para o e-mail atual em auth.users deve ser aceito e ressincronizar public.identity.email
+    v_accept := public.accept_platform_invitation(repeat('c', 64));
+    IF (v_accept ->> 'status') <> 'accepted' OR (v_accept ->> 'is_consultant')::boolean IS NOT TRUE THEN
+        RAISE EXCEPTION 'Invitation to current auth.users email must succeed (Codex P2-2): %', v_accept;
+    END IF;
+
+    RESET ROLE;
+    IF (
+        SELECT lower(btrim(email))
+        FROM public."identity"
+        WHERE auth_subject = '00000000-0000-4000-8000-00000000f188'
+    ) <> 'email.atual.p2@vsm.invalid' THEN
+        RAISE EXCEPTION 'accept_platform_invitation must keep public.identity.email synchronized (Codex P2-2)';
+    END IF;
 END
 $$;
 
