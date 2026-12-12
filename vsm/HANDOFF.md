@@ -1,7 +1,7 @@
 # Continuidade do desenvolvimento VSM
 
 **Atualizado:** 2026-12-12  
-**Escopo:** desenvolvimento local, dados sintéticos; Constituição **`1.4.0`** (21 princípios), planejamento (`ADR-14`, `OpenAPI 0.2.6`, `R18–R20`) e tarefas (**`48/168`**) sincronizados; Entrega `4.1A` (**`T152`, `T167` e `T153` concluídas e formalmente aceitas em 2026-12-12**; `DP-003` registrada preservando `DP-001` e `DP-002`), pronta para revisão de código, revisão de segurança e versionamento, além da arquitetura definitiva com Northflank para Experimentação Online Restrita.
+**Escopo:** desenvolvimento local + preparação da Trilha de Publicação Online Restrita (branch `feat/vsm-publicacao-restrita` sobre `main` `f1eb701` pós-merge do PR #5); Constituição **`1.4.0`** (21 princípios), tarefas (**`50/168`**); Entrega `4.1A` integrada à `main` (`T152`, `T167`, `T153`); `T111` A, `T038` A, `T084`, `T117` A, `T145`, `T147`, `T148` e `T149` implementados e GREEN aguardando PR/CI da trilha online + aprovação de `T149` + configuração externa `T146` → `T150`.
 
 ## Estado atual
 
@@ -117,10 +117,10 @@ OAuth Google (`T042`), recuperação de senha (`T040, T043`), edição de perfil
 
 ## Tarefas, indicadores de progresso e dependências
 
-- **Tarefas**: **48 de 168 concluídas (28,6%)** e **120 pendentes** *(todas as `47` tarefas concluídas anteriores permanecem integralmente preservadas sem reabertura + **`T153` concluída** com aceite humano explícito da Entrega `4.1A` em 2026-12-12; `T151` e tarefas parciais permanecem abertas `[ ]`)*.
-  - Concluídas: `T001–T015, T022–T025, T029, T039, T041, T045, T047–T050, T059–T065, T133–T140, T142–T144, T152, T153, T167`.
-  - Parcelas concluídas/parciais com tarefa integral aberta `[ ]`: **Parcelas A e B concluídas** e **Parcela C1 parcial (Entrega 4.1)** em `T030`; **Parcela A concluída** em `T027` (`20261211223000_platform_invitations.sql`, mantida aberta para Parcela A2 em `4.1C` e Parcela B em US5); progresso parcial da Entrega 4.1 em `T052`, `T053`, `T057` e `T058` (todas mantidas `[ ]` até conclusão das Entregas `4.2A`/`4.2B`).
-  - Por fase/recorte: Fase 1 `13/13`; Fase 2 `2/8`; Fase 3 `5/17` (`T024` concluída; `T030` com Parcelas A e B concluídas); Fase 4 (US1) `3/8` (parcial); Fase 5 (US2 primeiro consultor) `4/4` (recorte aceito); Recorte 1 (`T133–T138`) `6/6` (concluído e aceito); Fase 6 — US3 / Recorte 4 (`T051–T058`, `T151–T168`) **`3/26`** (`T152`, `T167` e `T153` concluídas e aceitas; `4.1B–4.3` e `T151` pendentes); Fase 7 — US4 / Recortes 2 e 3 (`T059–T065`, `T139`, `T140`) `9/9` (concluídos e aceitos); **Trilha de Publicação Online Restrita (`T142–T150`) `3/9`** (`T142`, `T143`, `T144` concluídas); demais fases `0/69`.
+- **Tarefas**: **50 de 168 concluídas (29,8%)** e **118 pendentes** *(todas as `48` tarefas concluídas anteriores preservadas sem reabertura + **`T145` e `T147` concluídas**; Parcelas A concluídas em `T111`, `T038` e `T117`; `T084`, `T148` e `T149` implementados/GREEN aguardando CI remoto, 1º deploy real e aprovação humana explícita)*.
+  - Concluídas: `T001–T015, T022–T025, T029, T039, T041, T045, T047–T050, T059–T065, T133–T140, T142–T145, T147, T152, T153, T167`.
+  - Parcelas concluídas/parciais com tarefa integral aberta `[ ]`: **Parcelas A e B concluídas** e **Parcela C1 parcial (Entrega 4.1)** em `T030`; **Parcela A concluída** em `T027`, `T038`, `T111` e `T117`; progresso parcial da Entrega 4.1 em `T052`, `T053`, `T057` e `T058`.
+  - Por fase/recorte: Fase 1 `13/13`; Fase 2 `2/8`; Fase 3 `5/17`; Fase 4 (US1) `3/8`; Fase 5 (US2) `4/4`; Recorte 1 (`T133–T138`) `6/6`; Fase 6 — US3 / Recorte 4 (`T051–T058`, `T151–T168`) **`3/26`**; Fase 7 — US4 (`T059–T065`, `T139`, `T140`) `9/9`; **Trilha de Publicação Online Restrita (`T142–T150`) `5/9`** (`T142`, `T143`, `T144`, `T145`, `T147` concluídas; `T148` e `T149` prontas aguardando aprovação/execução online; `T146` e `T150` aguardando ação externa/go-live); demais fases `0/69`.
 - **Checklist de requisitos**: **49 de 58 (84,5%)** atendidos — 9 pendentes preservados (`AMB-01`–`AMB-10` decididas; planejamento técnico e tarefas sincronizados à Constituição `1.4.0`, `ADR-14`, `OpenAPI 0.2.6` e `R18–R20`; `SUC-01`–`SUC-03` mantidas para US10; `L64` mantida aberta até revisão integral WCAG 2.2 AA `T121`).
 - **Critérios de aceitação (`spec.md`)**: **120** no total (`85` originais + `35` das emendas/esclarecimentos 2026-12-12; `124 FR`, `41 NFR`, `27 SC`, `21` Princípios) — aceites humanos anteriores integralmente preservados; `AC86`–`AC120` rastreados às Entregas `4.1A`–`4.3` e US10 (`AC103`).
 - **Achados de `/speckit-analyze`**:

@@ -1,0 +1,240 @@
+name: VSM Controlled Deploy (Online Restricted)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_restricted_mode:
+        description: "Confirme 'online-restricted' (proibida abertura comercial sem aprovacao definitiva)"
+        required: true
+        type: choice
+        options:
+          - online-restricted
+      skip_backend_trigger:
+        description: "Pular disparo API do Northflank (usar se o deploy do servico foi acionado manualmente no painel)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: vsm-deploy-online-restricted
+  cancel-in-progress: false
+
+jobs:
+  pre-deploy-gates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: online-restricted
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Restrict controlled deploy to main branch
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "Deploy controlado permitido exclusivamente a partir da branch main." >&2
+            exit 1
+          fi
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+
+      - name: Verify VSM CI passed for target SHA (T147)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_SHA: ${{ github.sha }}
+          REPO_SLUG: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.request
+
+          repo = os.environ["REPO_SLUG"]
+          sha = os.environ["TARGET_SHA"]
+          token = os.environ["GH_TOKEN"]
+          url = f"https://api.github.com/repos/{repo}/actions/workflows/vsm-ci.yml/runs?head_sha={sha}&per_page=10"
+          req = urllib.request.Request(
+              url,
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {token}",
+                  "X-GitHub-Api-Version": "2022-11-28",
+              },
+          )
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              data = json.loads(resp.read().decode("utf-8"))
+          runs = data.get("workflow_runs", [])
+          passed = [
+              r for r in runs
+              if r.get("status") == "completed" and r.get("conclusion") == "success"
+          ]
+          if not passed:
+              print(
+                  f"DEPLOY_BLOCKED: Nenhuma execucao verde do VSM CI encontrada para SHA {sha}.",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          print(f"VSM_CI_VERIFIED: run_id={passed[0]['id']} sha={sha}")
+          PY
+
+      - name: Run repository secret scan (T084)
+        run: python3 vsm/scripts/security/secret_scan.py
+
+      - name: Verify zero-cost free limits gate (T117 Parcela A)
+        env:
+          VSM_GATE_NORTHFLANK_PLAN: ${{ vars.VSM_GATE_NORTHFLANK_PLAN }}
+          VSM_GATE_NORTHFLANK_COMPUTE_PLAN: ${{ vars.VSM_GATE_NORTHFLANK_COMPUTE_PLAN }}
+          VSM_GATE_NORTHFLANK_SERVICES: ${{ vars.VSM_GATE_NORTHFLANK_SERVICES }}
+          VSM_GATE_NORTHFLANK_VOLUMES: ${{ vars.VSM_GATE_NORTHFLANK_VOLUMES }}
+          VSM_GATE_NORTHFLANK_ADDONS: ${{ vars.VSM_GATE_NORTHFLANK_ADDONS }}
+          VSM_GATE_NORTHFLANK_EGRESS_GATEWAY: ${{ vars.VSM_GATE_NORTHFLANK_EGRESS_GATEWAY }}
+          VSM_GATE_NORTHFLANK_AUTO_CI: ${{ vars.VSM_GATE_NORTHFLANK_AUTO_CI }}
+          VSM_GATE_BILLING_ALERTS: ${{ vars.VSM_GATE_BILLING_ALERTS }}
+          VSM_GATE_SUPABASE_PLAN: ${{ vars.VSM_GATE_SUPABASE_PLAN }}
+          VSM_GATE_CLOUDFLARE_PLAN: ${{ vars.VSM_GATE_CLOUDFLARE_PLAN }}
+          VSM_GATE_COMMERCIAL_AUTHORIZED: ${{ vars.VSM_GATE_COMMERCIAL_AUTHORIZED }}
+        run: python3 vsm/scripts/publication/check_free_limits.py --require-explicit-env
+
+  apply-migrations:
+    needs: pre-deploy-gates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: online-restricted
+    defaults:
+      run:
+        working-directory: vsm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: vsm/.nvmrc
+      - name: Apply incremental Supabase migrations without reset (T147)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$SUPABASE_DB_PASSWORD" ] || [ -z "$SUPABASE_PROJECT_REF" ]; then
+            echo "Credenciais/variaveis do Supabase online ausentes no Environment online-restricted." >&2
+            exit 1
+          fi
+          npx --yes supabase@3.5.0 link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+          npx --yes supabase@3.5.0 db push --include-all
+
+  deploy-backend:
+    needs: apply-migrations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: online-restricted
+    steps:
+      - name: Trigger controlled Northflank build and deploy for target SHA (T147)
+        if: ${{ !inputs.skip_backend_trigger }}
+        env:
+          NORTHFLANK_API_TOKEN: ${{ secrets.NORTHFLANK_API_TOKEN }}
+          NORTHFLANK_PROJECT_ID: ${{ vars.NORTHFLANK_PROJECT_ID }}
+          NORTHFLANK_SERVICE_ID: ${{ vars.NORTHFLANK_SERVICE_ID }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.request
+
+          token = os.environ.get("NORTHFLANK_API_TOKEN", "").strip()
+          project_id = os.environ.get("NORTHFLANK_PROJECT_ID", "").strip()
+          service_id = os.environ.get("NORTHFLANK_SERVICE_ID", "").strip()
+          sha = os.environ["TARGET_SHA"]
+
+          if not (token and project_id and service_id):
+              print(
+                  "Variaveis/segredos Northflank ausentes no Environment online-restricted.",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          url = f"https://api.northflank.com/v1/projects/{project_id}/services/{service_id}/build"
+          payload = json.dumps({"sha": sha}).encode("utf-8")
+          req = urllib.request.Request(
+              url,
+              data=payload,
+              method="POST",
+              headers={
+                  "Authorization": f"Bearer {token}",
+                  "Content-Type": "application/json",
+              },
+          )
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              print(f"NORTHFLANK_BUILD_TRIGGERED: status={resp.status} sha={sha[:7]}")
+          PY
+
+  deploy-frontend:
+    needs: apply-migrations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: online-restricted
+    defaults:
+      run:
+        working-directory: vsm/frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: vsm/.nvmrc
+          cache: npm
+          cache-dependency-path: vsm/frontend/package-lock.json
+      - run: npm ci
+      - name: Build production frontend bundle
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_API_BASE_URL: ${{ vars.VSM_BACKEND_URL }}
+          VITE_APP_VERSION: ${{ github.sha }}
+        run: npm run build
+      - name: Deploy dist to Cloudflare Pages Free (T147)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$CLOUDFLARE_PAGES_PROJECT_NAME" ]; then
+            echo "Variaveis/segredos Cloudflare Pages ausentes no Environment online-restricted." >&2
+            exit 1
+          fi
+          npx --yes wrangler@4 pages deploy dist \
+            --project-name="$CLOUDFLARE_PAGES_PROJECT_NAME" \
+            --branch=main
+
+  post-deploy-smoke:
+    needs: [deploy-backend, deploy-frontend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: online-restricted
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check httpx
+      - name: Run real read-only post-deploy smoke checks (T148)
+        env:
+          VSM_FRONTEND_URL: ${{ vars.VSM_FRONTEND_URL }}
+          VSM_BACKEND_URL: ${{ vars.VSM_BACKEND_URL }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          for attempt in $(seq 1 12); do
+            if python3 vsm/scripts/publication/smoke_online.py \
+              --frontend-url "$VSM_FRONTEND_URL" \
+              --backend-url "$VSM_BACKEND_URL" \
+              --expected-version "$TARGET_SHA"; then
+              exit 0
+            fi
+            echo "Aguardando propagacao do deploy (tentativa ${attempt}/12)..."
+            sleep 10
+          done
+          exit 1

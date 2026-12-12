@@ -4,8 +4,11 @@ from typing import Annotated, Any
 from uuid import UUID
 
 import httpx
-from fastapi import FastAPI, Header, HTTPException, status
+from fastapi import APIRouter, FastAPI, Header, HTTPException, status
 from pydantic import BaseModel, ConfigDict
+
+from app.core.security import apply_security_middlewares
+from app.observability.logging import configure_safe_logging
 
 from app.services.client_service import (
     ClientCreateRequest,
@@ -43,7 +46,15 @@ from app.services.platform_invitation_service import (
 )
 
 
-app = FastAPI(title="VSM Backend", version="0.1.0")
+router = APIRouter()
+
+
+def create_app() -> FastAPI:
+    configure_safe_logging()
+    application = FastAPI(title="VSM Backend", version="0.1.0")
+    apply_security_middlewares(application)
+    application.include_router(router)
+    return application
 
 
 class InitialConsultantRequest(BaseModel):
@@ -163,9 +174,13 @@ def _rpc(
         ) from None
 
 
-@app.get("/health")
+@router.get("/health")
 def health() -> dict[str, str]:
-    version = os.getenv("VSM_APP_VERSION", "").strip() or "dev"
+    version = (
+        os.getenv("VSM_APP_VERSION", "").strip()
+        or os.getenv("NF_GIT_SHA", "").strip()
+        or "dev"
+    )
     environment = os.getenv("VSM_ENV", "").strip() or "development"
     return {
         "status": "ok",
@@ -174,7 +189,7 @@ def health() -> dict[str, str]:
     }
 
 
-@app.get("/api/consultant/setup-status")
+@router.get("/api/consultant/setup-status")
 def setup_status() -> dict[str, bool]:
     url, anon_key = _supabase_configuration()
     available = _rpc(
@@ -192,7 +207,7 @@ def setup_status() -> dict[str, bool]:
     return {"available": available}
 
 
-@app.get("/api/session")
+@router.get("/api/session")
 def session(authorization: Annotated[str | None, Header()] = None) -> dict[str, Any]:
     token = _request_access_token(authorization)
     url, anon_key = _supabase_configuration()
@@ -212,7 +227,7 @@ def session(authorization: Annotated[str | None, Header()] = None) -> dict[str, 
     return result
 
 
-@app.post(
+@router.post(
     "/api/consultant/initial",
     status_code=status.HTTP_201_CREATED,
 )
@@ -252,7 +267,7 @@ def configure_initial_consultant(
     return {"status": "consultant_created"}
 
 
-@app.get("/api/clients", response_model=ClientListResponse)
+@router.get("/api/clients", response_model=ClientListResponse)
 def list_clients(
     authorization: Annotated[str | None, Header()] = None,
 ) -> ClientListResponse:
@@ -262,7 +277,7 @@ def list_clients(
     return list_authorized_clients(url=url, anon_key=anon_key, access_token=token)
 
 
-@app.post(
+@router.post(
     "/api/clients",
     status_code=status.HTTP_201_CREATED,
     response_model=ClientResponse,
@@ -282,7 +297,7 @@ def create_client(
     )
 
 
-@app.get("/api/clients/{client_id}", response_model=ClientResponse)
+@router.get("/api/clients/{client_id}", response_model=ClientResponse)
 def get_client(
     client_id: UUID,
     authorization: Annotated[str | None, Header()] = None,
@@ -298,7 +313,7 @@ def get_client(
     )
 
 
-@app.patch("/api/clients/{client_id}", response_model=ClientResponse)
+@router.patch("/api/clients/{client_id}", response_model=ClientResponse)
 def update_client(
     client_id: UUID,
     request: ClientUpdateRequest,
@@ -316,7 +331,7 @@ def update_client(
     )
 
 
-@app.get("/api/journeys", response_model=JourneyListResponse)
+@router.get("/api/journeys", response_model=JourneyListResponse)
 def list_journeys(
     client_id: UUID | None = None,
     authorization: Annotated[str | None, Header()] = None,
@@ -332,7 +347,7 @@ def list_journeys(
     )
 
 
-@app.post(
+@router.post(
     "/api/journeys",
     status_code=status.HTTP_201_CREATED,
     response_model=JourneyResponse,
@@ -352,7 +367,7 @@ def create_journey(
     )
 
 
-@app.get("/api/journeys/{journey_id}", response_model=JourneyResponse)
+@router.get("/api/journeys/{journey_id}", response_model=JourneyResponse)
 def get_journey(
     journey_id: UUID,
     authorization: Annotated[str | None, Header()] = None,
@@ -368,7 +383,7 @@ def get_journey(
     )
 
 
-@app.patch("/api/journeys/{journey_id}", response_model=JourneyResponse)
+@router.patch("/api/journeys/{journey_id}", response_model=JourneyResponse)
 def update_journey(
     journey_id: UUID,
     request: JourneyUpdateRequest,
@@ -386,7 +401,7 @@ def update_journey(
     )
 
 
-@app.get(
+@router.get(
     "/api/invitations/platform",
     response_model=PlatformInvitationListResponse,
 )
@@ -403,7 +418,7 @@ def list_platform_invitations(
     )
 
 
-@app.post(
+@router.post(
     "/api/invitations/platform",
     status_code=status.HTTP_201_CREATED,
     response_model=PlatformInvitationCreatedResponse,
@@ -423,7 +438,7 @@ def create_platform_invitation(
     )
 
 
-@app.post(
+@router.post(
     "/api/invitations/platform/{invitation_id}/revoke",
     response_model=PlatformInvitationResponse,
 )
@@ -442,7 +457,7 @@ def revoke_platform_invitation(
     )
 
 
-@app.post(
+@router.post(
     "/api/invitations/platform/preview",
     response_model=PlatformInvitationPreviewResponse,
 )
@@ -457,7 +472,7 @@ def preview_platform_invitation(
     )
 
 
-@app.post(
+@router.post(
     "/api/invitations/platform/accept",
     response_model=PlatformInvitationAcceptResponse,
 )
@@ -474,3 +489,6 @@ def accept_platform_invitation(
         anon_key=anon_key,
         access_token=token,
     )
+
+
+app = create_app()

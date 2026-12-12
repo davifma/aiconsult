@@ -1,16 +1,19 @@
 name: VSM CI
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "vsm/**"
       - ".github/workflows/vsm-ci.yml"
+      - ".github/workflows/vsm-deploy.yml"
   push:
     branches:
       - main
     paths:
       - "vsm/**"
       - ".github/workflows/vsm-ci.yml"
+      - ".github/workflows/vsm-deploy.yml"
 
 permissions:
   contents: read
@@ -20,6 +23,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  secret-scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Run repository secret scan (T084)
+        run: python3 vsm/scripts/security/secret_scan.py
+
   frontend:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

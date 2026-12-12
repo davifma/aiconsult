@@ -76,7 +76,7 @@ type SetupStatus = {
   available: boolean;
 };
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "";
+const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
 const SESSION_EXPIRY_SKEW_MS = 30_000;
 const TRANSIENT_SESSION_STATUSES = new Set([502, 503, 504]);
 const TRANSIENT_RETRY_DELAYS_MS = [250, 500];
