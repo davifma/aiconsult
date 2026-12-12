@@ -8,6 +8,8 @@
 
 **Atualização de hospedagem e publicação (Northflank)**: 2026-12-11 — substituição aprovada do Render pelo **Northflank** como plataforma definitiva do backend Python/FastAPI (em container Docker portável), definição dos dois ambientes operacionais iniciais (`DEV` local e ambiente online definitivo inicialmente restrito à equipe), estratégia de publicação contínua e sequência mínima até a primeira publicação com custo mensal zero priorizado.
 
+**Sincronização de planejamento (Constituição 1.3.0)**: 2026-12-11 — incorporação da obrigatoriedade de revisão arquitetural proporcional diante de falhas nos Princípios II e XIX (`INC-004`), preservando integralmente as decisões arquiteturais, técnicas e de negócio aprovadas.
+
 **Especificação**: [spec.md](./spec.md)
 
 **Status da especificação**: aprovada pelo responsável pelo produto para início do planejamento técnico.
@@ -76,7 +78,7 @@ GATE antes da implementação. Reavaliação obrigatória após o desenho.
 | Princípio | Aplicável | Decisão de planejamento | Evidência esperada | Verificação |
 |---|---|---|---|---|
 | I. Especificação antes da implementação | Sim | O plano deriva exclusivamente da especificação aprovada | Matriz FR/AC → dados → contratos → testes | Revisão de rastreabilidade |
-| II. Testes | Sim | Test-first, Vitest, Playwright e Pytest; exceções documentadas | Suites executáveis e cobertura de cenários negativos | CI e relatório de testes |
+| II. Testes | Sim | Test-first, Vitest, Playwright e Pytest; exceções documentadas; diante de falhas, regressão cobrindo a falha original e cenários relacionados da mesma classe, reconhecendo que testes automatizados isolados não comprovam consistência arquitetural (Constituição 1.3.0) | Suites executáveis, cobertura de cenários negativos e regressão vinculada à revisão arquitetural | CI, relatório de testes e registro de revisão arquitetural |
 | III. Mudanças pequenas e revisáveis | Sim | Incrementar fundações sem funcionalidades metodológicas | Commits posteriores por história; revisão de escopo | Análise de diff e plano de tarefas |
 | IV. Observabilidade | Sim | Logs estruturados sem dados pessoais desnecessários | Registro de eventos relevantes e testes de vazamento | Teste de logs e auditoria |
 | V. Segurança | Sim | Backend autoriza toda operação, RLS como defesa adicional | Matrizes RLS e testes positivos/negativos | Supabase test db e testes backend |
@@ -93,7 +95,7 @@ GATE antes da implementação. Reavaliação obrigatória após o desenho.
 | XVI. Internacionalização | Sim | i18next, pt-BR padrão, catálogos, fallback e formatos regionais | Catálogos e testes i18n | Unit/integration/e2e i18n |
 | XVII. Privacidade | Sim | Política central futura como condição de publicação, minimização e segurança desde agora | Matriz de dados e retenção, políticas RLS | Revisão de segurança, LGPD e testes |
 | XVIII. Identidade Visual e Coerência Semântica | Sim | Design Tokens centralizados com paleta institucional (`#3997F0` como referência principal), variantes acessíveis WCAG 2.2 AA, cores independentes para estados funcionais e evolução incremental do Design System somente para interface existente e Clientes/Jornadas (Alpha proMpto fora de escopo neste incremento sem impedimento estrutural) | Arquivo central de tokens, primitivos reutilizáveis sob demanda, razão de contraste ≥ 4,5:1 / ≥ 3,0:1 e ausência de cores legadas dispersas | Testes unitários de contraste/tokens (Vitest), verificação E2E de foco/teclado/ARIA/responsividade (Playwright) e revisão manual de acessibilidade e coerência visual |
-| XIX. Aceite Incremental e Continuidade do Desenvolvimento | Sim | Decomposição em recortes verticais pequenos e aceitáveis independentemente (1. Design Tokens + adequação visual da UI existente; 2. Clientes; 3. Jornadas), classificação proporcional em 3 níveis, continuidade em `AGENTS.md`/`HANDOFF.md`/`TEST-STATUS.md`/`TECHNICAL-DEBT.md`, uso das 9 skills oficiais sem modificação e convergência integral antes do encerramento | Registros de aceite humano por recorte, evidências automatizadas/manuais proporcionais e relatório `/speckit-converge` | Revisão de rastreabilidade, controle de regressão seletiva e verificação `/speckit-converge` |
+| XIX. Aceite Incremental e Continuidade do Desenvolvimento | Sim | Decomposição em recortes verticais pequenos e aceitáveis independentemente (1. Design Tokens + adequação visual da UI existente; 2. Clientes; 3. Jornadas; 4. Convites de consultores), classificação proporcional em 3 níveis, revisão arquitetural obrigatória e proporcional diante de falhas em qualquer componente (sem exigir refatoração quando a arquitetura for adequada e vedado o acúmulo de correções pontuais sem avaliação arquitetural — Constituição 1.3.0), continuidade em `AGENTS.md`/`HANDOFF.md`/`TEST-STATUS.md`/`TECHNICAL-DEBT.md`, uso das 9 skills oficiais sem modificação e convergência integral antes do encerramento | Registros de aceite humano por recorte, decisões de revisão arquitetural diante de falhas, evidências automatizadas/manuais proporcionais e relatório `/speckit-converge` | Revisão de rastreabilidade, revisão arquitetural diante de falhas, controle de regressão seletiva e verificação `/speckit-converge` |
 
 Nenhuma exceção foi aprovada. Evidências futuras não são declaradas existentes.
 
@@ -163,6 +165,7 @@ A execução das próximas entregas seguirá três recortes verticais pequenos, 
 
 - Priorizar exclusivamente as nove skills oficiais do Spec Kit (`.agents/skills/speckit-*`), sem modificá-las e sem criar skill personalizada de aceite incremental.
 - Classificar pendências de forma proporcional em: (1) impedimentos reais para a entrega atual, (2) dívidas técnicas que permitem continuidade (preservando as dívidas locais já registradas e a situação conhecida do pipeline remoto `VSM CI`) e (3) requisitos obrigatórios antes da publicação.
+- Diante de qualquer falha identificada (em desenvolvimento, testes automatizados/exploratórios, Code Review ou uso), em qualquer componente (frontend, backend, banco de dados, integrações, segurança, infraestrutura ou agentes de IA), executar revisão arquitetural proporcional (8 passos previstos na Constituição 1.3.0, Princípios II e XIX): tratar a causa raiz sem acumular correções pontuais não avaliadas, admitindo correção localizada quando a arquitetura existente se mostrar adequada e cobrindo a falha original e cenários relacionados em testes de regressão.
 - Atualizar seletivamente `tasks.md`, `HANDOFF.md`, `TEST-STATUS.md` e `TECHNICAL-DEBT.md` ao final de cada recorte, mantendo aceite funcional, versionamento, CI e publicação como eventos distintos.
 - Executar `/speckit-converge` antes do encerramento definitivo do incremento `001-fundacao-colaborativa`.
 
@@ -213,7 +216,7 @@ Nenhuma exceção constitucional está registrada como aceita. O produto deve ap
 - A política central de retenção permanece pendente e bloqueia publicação real.
 - Os planos gratuitos (`Cloudflare Pages Free`, `Northflank Developer Sandbox` e `Supabase Free`) foram verificados em documentação oficial e **não** são considerados garantia de produção ou uso comercial.
 - O backend em container Docker portável no Northflank evita dependências proprietárias desnecessárias e suporta ampliação in-place para futuro processamento agêntico.
-- O Constitution Check contempla integralmente os 19 princípios da Constituição 1.2.0.
+- O Constitution Check contempla integralmente os 19 princípios da Constituição 1.3.0 (incluindo a obrigatoriedade de revisão arquitetural proporcional diante de falhas nos Princípios II e XIX, preservando a conformidade histórica ratificada sob a versão 1.2.0).
 - O Design System incremental centraliza tokens e primitivos apenas para a UI existente e Clientes/Jornadas, sem antecipar componentes de incrementos futuros e sem novas dependências obrigatórias.
 - A estratégia de testes diferencia verificações automatizadas e manuais de WCAG 2.2 nível AA e respeita a não repetição injustificada de testes aprovados.
 - Os três recortes planejados preservam o aceite funcional da primeira entrega, mantêm as pendências registradas (incluindo o CI remoto) e preveem convergência integral antes do encerramento do incremento.

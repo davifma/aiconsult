@@ -273,7 +273,7 @@ Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
 | Princípio | Tarefas de conformidade |
 |---|---|
 | I | T001-T125 |
-| II | T005-T007, T014-T125 |
+| II | T005-T007, T014-T125, T133-T151 (test-first + regressão de falha original e cenários relacionados; aprovação isolada de testes não comprova consistência arquitetural — Constituição 1.3.0) |
 | III | T001-T125 |
 | IV | T038, T083, T122 |
 | V | T011, T029-T033, T107 |
@@ -290,9 +290,9 @@ Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
 | XVI | T008-T009, T034, T113 |
 | XVII | T010, T079-T084, T114-T131, T149 |
 | XVIII | T003, T061, T065, T121, T133-T140 |
-| XIX | T039-T050, T059-T065, T106, T124-T125, T138-T141, T150-T151 |
+| XIX | T039-T050, T059-T065, T106, T124-T125, T138-T141, T150-T151 (inclui revisão arquitetural obrigatória e proporcional diante de falhas em qualquer componente — Constituição 1.3.0) |
 
-## Requisitos transversais da emenda 1.2.0 — VIS-001 a VIS-004 e INC-001 a INC-003
+## Requisitos transversais das emendas 1.2.0 e 1.3.0 — VIS-001 a VIS-004 e INC-001 a INC-004
 
 | ID | Requisitos relacionados | Tarefas efetivas | Evidência esperada |
 |---|---|---|---|
@@ -303,3 +303,4 @@ Cada AC abaixo possui pelo menos uma tarefa ou procedimento específico.
 | INC-001 | NFR-027, AC83, SC-019 | T039-T050, T059-T065, T138, T139, T140 | Recortes verticais pequenos com evidências proporcionais e aceite humano independente |
 | INC-002 | NFR-028, AC84 | T106, T110, T138, T139, T140 | Classificação proporcional em 3 níveis (preservando `VSM CI` como dívida local) e regressão seletiva |
 | INC-003 | NFR-029, NFR-030, AC85, SC-020 | T124, T125, T138, T139, T140, T141 | Continuidade independente do agente, 9 skills oficiais preservadas e convergência integral (`/speckit-converge`) |
+| INC-004 | Princípios II e XIX (Constituição 1.3.0) | T039-T151 (transversal a toda correção de falha) | Revisão arquitetural proporcional registrada (8 passos, sem exigir refatoração injustificada), vedação ao acúmulo de correções pontuais e testes de regressão da falha original e cenários relacionados |

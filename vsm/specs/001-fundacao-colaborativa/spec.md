@@ -10,6 +10,8 @@
 
 **Emenda transversal (Constituição 1.2.0)**: 2026-12-10 — incorporação dos requisitos transversais dos Princípios XVIII e XIX, preservando integralmente requisitos, identificadores, decisões de negócio, evidências e aceites anteriores.
 
+**Sincronização constitucional (Constituição 1.3.0)**: 2026-12-11 — alinhamento aos Princípios II e XIX quanto à obrigatoriedade de revisão arquitetural proporcional diante de falhas (`INC-004`), sem alterar requisitos funcionais, regras de negócio, critérios de aceitação aprovados ou evidências históricas anteriores.
+
 ## Clarifications
 
 ### Session 2026-12-09
@@ -586,6 +588,7 @@ legítima e testar a inexistência de sucessor elegível.
 | INC-001 | Entregas verticais incrementais com critérios de aceite identificáveis, evidências proporcionais e aprovação humana explícita | Aplicável | Decomposição por recortes verticais com evidências automatizadas/manuais e aprovação explícita, preservando o aceite da primeira entrega e diferenciando-o de conclusão integral | Registro de evidências e aceite nos artefatos e documentos de continuidade |
 | INC-002 | Classificação proporcional de pendências e não repetição injustificada de testes aprovados | Aplicável | Separação em impedimentos reais, dívidas técnicas que permitem continuidade e requisitos pré-publicação, mantendo conformidade constitucional no escopo em execução | Revisão dos documentos de continuidade e histórico de verificações |
 | INC-003 | Continuidade independente do agente, priorização das nove skills oficiais do Spec Kit e convergência integral | Aplicável | Repositório versionado e documentos de continuidade alinhados aos artefatos do Spec Kit, sem modificar skills oficiais e com verificação de convergência integral antes do encerramento | Auditoria documental e execução da verificação de convergência integral |
+| INC-004 | Revisão arquitetural obrigatória e proporcional diante de falhas (Princípios II e XIX — Constituição 1.3.0), sem exigir refatoração sem justificativa técnica | Aplicável | Toda falha identificada (desenvolvimento, testes automatizados/exploratórios, Code Review ou uso) em qualquer componente passa pelos 8 passos de revisão arquitetural proporcional, vedado o acúmulo de correções pontuais sem avaliação arquitetural e reconhecida a insuficiência isolada de testes automatizados para comprovar consistência arquitetural | Testes de regressão para a falha original e cenários relacionados + registro das decisões arquiteturais e evidências de validação |
 
 ## Critérios de aceitação mínimos
 
