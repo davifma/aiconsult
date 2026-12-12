@@ -61,7 +61,12 @@
 - [x] Aplicação da identidade visual contempla expressamente a adequação incremental da interface existente e as próximas funcionalidades de clientes e jornadas, mantendo fora de escopo os mapas e tipos de uso do Alpha proMpto sem impedimento estrutural.
 - [x] Requisitos e critérios de aceite incremental com aprovação humana, classificação proporcional de pendências, continuidade independente do agente e convergência integral estão especificados (`NFR-027` a `NFR-030`, `INC-001` a `INC-003`, `AC83` a `AC85`, `SC-019`, `SC-020`).
 - [x] Planejamento técnico (`plan.md`), tarefas (`tasks.md`) e contratos de rastreabilidade/testes foram adequados à Constituição 1.2.0 e validados em análise de consistência (`/speckit-analyze`).
-- [ ] Verificações de Design Tokens e acessibilidade WCAG 2.2 nível AA executadas e aprovadas sobre a interface existente adequada (Recorte 1, `T133–T138` em 2026-12-10) e sobre o gerenciamento de clientes (Recorte 2, `T139` em 2026-12-10); ainda pendentes sobre jornadas (Recorte 3, `T140`) e revisão integral (`T121`).
+- [ ] Verificações de Design Tokens e acessibilidade WCAG 2.2 nível AA executadas e aprovadas sobre a interface existente adequada (Recorte 1, `T133–T138` em 2026-12-10), sobre o gerenciamento de clientes (Recorte 2, `T139` em 2026-12-10) e sobre o gerenciamento de jornadas (Recorte 3, `T140` em 2026-12-11); ainda pendentes sobre telas futuras e revisão integral (`T121`).
+
+## Emenda constitucional 1.3.0 — Revisão arquitetural obrigatória diante de falhas (Princípios II e XIX, 2026-12-11)
+
+- [x] Aplicabilidade constitucional (`INC-004`) e critérios de revisão arquitetural proporcional diante de falhas (8 passos, aplicáveis a todos os componentes e origens de falha) sincronizados em `spec.md`, `plan.md`, `tasks.md` e `contracts/traceability-matrix.md`, sem alterar requisitos funcionais, regras de negócio, critérios de aceitação aprovados ou evidências históricas anteriores.
+- [x] Distinção explícita registrada de que a revisão arquitetural é obrigatória e a refatoração não (correções localizadas permanecem aceitáveis quando a arquitetura for adequada), vedado o acúmulo de correções pontuais sem avaliação arquitetural e reconhecida a insuficiência isolada de testes automatizados para comprovar consistência arquitetural.
 
 ## Notes
 

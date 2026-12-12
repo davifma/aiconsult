@@ -2,7 +2,7 @@
 
 **Entrada**: spec.md, plan.md, data-model.md, research.md, deployment.md e contracts/
 
-**Constituição**: Constituição 1.2.0. Princípios I-XIX são gates.
+**Constituição**: Constituição 1.3.0 (preservando evidências históricas ratificadas sob as versões 1.0.0, 1.1.0 e 1.2.0). Princípios I-XIX são gates.
 
 **Ciclo obrigatório**:
 
@@ -12,6 +12,7 @@
 
 Nenhuma implementação comportamental pode preceder seu teste correspondente.
 Configuração de ferramentas e infraestrutura não representa implementação comportamental.
+Diante de qualquer falha identificada (em desenvolvimento, testes automatizados/exploratórios, Code Review ou uso, em qualquer componente), aplicar revisão arquitetural proporcional obrigatória (Princípios II e XIX — Constituição 1.3.0): investigar causa raiz, revisar arquitetura e interações do componente afetado, identificar cenários relacionados da mesma classe, definir correção orientada à causa (correção localizada é aceitável quando a arquitetura for adequada; refatoração não é obrigatória), cobrir falha original e cenários relacionados em testes de regressão e registrar decisões e evidências — vedado o acúmulo de correções pontuais sem avaliação arquitetural.
 
 ## Fase 1: Infraestrutura executável
 
@@ -107,10 +108,10 @@ Evidências manuais e aceite formal (2026-12-10): o responsável pelo produto va
 
 Limites da aprovação (diferenciação explícita): este aceite formal aprova **exclusivamente o primeiro recorte vertical local** (`T039, T041, T045` na Fase 4 e `T047–T050` na Fase 5; critérios `AC1`, `AC4` e validação parcial de `AC25` para e-mail/senha). **Não conclui integralmente as histórias de usuário do incremento**: permanecem pendentes em US1/Fase 4 Google OAuth (`T042`/AC2), recuperação de senha (`T040, T043`/AC3), edição de dados próprios (`T044`/FR-005) e preferências (`T046`), além de convites/delegação/não-herança de clientes/jornadas (`T051–T058`), clientes e jornadas (`T059–T065`), autorização geral (`T030–T032`), exclusão, sucessão, retenção e publicação (`T066–T132`). As migrations anteriores de identidade continuam tendo o histórico de aplicação manual descrito no aceite local; as migrations deste recorte foram aplicadas pela CLI oficial. Nenhum commit ou push foi realizado.
 
-### Indicadores de progresso (2026-12-11 — Constituição 1.2.0 + Trilha de Publicação Northflank)
+### Indicadores de progresso (2026-12-11 — Constituição 1.3.0 + Trilha de Publicação Northflank)
 
 - **Tarefas concluídas**: **45 de 151 (29,8%)** — **106 pendentes** (`38` concluídas preservadas integralmente + **`T024`, `T060`, `T061`, `T063`, `T064`, `T065`, `T140`** concluídas no Recorte 3 — Gerenciamento de jornadas, formalmente aceito em 2026-12-11; **Parcelas A e B concluídas** em `T030`, mantida `[ ]` aberta para Parcela C).
-- **Checklist de requisitos**: **34 de 42 (81,0%)** atendidos — 8 pendentes (`L64` permanece aberta por aguardar revisão integral de acessibilidade WCAG 2.2 AA `T121` e telas futuras).
+- **Checklist de requisitos**: **36 de 44 (81,8%)** atendidos — 8 pendentes preservados (`L64` permanece aberta por aguardar revisão integral de acessibilidade WCAG 2.2 AA `T121` e telas futuras; 2 itens da sincronização constitucional 1.3.0 atendidos).
 - **Critérios de aceitação (`spec.md`)**: **85** no total — `AC1` e `AC4` validados com aceite humano no 1º recorte funcional (`AC25` parcial); `AC77`, `AC78`, `AC81`, `AC82` e parcela da interface existente de `AC79`, `AC80`, `AC83` e `AC84` validados com aceite visual humano no Recorte 1 (`T138`); `AC14`, `AC22` e parcela de clientes de `AC21`, `AC79`, `AC80`, `AC83` e `AC84` validados com aceite humano no Recorte 2 (`T139`); **`AC15`, `AC23`, `AC35`, `AC36`, `AC37`, `AC38` e parcela de jornadas de `AC21`, `AC79`, `AC80`, `AC83` e `AC84` (`AC16` parcial no banco/API/RLS)** validados com evidências automatizadas, integração local real, retestes no navegador e aceite humano explícito no Recorte 3 (`T140`, 2026-12-11); demais critérios e `SC-001–SC-020` pendentes.
 - **Pipeline remoto `VSM CI`**: `F6` / `T013` encerrado em 2026-12-10 (`VSM CI #6`, run `48632643427`, `ff765d1`); **`T143` concluída em 2026-12-11** após merge do PR #1 na `main` (`ccc88f395d13bef38efc595a342c3762d212676a`) e aprovação remota da execução **`VSM CI #10`** (run `48812697365`, jobs `frontend=success` e `backend=success`, incluindo etapa `Validate backend Docker image build (T143): success`).
 
@@ -257,7 +258,7 @@ Ordem test-first: `T060` (RED backend/RLS jornadas) e `T061` Parcela B (RED E2E 
 
 ## Fase 13 - US10 Integração, publicação e rastreabilidade
 
-- [ ] T106 [P] [US10] Atualizar e validar matriz central individual em specs/001-fundacao-colaborativa/contracts/traceability-matrix.md | Princípios XV, XVIII, XIX, NFR-028 | Dep: T039-T105, T133-T140 | Arquivos: specs/001-fundacao-colaborativa/contracts/traceability-matrix.md | Conclusão: 88 FR, 36 NFR, 85 AC, 20 SC, 10 US, 19 princípios, VIS-001 a VIS-004 e INC-001 a INC-003 listados individualmente e rastreados a tarefas efetivas | Evidência: matriz | Testes: contagem
+- [ ] T106 [P] [US10] Atualizar e validar matriz central individual em specs/001-fundacao-colaborativa/contracts/traceability-matrix.md | Princípios II, XV, XVIII, XIX, NFR-028 | Dep: T039-T105, T133-T140 | Arquivos: specs/001-fundacao-colaborativa/contracts/traceability-matrix.md | Conclusão: 88 FR, 36 NFR, 85 AC, 20 SC, 10 US, 19 princípios, VIS-001 a VIS-004 e INC-001 a INC-004 listados individualmente e rastreados a tarefas efetivas | Evidência: matriz | Testes: contagem
 - [ ] T107 [P] [US10] Criar testes RLS/backend cross-profile em backend/tests/integration/security/test_profiles.py | FR-025 a FR-028 | Dep: T029-T031 | Arquivos: backend/tests/integration/security/test_profiles.py | Conclusão: negativa cross-profile/client/journey | Evidência: integration/RLS | Testes: API/RLS
 - [ ] T108 [P] [US10] Criar Playwright integral dos 85 AC em frontend/tests/e2e/foundation.acceptance.spec.ts | AC1-85 | Dep: T039-T103, T133-T140 | Arquivos: frontend/tests/e2e/foundation.acceptance.spec.ts | Conclusão: cada AC possui cenário explícito (incluindo AC77-85 de identidade visual, WCAG 2.2 AA e aceite/continuidade) | Evidência: Playwright | Testes: e2e
 - [ ] T109 [US10] Criar baseline RED integrado em artifacts/test-results/red/ | Princípio II | Dep: T106-T108 | Arquivos: artifacts/test-results/red/ | Conclusão: falhas iniciais de integração registradas | Evidência: relatório RED | Testes: full suite
@@ -310,6 +311,6 @@ Trilha independente voltada a preparar e validar a infraestrutura definitiva (**
 - Os critérios AC1–85 são associados ao teste integrado T108 e às tarefas específicas das histórias e dos recortes (`T133–T141`).
 - Os SC-001–SC-020 possuem método, evidência e tarefa na matriz central.
 - Os 88 FR e 36 NFR possuem uma linha individual na matriz central.
-- Os requisitos transversais `VIS-001`–`VIS-004` e `INC-001`–`INC-003` possuem cobertura individual na matriz central.
+- Os requisitos transversais `VIS-001`–`VIS-004` e `INC-001`–`INC-004` possuem cobertura individual na matriz central.
 - As 10 histórias possuem linha individual na matriz central.
 - Os 19 princípios constitucionais possuem linha individual na matriz central.
