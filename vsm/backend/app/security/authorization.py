@@ -28,6 +28,12 @@ class JourneyAction(StrEnum):
     ADMINISTER = "journey:administer"
 
 
+class PlatformInvitationAction(StrEnum):
+    LIST = "platform_invitation:list"
+    ISSUE = "platform_invitation:issue"
+    REVOKE = "platform_invitation:revoke"
+
+
 @dataclass(frozen=True)
 class AuthorizationContext:
     identity_id: str
@@ -134,4 +140,52 @@ def require_journey_authorization(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=decision.reason or "journey_access_denied",
+        )
+
+
+def authorize_platform_invitation_action(
+    context: AuthorizationContext,
+    action: PlatformInvitationAction,
+    *,
+    issuer_identity_id: str | None = None,
+) -> AuthorizationDecision:
+    """Decide se o contexto autenticado pode listar, emitir ou revogar convites de plataforma.
+
+    Exige perfil de Consultoria ativo e permissão adicional ativa de incluir consultores
+    (FR-007-02, FR-009, FR-031, FR-031A, AC5, AC8). Na revogação manual, exige ainda que
+    o ator seja o próprio emissor do convite quando conhecido.
+    """
+    if not context.identity_id or not context.is_active_consultant:
+        return AuthorizationDecision(allowed=False, reason="consultant_profile_required")
+
+    if not context.can_invite_consultants:
+        return AuthorizationDecision(
+            allowed=False, reason="inclusion_permission_required"
+        )
+
+    if action == PlatformInvitationAction.REVOKE and issuer_identity_id is not None:
+        if issuer_identity_id != context.identity_id:
+            return AuthorizationDecision(
+                allowed=False, reason="invitation_issuer_required"
+            )
+
+    return AuthorizationDecision(allowed=True)
+
+
+def require_platform_invitation_authorization(
+    context: AuthorizationContext,
+    action: PlatformInvitationAction,
+    *,
+    issuer_identity_id: str | None = None,
+) -> None:
+    """Impõe a decisão de autorização de convite de plataforma, lançando HTTP 403 quando negada."""
+    decision = authorize_platform_invitation_action(
+        context,
+        action,
+        issuer_identity_id=issuer_identity_id,
+    )
+    if not decision.allowed:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=decision.reason or "inclusion_permission_required",
         )

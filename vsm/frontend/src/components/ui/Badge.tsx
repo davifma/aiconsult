@@ -3,7 +3,7 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "../../lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-2 rounded-[var(--vsm-radius-md)] border px-3.5 py-2.5 text-sm font-medium leading-5",
+  "inline-flex max-w-full items-center gap-2 rounded-[var(--vsm-radius-md)] border px-3.5 py-2.5 text-sm font-medium leading-5",
   {
     variants: {
       tone: {
@@ -35,7 +35,7 @@ export function Badge({ tone, icon, className, children, ...props }: BadgeProps)
   return (
     <div className={cn(badgeVariants({ tone }), className)} {...props}>
       {icon && <span className="shrink-0">{icon}</span>}
-      <span>{children}</span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
     </div>
   );
 }

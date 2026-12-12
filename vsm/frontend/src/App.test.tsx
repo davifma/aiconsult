@@ -7,6 +7,8 @@ import App from "./App";
 const mockAuth = vi.hoisted(() => ({
   getSession: vi.fn(),
   refreshSession: vi.fn(),
+  signUp: vi.fn(),
+  signInWithPassword: vi.fn(),
   signOut: vi.fn(),
   onAuthStateChange: vi.fn(),
 }));
@@ -20,6 +22,7 @@ vi.mock("./lib/supabase", () => ({
 describe("App", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState({}, "", "/");
     mockAuth.getSession.mockResolvedValue({
       data: { session: null },
       error: null,
@@ -27,6 +30,14 @@ describe("App", () => {
     mockAuth.refreshSession.mockResolvedValue({
       data: { session: null },
       error: new Error("refresh_failed"),
+    });
+    mockAuth.signUp.mockResolvedValue({
+      data: { session: null, user: null },
+      error: null,
+    });
+    mockAuth.signInWithPassword.mockResolvedValue({
+      data: { session: null, user: null },
+      error: null,
     });
     mockAuth.signOut.mockResolvedValue({ error: null });
     mockAuth.onAuthStateChange.mockReturnValue({
@@ -566,5 +577,475 @@ describe("App", () => {
 
     expect(await screen.findByRole("heading", { name: /área da consultoria/i })).toBeInTheDocument();
     expect(sessionCalls).toBe(2);
+  });
+
+  it("T167 / F04a: não trava em processamento indefinido ao rejeitar aceite de convite com e-mail incorreto (inclusive sob StrictMode)", async () => {
+    window.history.replaceState({}, "", "/?invite=synthetic-valid-token-f04-abcdef");
+    mockAuth.getSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "wrong-email-token-f04",
+          expires_at: Math.floor(Date.now() / 1000) + 1800,
+        },
+      },
+      error: null,
+    });
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/consultant/setup-status")) {
+        return { ok: true, status: 200, json: async () => ({ available: false }) };
+      }
+      if (url.endsWith("/api/invitations/platform/preview")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            valid: true,
+            status: "pending",
+            invited_email_hint: "c***@vsm.invalid",
+            expires_at: "2026-12-15T22:00:00+00:00",
+          }),
+        };
+      }
+      if (url.endsWith("/api/session")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            identity: {
+              display_name: "Conta Errada",
+              email: "errado@vsm.invalid",
+            },
+            is_consultant: false,
+            can_invite_consultants: false,
+            setup_available: false,
+          }),
+        };
+      }
+      if (url.endsWith("/api/invitations/platform/accept")) {
+        return {
+          ok: false,
+          status: 403,
+          json: async () => ({ detail: "invitation_recipient_mismatch" }),
+        };
+      }
+      return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+
+    expect(
+      await screen.findByText(/este convite pertence a outro e-mail/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/concluindo aceite do convite/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/configuração inicial concluída/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /encerrar sessão/i })).toBeInTheDocument();
+  });
+
+  it("T167 / F04b: não fica preso indefinidamente em 'Concluindo aceite do convite...' se o efeito for reexecutado enquanto POST /accept está em voo (e-mail incorreto)", async () => {
+    window.history.replaceState({}, "", "/?invite=synthetic-valid-token-f04b-abcdef");
+    let authCallback:
+      | ((event: string, session: { access_token: string; expires_at?: number } | null) => void)
+      | null = null;
+    mockAuth.onAuthStateChange.mockImplementation((callback) => {
+      authCallback = callback;
+      return { data: { subscription: { unsubscribe: vi.fn() } } };
+    });
+    mockAuth.getSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "wrong-email-token-f04b",
+          expires_at: Math.floor(Date.now() / 1000) + 1800,
+        },
+      },
+      error: null,
+    });
+
+    let acceptCallCount = 0;
+    let resolveFirstAccept!: (value: unknown) => void;
+    const firstAcceptPromise = new Promise((resolve) => {
+      resolveFirstAccept = resolve;
+    });
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/consultant/setup-status")) {
+        return { ok: true, status: 200, json: async () => ({ available: false }) };
+      }
+      if (url.endsWith("/api/invitations/platform/preview")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            valid: true,
+            status: "pending",
+            invited_email_hint: "c***@vsm.invalid",
+            expires_at: "2026-12-15T22:00:00+00:00",
+          }),
+        };
+      }
+      if (url.endsWith("/api/session")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            identity: { display_name: "Conta Errada", email: "errado@vsm.invalid" },
+            is_consultant: false,
+            can_invite_consultants: false,
+            setup_available: false,
+          }),
+        };
+      }
+      if (url.endsWith("/api/invitations/platform/accept")) {
+        acceptCallCount += 1;
+        if (acceptCallCount === 1) {
+          return firstAcceptPromise as Promise<Response>;
+        }
+        return {
+          ok: false,
+          status: 403,
+          json: async () => ({ detail: "invitation_recipient_mismatch" }),
+        };
+      }
+      return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { rerender } = render(<App />);
+
+    // Aguarda iniciar o aceite em voo ("Concluindo aceite do convite...")
+    expect(await screen.findByText(/concluindo aceite do convite/i)).toBeInTheDocument();
+
+    // Simula atualização de sessão/revalidação (ex.: evento de auth / remount StrictMode) enquanto o 1º POST /accept ainda está em voo
+    act(() => {
+      authCallback?.("SIGNED_IN", {
+        access_token: "wrong-email-token-f04b",
+        expires_at: Math.floor(Date.now() / 1000) + 1800,
+      });
+    });
+    rerender(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+
+    // Resolve o 1º POST /accept com 403 invitation_recipient_mismatch
+    await act(async () => {
+      resolveFirstAccept({
+        ok: false,
+        status: 403,
+        json: async () => ({ detail: "invitation_recipient_mismatch" }),
+      });
+    });
+
+    // Deve sair de "Concluindo aceite do convite..." e apresentar o erro + Encerrar sessão
+    expect(
+      await screen.findByText(/este convite pertence a outro e-mail/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/concluindo aceite do convite/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /encerrar sessão/i })).toBeInTheDocument();
+  });
+
+  it("T167 / F05a: após aceite correto do convite, não exibe mensagens contraditórias de configuração inicial pendente/fechada", async () => {
+    window.history.replaceState({}, "", "/?invite=synthetic-valid-token-f05-abcdef");
+    mockAuth.getSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "right-email-token-f05",
+          expires_at: Math.floor(Date.now() / 1000) + 1800,
+        },
+      },
+      error: null,
+    });
+
+    let sessionCalls = 0;
+    let resolveFollowupSession!: (value: unknown) => void;
+    const followupSessionPromise = new Promise((resolve) => {
+      resolveFollowupSession = resolve;
+    });
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/consultant/setup-status")) {
+        return { ok: true, status: 200, json: async () => ({ available: false }) };
+      }
+      if (url.endsWith("/api/invitations/platform/preview")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            valid: true,
+            status: "pending",
+            invited_email_hint: "c***@vsm.invalid",
+            expires_at: "2026-12-15T22:00:00+00:00",
+          }),
+        };
+      }
+      if (url.endsWith("/api/session")) {
+        sessionCalls += 1;
+        if (sessionCalls === 1) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              identity: {
+                display_name: "Consultor Convidado",
+                email: "convidado@vsm.invalid",
+              },
+              is_consultant: false,
+              can_invite_consultants: false,
+              setup_available: false,
+            }),
+          };
+        }
+        return followupSessionPromise as Promise<Response>;
+      }
+      if (url.endsWith("/api/invitations/platform/accept")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            status: "accepted",
+            invitation_id: "00000000-0000-4000-8000-00000000f955",
+            is_consultant: true,
+            can_invite_consultants: false,
+          }),
+        };
+      }
+      if (url.endsWith("/api/clients") || url.includes("/api/journeys")) {
+        return { ok: true, status: 200, json: async () => ({ items: [] }) };
+      }
+      return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    // Mesmo antes da conclusão do GET /api/session de revalidação, nunca deve mostrar "Configuração inicial concluída" / "ainda não tem o perfil Consultoria" junto com "Convite aceito com sucesso"
+    expect(
+      await screen.findByText(/convite aceito com sucesso/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /área da consultoria/i })).toBeInTheDocument();
+    expect(screen.queryByText(/configuração inicial concluída/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/ainda não tem o perfil consultoria/i),
+    ).not.toBeInTheDocument();
+
+    await act(async () => {
+      resolveFollowupSession({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          identity: {
+            display_name: "Consultor Convidado",
+            email: "convidado@vsm.invalid",
+          },
+          is_consultant: true,
+          can_invite_consultants: false,
+          setup_available: false,
+        }),
+      });
+    });
+
+    expect(screen.getByRole("heading", { name: /área da consultoria/i })).toBeInTheDocument();
+    expect(screen.queryByText(/configuração inicial concluída/i)).not.toBeInTheDocument();
+  });
+
+  it("T167 / F05b: limpa erro anterior de e-mail incorreto ao encerrar sessão e concluir aceite com a conta correta", async () => {
+    window.history.replaceState({}, "", "/?invite=synthetic-valid-token-f05b-abcdef");
+    mockAuth.getSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "wrong-token-f05b",
+          expires_at: Math.floor(Date.now() / 1000) + 1800,
+        },
+      },
+      error: null,
+    });
+    mockAuth.signInWithPassword.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "correct-token-f05b",
+          expires_at: Math.floor(Date.now() / 1000) + 1800,
+        },
+      },
+      error: null,
+    });
+
+    let accepted = false;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const authHeader = (init?.headers as Record<string, string> | undefined)?.Authorization ?? "";
+      if (url.endsWith("/api/consultant/setup-status")) {
+        return { ok: true, status: 200, json: async () => ({ available: false }) };
+      }
+      if (url.endsWith("/api/invitations/platform/preview")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            valid: true,
+            status: "pending",
+            invited_email_hint: "c***@vsm.invalid",
+            expires_at: "2026-12-15T22:00:00+00:00",
+          }),
+        };
+      }
+      if (url.endsWith("/api/session")) {
+        if (authHeader === "Bearer wrong-token-f05b") {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              identity: { display_name: "Errado", email: "errado@vsm.invalid" },
+              is_consultant: false,
+              can_invite_consultants: false,
+              setup_available: false,
+            }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            identity: { display_name: "Correto", email: "correto@vsm.invalid" },
+            is_consultant: accepted,
+            can_invite_consultants: false,
+            setup_available: false,
+          }),
+        };
+      }
+      if (url.endsWith("/api/invitations/platform/accept")) {
+        if (authHeader === "Bearer wrong-token-f05b") {
+          return {
+            ok: false,
+            status: 403,
+            json: async () => ({ detail: "invitation_recipient_mismatch" }),
+          };
+        }
+        accepted = true;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            status: "accepted",
+            invitation_id: "00000000-0000-4000-8000-00000000f956",
+            is_consultant: true,
+            can_invite_consultants: false,
+          }),
+        };
+      }
+      if (url.endsWith("/api/clients") || url.includes("/api/journeys")) {
+        return { ok: true, status: 200, json: async () => ({ items: [] }) };
+      }
+      return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    expect(
+      await screen.findByText(/este convite pertence a outro e-mail/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /encerrar sessão/i }));
+    expect(await screen.findByRole("button", { name: /entrar/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^entrar$/i }));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), {
+      target: { value: "correto@vsm.invalid" },
+    });
+    fireEvent.change(screen.getByLabelText(/senha/i), {
+      target: { value: "SenhaSintetica41!" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /entrar e aceitar convite/i }));
+
+    expect(await screen.findByRole("heading", { name: /área da consultoria/i })).toBeInTheDocument();
+    expect(screen.getByText(/convite aceito com sucesso/i)).toBeInTheDocument();
+    expect(screen.queryByText(/este convite pertence a outro e-mail/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/configuração inicial concluída/i)).not.toBeInTheDocument();
+  });
+
+  it("Code Review L7: não reenvia POST /api/invitations/platform/accept após renovação de JWT para o mesmo usuário com erro definitivo", async () => {
+    window.history.replaceState({}, "", "/?invite=synthetic-token-l7-same-user");
+    const initialSession = {
+      access_token: "token-l7-v1",
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: { id: "00000000-0000-4000-8000-00000000f977", email: "errado@vsm.invalid" },
+    };
+    const refreshedSession = {
+      access_token: "token-l7-v2",
+      expires_at: Math.floor(Date.now() / 1000) + 7200,
+      user: { id: "00000000-0000-4000-8000-00000000f977", email: "errado@vsm.invalid" },
+    };
+    let authCallback: ((event: string, session: unknown) => void) | null = null;
+    mockAuth.onAuthStateChange.mockImplementation((cb: (event: string, session: unknown) => void) => {
+      authCallback = cb;
+      return { data: { subscription: { unsubscribe: vi.fn() } } };
+    });
+    mockAuth.getSession.mockResolvedValue({ data: { session: initialSession }, error: null });
+
+    let acceptCalls = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/consultant/setup-status")) {
+        return { ok: true, status: 200, json: async () => ({ available: false }) };
+      }
+      if (url.endsWith("/api/invitations/platform/preview")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            valid: true,
+            status: "pending",
+            invited_email_hint: "c***@vsm.invalid",
+            expires_at: "2026-12-16T22:00:00+00:00",
+          }),
+        };
+      }
+      if (url.endsWith("/api/session")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            identity: { display_name: "Errado", email: "errado@vsm.invalid" },
+            is_consultant: false,
+            can_invite_consultants: false,
+            setup_available: false,
+          }),
+        };
+      }
+      if (url.endsWith("/api/invitations/platform/accept")) {
+        acceptCalls += 1;
+        return {
+          ok: false,
+          status: 403,
+          json: async () => ({ detail: "invitation_recipient_mismatch" }),
+        };
+      }
+      return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    expect(
+      await screen.findByText(/este convite pertence a outro e-mail/i),
+    ).toBeInTheDocument();
+    expect(acceptCalls).toBe(1);
+
+    await act(async () => {
+      authCallback?.("TOKEN_REFRESHED", refreshedSession);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/este convite pertence a outro e-mail/i)).toBeInTheDocument();
+    });
+    expect(acceptCalls).toBe(1);
   });
 });

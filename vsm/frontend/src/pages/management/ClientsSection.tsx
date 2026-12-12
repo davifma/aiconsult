@@ -466,7 +466,7 @@ export function ClientsSection({
                   key={client.id}
                 >
                   <div className="min-w-0 space-y-1.5">
-                    <p className="break-words text-base font-semibold text-[var(--vsm-text-primary)]">
+                    <p className="[overflow-wrap:anywhere] text-base font-semibold text-[var(--vsm-text-primary)]">
                       {client.name}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">

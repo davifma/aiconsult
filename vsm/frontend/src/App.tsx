@@ -10,6 +10,57 @@ import { StatusBanner } from "./components/ui/StatusBanner";
 import { supabase } from "./lib/supabase";
 import { ClientsSection, type ClientRecord } from "./pages/management/ClientsSection";
 import { JourneysSection } from "./pages/management/JourneysSection";
+import { PlatformInvitationsSection } from "./pages/consultants/PlatformInvitationsSection";
+
+type PlatformInvitationPreview = {
+  valid: boolean;
+  status: "pending" | "accepted" | "expired" | "revoked" | "invalid";
+  invited_email_hint: string | null;
+  expires_at: string | null;
+};
+
+type PlatformInvitationAcceptResponse = {
+  status: "accepted";
+  invitation_id: string;
+  is_consultant: boolean;
+  can_invite_consultants: boolean;
+};
+
+function readInviteTokenFromUrl(): string | null {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("invite")?.trim() ?? "";
+    return token.length >= 16 ? token : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearInviteQueryParam() {
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("invite")) {
+      url.searchParams.delete("invite");
+      window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+  } catch {
+    // Ignora ambiente sem History API completa
+  }
+}
+
+function formatInviteExpiryPtBr(value: string | null): string {
+  if (!value) {
+    return "";
+  }
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return value;
+  }
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(parsed);
+}
 
 type ConsultantSession = {
   identity: {
@@ -156,10 +207,20 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [noticeState, setNoticeState] = useState<"info" | "success">("info");
   const [sessionRetryTick, setSessionRetryTick] = useState(0);
+  const [inviteToken, setInviteToken] = useState<string | null>(() => readInviteTokenFromUrl());
+  const [invitePreview, setInvitePreview] = useState<PlatformInvitationPreview | null>(null);
+  const [invitePreviewLoading, setInvitePreviewLoading] = useState(false);
+  const [inviteError, setInviteError] = useState("");
+  const [inviteAcceptRetryable, setInviteAcceptRetryable] = useState(false);
+  const [inviteAcceptRetryTick, setInviteAcceptRetryTick] = useState(0);
+  const [acceptingInvite, setAcceptingInvite] = useState(false);
   const sessionRef = useRef<Session | null>(null);
   const consultantRef = useRef<ConsultantSession | null>(null);
   const validatedAccessTokenRef = useRef<string | null>(null);
+  const inviteAcceptCompletedKeyRef = useRef<string | null>(null);
+  const inviteAcceptSeqRef = useRef(0);
 
   sessionRef.current = session;
   consultantRef.current = consultant;
@@ -183,7 +244,7 @@ export default function App() {
       .then((result) => {
         if (active) {
           setSetupAvailable(result.available);
-          if (!result.available) {
+          if (!result.available && !readInviteTokenFromUrl()) {
             setMode("signin");
           }
         }
@@ -235,17 +296,20 @@ export default function App() {
         if (!nextToken) {
           validatedAccessTokenRef.current = null;
           setConsultant(null);
+          setAuthorizedClients([]);
         }
         setError("");
       } else if (event === "SIGNED_OUT" && !nextToken) {
         validatedAccessTokenRef.current = null;
         setConsultant(null);
+        setAuthorizedClients([]);
         setError("");
       }
 
       setLoading(false);
       if (event !== "SIGNED_OUT" && tokenChanged) {
         setNotice("");
+        setNoticeState("info");
       }
     });
 
@@ -262,6 +326,7 @@ export default function App() {
     if (!sessionAccessToken || !currentSession) {
       validatedAccessTokenRef.current = null;
       setConsultant(null);
+      setAuthorizedClients([]);
       return;
     }
 
@@ -278,6 +343,7 @@ export default function App() {
     async function clearStaleLocalSession() {
       if (active) {
         setNotice(t("app.sessionExpiredNotice"));
+        setNoticeState("info");
         setError("");
       }
       if (supabase) {
@@ -292,6 +358,7 @@ export default function App() {
         sessionRef.current = null;
         setSession(null);
         setConsultant(null);
+        setAuthorizedClients([]);
       }
     }
 
@@ -378,6 +445,212 @@ export default function App() {
     };
   }, [sessionAccessToken, sessionRetryTick, t]);
 
+  useEffect(() => {
+    if (!inviteToken) {
+      setInvitePreview(null);
+      setInvitePreviewLoading(false);
+      setInviteError("");
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    setInvitePreviewLoading(true);
+    setInviteError("");
+
+    async function loadInvitePreview() {
+      try {
+        const response = await fetch(`${apiBaseUrl}/api/invitations/platform/preview`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: inviteToken }),
+          signal: controller.signal,
+        });
+        if (!active || controller.signal.aborted) {
+          return;
+        }
+        if (!response.ok) {
+          throw new Error("invite_preview_failed");
+        }
+        const preview = (await response.json()) as PlatformInvitationPreview;
+        if (!active || controller.signal.aborted) {
+          return;
+        }
+        setInvitePreview(preview);
+        if (preview.valid) {
+          setMode("signup");
+        } else {
+          setMode("signin");
+          if (preview.status === "expired") {
+            setInviteError(t("app.inviteExpiredError"));
+          } else if (preview.status === "revoked") {
+            setInviteError(t("app.inviteRevokedError"));
+          } else if (preview.status === "accepted") {
+            setInviteError(t("app.inviteAlreadyAcceptedError"));
+          } else {
+            setInviteError(t("app.inviteInvalidError"));
+          }
+        }
+      } catch (err) {
+        if (
+          !active ||
+          controller.signal.aborted ||
+          (err instanceof DOMException && err.name === "AbortError")
+        ) {
+          return;
+        }
+        setInvitePreview(null);
+        setInviteError(t("app.invitePreviewError"));
+      } finally {
+        if (active) {
+          setInvitePreviewLoading(false);
+        }
+      }
+    }
+
+    void loadInvitePreview();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [inviteToken, t]);
+
+  const hasValidatedSession = consultant !== null;
+  const sessionUserKey = session?.user?.id ?? sessionAccessToken;
+
+  useEffect(() => {
+    if (!inviteToken || !sessionAccessToken || !invitePreview?.valid || !hasValidatedSession) {
+      setAcceptingInvite(false);
+      return;
+    }
+    const attemptKey = `${sessionUserKey}:${inviteToken}:${inviteAcceptRetryTick}`;
+    if (inviteAcceptCompletedKeyRef.current === attemptKey) {
+      setAcceptingInvite(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const seq = inviteAcceptSeqRef.current + 1;
+    inviteAcceptSeqRef.current = seq;
+
+    let active = true;
+    setAcceptingInvite(true);
+    setInviteError("");
+    setInviteAcceptRetryable(false);
+
+    async function acceptInvitation() {
+      try {
+        const response = await fetch(`${apiBaseUrl}/api/invitations/platform/accept`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${sessionAccessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ token: inviteToken }),
+          signal: controller.signal,
+        });
+        if (!active || controller.signal.aborted || seq !== inviteAcceptSeqRef.current) {
+          return;
+        }
+        if (!response.ok) {
+          let detail = "";
+          try {
+            const body = (await response.json()) as { detail?: unknown };
+            detail = typeof body.detail === "string" ? body.detail : "";
+          } catch {
+            detail = "";
+          }
+          if (detail === "invitation_recipient_mismatch") {
+            inviteAcceptCompletedKeyRef.current = attemptKey;
+            setInviteError(t("app.inviteRecipientMismatchError"));
+            return;
+          }
+          if (detail === "already_active_consultant") {
+            inviteAcceptCompletedKeyRef.current = attemptKey;
+            setInviteError(t("app.inviteAlreadyConsultantError"));
+            return;
+          }
+          if (detail === "invitation_already_accepted") {
+            inviteAcceptCompletedKeyRef.current = attemptKey;
+            setInviteError(t("app.inviteAlreadyAcceptedError"));
+            return;
+          }
+          if (detail === "invitation_revoked") {
+            inviteAcceptCompletedKeyRef.current = attemptKey;
+            setInviteError(t("app.inviteRevokedError"));
+            return;
+          }
+          if (detail === "invitation_expired") {
+            inviteAcceptCompletedKeyRef.current = attemptKey;
+            setInviteError(t("app.inviteExpiredError"));
+            return;
+          }
+          if (detail === "invitation_invalid") {
+            inviteAcceptCompletedKeyRef.current = attemptKey;
+            setInviteError(t("app.inviteInvalidError"));
+            return;
+          }
+          inviteAcceptCompletedKeyRef.current = attemptKey;
+          setInviteAcceptRetryable(true);
+          setInviteError(t("app.inviteAcceptError"));
+          return;
+        }
+
+        const accepted = (await response.json()) as PlatformInvitationAcceptResponse;
+        if (!active || controller.signal.aborted || seq !== inviteAcceptSeqRef.current) {
+          return;
+        }
+
+        inviteAcceptCompletedKeyRef.current = attemptKey;
+        const currentConsultant = consultantRef.current;
+        if (currentConsultant) {
+          const updatedConsultant: ConsultantSession = {
+            ...currentConsultant,
+            is_consultant: accepted.is_consultant,
+            can_invite_consultants: accepted.can_invite_consultants,
+          };
+          consultantRef.current = updatedConsultant;
+          setConsultant(updatedConsultant);
+        }
+
+        clearInviteQueryParam();
+        setInviteToken(null);
+        setInvitePreview(null);
+        setInviteError("");
+        setInviteAcceptRetryable(false);
+        setError("");
+        setNoticeState("success");
+        setNotice(t("app.inviteAcceptedNotice"));
+        validatedAccessTokenRef.current = null;
+        setSessionRetryTick((value) => value + 1);
+      } catch (err) {
+        if (
+          !active ||
+          controller.signal.aborted ||
+          seq !== inviteAcceptSeqRef.current ||
+          (err instanceof DOMException && err.name === "AbortError")
+        ) {
+          return;
+        }
+        inviteAcceptCompletedKeyRef.current = attemptKey;
+        setInviteAcceptRetryable(true);
+        setInviteError(t("app.inviteAcceptError"));
+      } finally {
+        if (active && seq === inviteAcceptSeqRef.current) {
+          setAcceptingInvite(false);
+        }
+      }
+    }
+
+    void acceptInvitation();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [hasValidatedSession, inviteAcceptRetryTick, invitePreview?.valid, inviteToken, sessionAccessToken, sessionUserKey, t]);
+
   async function handleAuthentication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) {
@@ -388,8 +661,11 @@ export default function App() {
     setSubmitting(true);
     setError("");
     setNotice("");
+    setNoticeState("info");
+    setInviteError("");
+    setInviteAcceptRetryable(false);
     try {
-      if (mode === "signup" && setupAvailable) {
+      if (mode === "signup" && (setupAvailable || invitePreview?.valid)) {
         const { data, error: signupError } = await supabase.auth.signUp({
           email,
           password,
@@ -484,10 +760,18 @@ export default function App() {
         await supabase.auth.signOut({ scope: "local" });
       }
       validatedAccessTokenRef.current = null;
+      inviteAcceptCompletedKeyRef.current = null;
+      inviteAcceptSeqRef.current += 1;
       sessionRef.current = null;
+      setAcceptingInvite(false);
       setSession(null);
       setConsultant(null);
+      setAuthorizedClients([]);
       setError("");
+      setNotice("");
+      setNoticeState("info");
+      setInviteError("");
+      setInviteAcceptRetryable(false);
       setPassword("");
     } catch {
       try {
@@ -496,23 +780,57 @@ export default function App() {
         // Ignora erro ao limpar sessão local
       }
       validatedAccessTokenRef.current = null;
+      inviteAcceptCompletedKeyRef.current = null;
+      inviteAcceptSeqRef.current += 1;
       sessionRef.current = null;
+      setAcceptingInvite(false);
       setSession(null);
       setConsultant(null);
+      setAuthorizedClients([]);
       setError("");
+      setNotice("");
+      setNoticeState("info");
+      setInviteError("");
+      setInviteAcceptRetryable(false);
       setPassword("");
     } finally {
       setSubmitting(false);
     }
   }
 
-  const isSignup = mode === "signup" && setupAvailable === true;
+  const hasValidInvite = Boolean(inviteToken && invitePreview?.valid);
+  const canSignup = setupAvailable === true || hasValidInvite;
+  const isSignup = mode === "signup" && canSignup;
   const showAuth = !loading && !session;
   const showInitialSetup =
     !loading && session && consultant && !consultant.is_consultant && consultant.setup_available;
   const showSetupClosed =
     !loading && session && consultant && !consultant.is_consultant && !consultant.setup_available;
+  const pendingAutoInviteAccept = Boolean(
+    hasValidInvite && !inviteError && sessionAccessToken && consultant && !consultant.is_consultant,
+  );
   const showConsultancyArea = !loading && Boolean(session) && Boolean(consultant?.is_consultant);
+
+  function handleDismissInvite() {
+    clearInviteQueryParam();
+    inviteAcceptCompletedKeyRef.current = null;
+    inviteAcceptSeqRef.current += 1;
+    setAcceptingInvite(false);
+    setInviteToken(null);
+    setInvitePreview(null);
+    setInviteError("");
+    setInviteAcceptRetryable(false);
+    if (!setupAvailable) {
+      setMode("signin");
+    }
+  }
+
+  function handleRetryInviteAccept() {
+    inviteAcceptCompletedKeyRef.current = null;
+    setInviteError("");
+    setInviteAcceptRetryable(false);
+    setInviteAcceptRetryTick((value) => value + 1);
+  }
 
   return (
     <main className="min-h-screen bg-[var(--vsm-surface-canvas)] px-4 py-10 text-[var(--vsm-text-primary)] sm:py-16">
@@ -521,7 +839,7 @@ export default function App() {
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--vsm-radius-md)] bg-[var(--vsm-brand-governance)] text-[var(--vsm-text-primary)]">
             <BriefcaseBusiness aria-hidden="true" size={22} />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-semibold tracking-[0.16em] text-[var(--vsm-brand-primary)]">
               VSM
             </p>
@@ -543,7 +861,7 @@ export default function App() {
               <h2 className="mt-2 text-2xl font-semibold text-[var(--vsm-text-primary)]">
                 {t("app.consultancyArea")}
               </h2>
-              <p className="mt-2 break-words text-[var(--vsm-text-secondary)]">
+              <p className="mt-2 [overflow-wrap:anywhere] text-[var(--vsm-text-secondary)]">
                 {consultant.identity.display_name || consultant.identity.email}
               </p>
               <Badge
@@ -579,13 +897,27 @@ export default function App() {
                 </StatusBanner>
               )}
               {notice && (
-                <StatusBanner className="mt-5" state="info">
+                <StatusBanner className="mt-5" state={noticeState}>
                   {notice}
                 </StatusBanner>
               )}
+              {inviteError && (
+                <div className="mt-5 space-y-2">
+                  <StatusBanner state="error">{inviteError}</StatusBanner>
+                  <Button onClick={handleDismissInvite} type="button" variant="link">
+                    {t("app.inviteDismissAction")}
+                  </Button>
+                </div>
+              )}
             </Card>
 
-            <div className="space-y-6">
+            <div className="min-w-0 space-y-6">
+              {consultant.can_invite_consultants && (
+                <PlatformInvitationsSection
+                  accessToken={session.access_token}
+                  apiBaseUrl={apiBaseUrl}
+                />
+              )}
               <ClientsSection
                 accessToken={session.access_token}
                 apiBaseUrl={apiBaseUrl}
@@ -600,7 +932,7 @@ export default function App() {
           </section>
         ) : (
           <section className="grid flex-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
-            <div className="max-w-xl">
+            <div className="min-w-0 max-w-xl">
               <p className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-[var(--vsm-brand-primary)]">
                 {t("app.eyebrow")}
               </p>
@@ -620,11 +952,40 @@ export default function App() {
 
               {showAuth && (
                 <>
+                  {invitePreviewLoading && (
+                    <StatusBanner className="mb-4" state="info">
+                      {t("app.inviteValidating")}
+                    </StatusBanner>
+                  )}
+                  {hasValidInvite && invitePreview && (
+                    <StatusBanner className="mb-4" state="info">
+                      {invitePreview.invited_email_hint
+                        ? t("app.inviteValidBanner", {
+                            emailHint: invitePreview.invited_email_hint,
+                            expiresAt: formatInviteExpiryPtBr(invitePreview.expires_at),
+                          })
+                        : t("app.inviteValidBannerNoHint", {
+                            expiresAt: formatInviteExpiryPtBr(invitePreview.expires_at),
+                          })}
+                    </StatusBanner>
+                  )}
+                  {inviteError && (
+                    <div className="mb-4 space-y-2">
+                      <StatusBanner state="error">{inviteError}</StatusBanner>
+                      <Button onClick={handleDismissInvite} type="button" variant="link">
+                        {t("app.inviteDismissAction")}
+                      </Button>
+                    </div>
+                  )}
                   <h2 className="text-2xl font-semibold text-[var(--vsm-text-primary)]">
                     {isSignup ? t("app.createAccount") : t("app.signIn")}
                   </h2>
                   <p className="mt-2 text-sm leading-6 text-[var(--vsm-text-secondary)]">
-                    {isSignup ? t("app.signupDescription") : t("app.signinDescription")}
+                    {isSignup
+                      ? hasValidInvite && !setupAvailable
+                        ? t("app.inviteSignupDescription")
+                        : t("app.signupDescription")
+                      : t("app.signinDescription")}
                   </p>
                   <form className="mt-6 space-y-4" onSubmit={handleAuthentication}>
                     {isSignup && (
@@ -656,11 +1017,15 @@ export default function App() {
                       {submitting
                         ? t("app.working")
                         : isSignup
-                          ? t("app.createAccount")
-                          : t("app.signIn")}
+                          ? hasValidInvite
+                            ? t("app.inviteSignupSubmit")
+                            : t("app.createAccount")
+                          : hasValidInvite
+                            ? t("app.inviteSigninSubmit")
+                            : t("app.signIn")}
                     </Button>
                   </form>
-                  {setupAvailable === true && (
+                  {canSignup && (
                     <p className="mt-5 text-center text-sm text-[var(--vsm-text-secondary)]">
                       {isSignup ? t("app.haveAccount") : t("app.needAccount")}{" "}
                       <Button
@@ -703,21 +1068,55 @@ export default function App() {
 
               {showSetupClosed && (
                 <>
-                  <h2 className="text-2xl font-semibold text-[var(--vsm-text-primary)]">
-                    {t("app.setupClosedTitle")}
-                  </h2>
-                  <StatusBanner className="mt-4" state="unavailable">
-                    {t("app.setupClosedDescription")}
-                  </StatusBanner>
-                  <Button
-                    className="mt-6"
-                    disabled={submitting}
-                    fullWidth
-                    onClick={handleSignOut}
-                    variant="primary"
-                  >
-                    {t("app.signOut")}
-                  </Button>
+                  {acceptingInvite || pendingAutoInviteAccept ? (
+                    <StatusBanner className="mb-4" state="info">
+                      {t("app.inviteAccepting")}
+                    </StatusBanner>
+                  ) : inviteError ? (
+                    <div className="space-y-4">
+                      <StatusBanner state="error">{inviteError}</StatusBanner>
+                      <div className="flex flex-wrap gap-3">
+                        {inviteAcceptRetryable && (
+                          <Button
+                            onClick={handleRetryInviteAccept}
+                            type="button"
+                            variant="secondary"
+                          >
+                            {t("app.inviteRetryAccept")}
+                          </Button>
+                        )}
+                        <Button onClick={handleDismissInvite} type="button" variant="link">
+                          {t("app.inviteDismissAction")}
+                        </Button>
+                      </div>
+                      <Button
+                        disabled={submitting}
+                        fullWidth
+                        onClick={handleSignOut}
+                        variant="primary"
+                      >
+                        {t("app.signOut")}
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      <h2 className="text-2xl font-semibold text-[var(--vsm-text-primary)]">
+                        {t("app.setupClosedTitle")}
+                      </h2>
+                      <StatusBanner className="mt-4" state="unavailable">
+                        {t("app.setupClosedDescription")}
+                      </StatusBanner>
+                      <Button
+                        className="mt-6"
+                        disabled={submitting}
+                        fullWidth
+                        onClick={handleSignOut}
+                        variant="primary"
+                      >
+                        {t("app.signOut")}
+                      </Button>
+                    </>
+                  )}
                 </>
               )}
 
@@ -749,7 +1148,7 @@ export default function App() {
                 </div>
               )}
               {notice && (
-                <StatusBanner className="mt-5" state="info">
+                <StatusBanner className="mt-5" state={noticeState}>
                   {notice}
                 </StatusBanner>
               )}

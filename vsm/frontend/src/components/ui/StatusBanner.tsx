@@ -55,7 +55,7 @@ export function StatusBanner({
       {...props}
     >
       <Icon aria-hidden="true" className="mt-0.5 shrink-0" size={18} />
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">{children}</div>
     </div>
   );
 }
