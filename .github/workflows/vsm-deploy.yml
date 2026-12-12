@@ -154,6 +154,7 @@ jobs:
           python3 - <<'PY'
           import json
           import os
+          import re
           import time
           import urllib.error
           import urllib.parse
@@ -171,6 +172,47 @@ jobs:
           service_path = urllib.parse.quote(service, safe="")
           service_url = f"https://api.northflank.com/v1/projects/{project_path}/services/{service_path}"
 
+          def error_details(error):
+              # Provider error bodies may echo input. Print only fixed labels.
+              try:
+                  detail = json.loads(error.read(8192))
+              except (OSError, ValueError):
+                  return "diagnostico indisponivel"
+
+              if isinstance(detail, dict):
+                  # Look only at the error message and structured validation metadata.
+                  detail = {
+                      key: detail[key]
+                      for key in ("error", "message", "details", "errors", "code")
+                      if key in detail
+                  }
+              words = set(re.findall(r"[a-zA-Z][a-zA-Z0-9_-]*", json.dumps(detail).lower()))
+              categories = {
+                  "campo obrigatorio": {"required", "missing"},
+                  "valor invalido": {"invalid", "validation", "malformed", "invalid_request", "validation_error"},
+                  "operacao nao suportada": {"unsupported", "deprecated", "disallowed", "not_supported"},
+                  "recurso nao encontrado": {"notfound", "not_found", "unknown"},
+                  "acesso negado": {"permission", "forbidden", "unauthorized"},
+                  "tipo de servico": {"combined", "deploymentservice", "buildservice"},
+              }
+              fields = {
+                  "internal": "internal",
+                  "id": "id",
+                  "buildid": "buildId",
+                  "buildsha": "buildSHA",
+                  "branch": "branch",
+                  "docker": "docker",
+                  "configtype": "configType",
+                  "deployment": "deployment",
+                  "serviceid": "serviceId",
+              }
+              matched = [label for label, terms in categories.items() if words & terms]
+              mentioned = [label for key, label in fields.items() if key in words]
+              return (
+                  f"categorias={', '.join(matched) or 'indeterminada'}; "
+                  f"campos={', '.join(mentioned) or 'nenhum reconhecido'}"
+              )
+
           def request(method, path, payload=None):
               req = urllib.request.Request(
                   f"{service_url}/{path}",
@@ -185,7 +227,8 @@ jobs:
                   with urllib.request.urlopen(req, timeout=20) as response:
                       return json.load(response)["data"]
               except urllib.error.HTTPError as error:
-                  raise SystemExit(f"Northflank {method} {path}: HTTP {error.code}.") from None
+                  diagnostic = error_details(error)
+                  raise SystemExit(f"Northflank {method}: HTTP {error.code}; {diagnostic}.") from None
               except (urllib.error.URLError, TimeoutError, ValueError, KeyError):
                   raise SystemExit(f"Resposta indisponivel ou invalida do Northflank: {method} {path}.") from None
 
