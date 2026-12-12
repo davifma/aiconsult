@@ -700,10 +700,20 @@ export default function App() {
     setInviteAcceptRetryable(false);
     try {
       if (mode === "signup" && (setupAvailable || invitePreview?.valid)) {
+        const inviteRedirectUrl =
+          inviteToken && invitePreview?.valid
+            ? new URL(
+                `/?invite=${encodeURIComponent(inviteToken)}`,
+                window.location.origin,
+              ).toString()
+            : undefined;
         const { data, error: signupError } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { display_name: name } },
+          options: {
+            data: { display_name: name },
+            ...(inviteRedirectUrl ? { emailRedirectTo: inviteRedirectUrl } : {}),
+          },
         });
         if (signupError) {
           throw signupError;

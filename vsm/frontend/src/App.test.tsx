@@ -1122,4 +1122,67 @@ describe("App", () => {
     expect(screen.queryByText(/este convite já foi utilizado/i)).not.toBeInTheDocument();
     expect(window.location.search).toBe("");
   });
+
+  it("Codex P2-3: preserva o token do convite em emailRedirectTo no signUp quando confirmação por e-mail está ativa", async () => {
+    const rawToken = "synthetic-token-p2-email-confirm";
+    window.history.replaceState({}, "", `/?invite=${rawToken}`);
+    mockAuth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    mockAuth.signUp.mockResolvedValue({
+      data: { session: null, user: { id: "00000000-0000-4000-8000-00000000f988" } },
+      error: null,
+    });
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/consultant/setup-status")) {
+        return { ok: true, status: 200, json: async () => ({ available: false }) };
+      }
+      if (url.endsWith("/api/invitations/platform/preview")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            valid: true,
+            status: "pending",
+            invited_email_hint: "n***@vsm.invalid",
+            expires_at: "2026-12-16T22:00:00+00:00",
+          }),
+        };
+      }
+      return { ok: false, status: 500, json: async () => ({ detail: "unexpected" }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole("button", { name: /criar conta e aceitar convite/i }),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/nome/i), {
+      target: { value: "Novo Convidado" },
+    });
+    fireEvent.change(screen.getByLabelText(/e-mail/i), {
+      target: { value: "novo@vsm.invalid" },
+    });
+    fireEvent.change(screen.getByLabelText(/senha/i), {
+      target: { value: "SenhaSintetica41!" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /criar conta e aceitar convite/i }));
+
+    await waitFor(() => {
+      expect(mockAuth.signUp).toHaveBeenCalledTimes(1);
+    });
+
+    const expectedRedirect = `${window.location.origin}/?invite=${encodeURIComponent(rawToken)}`;
+    expect(mockAuth.signUp).toHaveBeenCalledWith({
+      email: "novo@vsm.invalid",
+      password: "SenhaSintetica41!",
+      options: {
+        data: { display_name: "Novo Convidado" },
+        emailRedirectTo: expectedRedirect,
+      },
+    });
+    expect(await screen.findByText(/confirme seu e-mail/i)).toBeInTheDocument();
+  });
 });
