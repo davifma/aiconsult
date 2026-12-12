@@ -1,13 +1,23 @@
 openapi: 3.1.0
 info:
   title: Fundação Colaborativa VSM
-  version: 0.2.3
+  version: 0.2.6
   description: >-
-    Contratos do incremento 001. Os endpoints /health, /api/consultant/setup-status,
-    /api/session, /api/consultant/initial, /api/clients, /api/clients/{clientId},
-    /api/journeys e /api/journeys/{journeyId} refletem os recortes locais já
-    implementados em backend/app/main.py; os demais caminhos permanecem como
-    contratos planejados.
+    Contratos do incremento 001 (Constituição 1.4.0). Endpoints EFETIVAMENTE
+    IMPLEMENTADOS em backend/app/main.py: /health,
+    /api/consultant/setup-status, /api/session, /api/consultant/initial,
+    /api/clients, /api/clients/{clientId}, /api/journeys,
+    /api/journeys/{journeyId}, /api/invitations/platform,
+    /api/invitations/platform/{invitationId}/revoke,
+    /api/invitations/platform/preview e /api/invitations/platform/accept.
+    Os demais caminhos e extensões — incluindo paginação opcional retrocompatível
+    (A1) e diretório unificado /api/consultants + /api/consultants/{entryKey}
+    (4.1B), detalhes de convites, Gerar novo link e Convidar novamente
+    /api/invitations/platform/reissue (4.1C), mecanismo comum de permissões
+    adicionais /api/permissions/grants* (4.2A/4.2B),
+    desativação/autodesativação/transferência/reativação (4.2C) e convites de
+    jornada/exclusão/sucessão — são explicitamente marcados como CONTRATOS
+    PLANEJADOS e ainda não implementados.
 servers:
   - url: https://api.example.invalid
 paths:
@@ -159,9 +169,12 @@ paths:
           description: Não autenticado
   /api/clients:
     get:
-      summary: Listar clientes autorizados do consultor autenticado (implementado no Recorte 2)
+      summary: Listar clientes autorizados do consultor autenticado (implementado no Recorte 2; paginação opcional planejada na Entrega 4.1B)
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       responses:
         "200":
           description: Clientes administrados no contexto autorizado do consultor
@@ -331,7 +344,7 @@ paths:
                 $ref: "#/components/schemas/ErrorDetail"
   /api/journeys:
     get:
-      summary: Listar jornadas autorizadas do consultor autenticado (implementado no Recorte 3)
+      summary: Listar jornadas autorizadas do consultor autenticado (implementado no Recorte 3; paginação opcional planejada na Entrega 4.1B)
       security:
         - bearerAuth: []
       parameters:
@@ -341,6 +354,8 @@ paths:
           schema:
             type: string
             format: uuid
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
       responses:
         "200":
           description: Jornadas administradas no contexto autorizado do consultor
@@ -498,47 +513,219 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorDetail"
-  /invitations/platform:
-    post:
-      summary: Emitir convite para novo consultor
+  /api/invitations/platform:
+    get:
+      summary: Listar convites individuais de plataforma emitidos pelo consultor autorizado (implementado no Recorte 4 — Entrega 4.1; paginação opcional planejada na Entrega 4.1B)
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Lista de convites emitidos pelo titular autenticado com status efetivo (pending, accepted, expired, revoked)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformInvitationListResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Perfil Consultoria ou permissão adicional de incluir consultores ausente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "502":
+          description: Resposta inválida da autenticação ou do banco
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "503":
+          description: Serviço de autenticação ou banco indisponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+    post:
+      summary: Emitir convite individual de uso único para novo consultor (implementado no Recorte 4 — Entrega 4.1)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlatformInvitationCreateRequest"
       responses:
         "201":
-          description: Convite criado
+          description: Convite criado com token retornado uma única vez (armazenado apenas como hash SHA-256 no banco)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformInvitationCreatedResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
         "403":
-          description: Permissão adicional ausente
-  /invitations/platform/{invitationId}/revoke:
+          description: Permissão adicional de incluir consultores ausente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "409":
+          description: Já existe convite pendente para o e-mail ou destinatário já é consultor ativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "422":
+          description: E-mail ou validade inválidos
+        "502":
+          description: Resposta inválida da autenticação ou do banco
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "503":
+          description: Serviço de autenticação ou banco indisponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+  /api/invitations/platform/{invitationId}/revoke:
     post:
-      summary: Revogar convite de novo consultor pelo emissor
+      summary: Revogar convite pendente de novo consultor pelo emissor autorizado (implementado no Recorte 4 — Entrega 4.1)
       security:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/InvitationId"
       responses:
         "200":
-          description: Convite revogado
+          description: Convite revogado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformInvitationResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
         "403":
-          description: Emissor ou autorização inválida
+          description: Emissor sem permissão ativa ou convite pertence a outro emissor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
         "409":
-          description: Convite já utilizado, expirado ou revogado
-  /invitations/platform/{invitationId}/accept:
+          description: Convite já aceito, expirado ou revogado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "502":
+          description: Resposta inválida da autenticação ou do banco
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "503":
+          description: Serviço de autenticação ou banco indisponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+  /api/invitations/platform/preview:
     post:
-      summary: Aceitar convite de novo consultor
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: invitationId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      summary: Consultar validade de convite individual por token no corpo sem expor e-mail completo (implementado no Recorte 4 — Entrega 4.1)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlatformInvitationTokenRequest"
       responses:
         "200":
-          description: Convite aceito pelo destinatário legítimo
+          description: Resultado seguro da verificação (hint mascarado apenas quando pendente e dentro da validade)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformInvitationPreviewResponse"
+        "422":
+          description: Token ausente ou formato inválido
+        "502":
+          description: Resposta inválida do banco
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "503":
+          description: Serviço indisponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+  /api/invitations/platform/accept:
+    post:
+      summary: Aceitar convite individual de novo consultor pelo destinatário autenticado (implementado no Recorte 4 — Entrega 4.1)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlatformInvitationTokenRequest"
+      responses:
+        "200":
+          description: Convite aceito atomicamente; cria cadastro de consultor sem herdar clientes, jornadas ou permissão adicional
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformInvitationAcceptResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
         "403":
-          description: Destinatário ou estado do convite inválido
+          description: E-mail autenticado não corresponde ao destinatário do convite
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "409":
+          description: Convite inválido, já aceito, expirado, revogado ou destinatário já é consultor ativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "422":
+          description: Token ausente ou formato inválido
+        "502":
+          description: Resposta inválida da autenticação ou do banco
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "503":
+          description: Serviço de autenticação ou banco indisponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
   /journeys/{journeyId}/invitations:
     post:
       summary: Criar convite individual ou compartilhável de Governança/Operacional
@@ -619,9 +806,89 @@ paths:
           description: Consultor não administra a jornada
         "409":
           description: Solicitação não está pendente
-  /consultant-inclusion-grants:
+  /api/invitations/platform/{invitationId}:
+    get:
+      summary: "[PLANEJADO — Entrega 4.1C] Consultar detalhes e histórico de convite de plataforma emitido pelo próprio consultor"
+      description: >-
+        Contrato planejado (ainda não implementado). Acesso restrito ao emissor
+        original com permissão ativa inclusion_consultants (AMB-07); funciona
+        para qualquer status (pending, accepted, expired, revoked) sem expor
+        tokens brutos recuperáveis.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/InvitationId"
+      responses:
+        "200":
+          description: Detalhes e trilha de eventos do convite (sem token bruto)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformInvitationDetailResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Emissor sem permissão ativa ou convite emitido por outro consultor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+  /api/invitations/platform/{invitationId}/regenerate-link:
     post:
-      summary: Conceder permissão adicional
+      summary: "[PLANEJADO — Entrega 4.1C] Gerar novo link atômico para convite pendente preservando validade original"
+      description: >-
+        Contrato planejado (ainda não implementado). Invalida imediatamente o
+        token anterior, gera novo token seguro (retornado uma única vez),
+        preserva integralmente o expires_at original (sem prorrogação automática)
+        e registra evento link_regenerated. Não envia e-mail (DP-001).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/InvitationId"
+      responses:
+        "200":
+          description: Novo link gerado com invalidação imediata do token anterior e validade original preservada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformInvitationCreatedResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Emissor sem permissão ativa ou convite pertence a outro emissor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "409":
+          description: >-
+            Conflito de estado: invitation_already_accepted,
+            invitation_already_revoked ou invitation_expired (A3)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+  /api/invitations/platform/reissue:
+    post:
+      summary: "[PLANEJADO — Entrega 4.1C] Convidar novamente (novo convite com nova validade e revogação atômica de pendente próprio)"
+      description: >-
+        Contrato planejado (ainda não implementado). Distinto de Gerar novo link
+        (FR-031H): emite novo convite com nova validade configurável para pessoa
+        elegível (AMB-10 / FR-031G / FR-031I), revoga atomicamente apenas
+        eventual convite pendente anterior emitido pelo próprio operador e
+        preserva o convite anterior intacto caso a nova emissão falhe (rollback
+        transacional). Bloqueia consultor ativo (already_active_consultant),
+        consultor desativado (deactivated_consultant_requires_reactivation) e
+        pendente ativo de outro emissor (pending_invitation_by_another_issuer,
+        sem vazar dados do outro emissor). Não envia e-mail (DP-001).
       security:
         - bearerAuth: []
       requestBody:
@@ -629,29 +896,481 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/InclusionGrantCreate"
+              $ref: "#/components/schemas/PlatformInvitationCreateRequest"
       responses:
         "201":
-          description: Concessão registrada
+          description: Novo convite criado com token retornado uma única vez (e eventual pendente anterior próprio revogado atomicamente)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformInvitationReissuedResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
         "403":
-          description: Titular ou concessão inválida
-  /consultant-inclusion-grants/{grantId}/revoke:
-    post:
-      summary: Revogar concessão pelo concedente ativo autorizado
+          description: Perfil Consultoria ativo ou permissão adicional inclusion_consultants ausente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "409":
+          description: >-
+            Conflito de elegibilidade ou concorrência: already_active_consultant,
+            deactivated_consultant_requires_reactivation ou
+            pending_invitation_by_another_issuer (sem expor dados do outro emissor)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "422":
+          description: E-mail ou validade inválidos
+  /api/consultants:
+    get:
+      summary: "[PLANEJADO — Entrega 4.1B, enriquecido em 4.1C/4.2A/4.2B/4.2C] Listagem principal unificada da tela Consultores"
+      description: >-
+        Contrato planejado (ainda não implementado). Retorna a listagem principal
+        unificada e paginada no servidor (FR-035C a FR-035G, AMB-08, AMB-09),
+        apresentando cada pessoa uma única vez com chave provisória (e-mail
+        normalizado antes do cadastro) ou definitiva (identity_id após cadastro)
+        e precedência puramente visual sem alterar estados armazenados.
+        Consultores ativos sem permissões adicionais recebem apenas nome e
+        situação de consultores cadastrados; pessoas convidadas não cadastradas,
+        resumos, contadores (status_counts), filtros e paginação refletem
+        estritamente o conjunto autorizado ao operador (preservando AMB-07).
       security:
         - bearerAuth: []
       parameters:
-        - name: grantId
+        - name: status
+          in: query
+          required: false
+          description: Filtro opcional por situação atual consolidada (AMB-08)
+          schema:
+            $ref: "#/components/schemas/ConsultantDirectoryStatus"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Lista unificada paginada e contadores estritamente no escopo autorizado do operador
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsultantListResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Perfil Consultoria ativo ausente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+  /api/consultants/{entryKey}:
+    get:
+      summary: "[PLANEJADO — Entrega 4.1B, enriquecido em 4.1C/4.2A/4.2B/4.2C] Detalhes e histórico autorizado de uma entrada da tela Consultores"
+      description: >-
+        Contrato planejado (ainda não implementado). Retorna os detalhes e
+        exclusivamente os blocos de histórico autorizados ao operador (AMB-07,
+        AMB-09, FR-035F): invitation_history restrito ao próprio emissor ativo de
+        inclusion_consultants (sem tokens brutos); lifecycle_history (incluindo
+        justificativas) restrito a titulares ativos de deactivate_consultants;
+        permission_history filtrado às permissões detidas ativamente pelo
+        operador. Utiliza entryKey opaco por UUID (nunca e-mail bruto na URL).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ConsultantEntryKey"
+      responses:
+        "200":
+          description: Detalhes e blocos de histórico autorizados ao operador
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsultantDirectoryDetailResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Perfil Consultoria ativo ausente ou entrada não autorizada ao operador (ex. convidado de outro emissor)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "404":
+          description: Entrada não encontrada no escopo autorizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+  /api/permissions/grants:
+    get:
+      summary: "[PLANEJADO — Entregas 4.2A/4.2B] Consultar concessões ativas e históricas das permissões adicionais"
+      description: >-
+        Contrato planejado (ainda não implementado). Lê exclusivamente da fonte
+        única de verdade permission_grant, com filtro opcional por permission_kind.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: permission_kind
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/AdditionalPermissionKind"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Concessões autorizadas para visualização
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionGrantListResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Perfil Consultoria ativo ausente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+    post:
+      summary: "[PLANEJADO — Entregas 4.2A/4.2B] Conceder permissão adicional (incluir ou desativar consultores)"
+      description: >-
+        Contrato planejado (ainda não implementado). Mecanismo comum parametrizado
+        por permission_kind. Exige titularidade ativa da mesma permissão, impede
+        ciclos e mantém exatamente um concedente ativo por consultor e por permissão.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PermissionGrantCreateRequest"
+      responses:
+        "201":
+          description: Concessão registrada na fonte única de verdade permission_grant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionGrantResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Consultor não é titular ativo da permissão solicitada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "409":
+          description: Destinatário inativo, já possui concedente ativo para a permissão ou formaria ciclo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+  /api/permissions/grants/{grantId}/revoke:
+    post:
+      summary: "[PLANEJADO — Entregas 4.2A/4.2B] Revogar concessão de permissão adicional pelo concedente autorizado"
+      description: >-
+        Contrato planejado (ainda não implementado). Somente o concedente original
+        ainda autorizado pode revogar; aplica cascata na mesma permissão, bloqueia
+        com 409 se restarem 0 titulares ativos pós-cascata e invalida convites
+        pendentes quando revogar inclusion_consultants.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/GrantId"
+      responses:
+        "200":
+          description: Concessão e dependentes em cascata revogados atomicamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionRevocationResultResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Revogador não é o concedente autorizado da concessão
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "409":
+          description: Concessão já revogada ou operação deixaria a plataforma sem titular ativo pós-cascata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+  /api/clients/{clientId}/consultants:
+    post:
+      summary: "[PLANEJADO — Entrega 4.2C] Associar consultor ativo a cliente autorizado para transferência de responsabilidade"
+      description: >-
+        Contrato planejado (ainda não implementado). Permite transferir ou
+        compartilhar responsabilidade sobre cliente ativo antes de desativação
+        (AMB-03), sem conceder acesso lateral automático a outros clientes.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: clientId
           in: path
           required: true
           schema:
             type: string
             format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsultantAssignmentRequest"
+      responses:
+        "201":
+          description: Consultor ativo associado ao cliente
+        "403":
+          description: Operador não administra o cliente
+        "409":
+          description: Consultor alvo inativo ou associação já existente
+  /api/journeys/{journeyId}/consultants:
+    post:
+      summary: "[PLANEJADO — Entrega 4.2C] Associar consultor ativo a jornada autorizada para transferência de responsabilidade"
+      description: >-
+        Contrato planejado (ainda não implementado). Permite assegurar continuidade
+        de jornada ativa antes da desativação de um consultor (RD11, AMB-03),
+        preservando igualdade administrativa e histórico.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/JourneyId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsultantAssignmentRequest"
+      responses:
+        "201":
+          description: Consultor ativo associado à jornada
+        "403":
+          description: Operador não administra a jornada
+        "409":
+          description: Consultor alvo inativo ou associação já existente
+  /api/consultants/{identityId}/deactivation-impact:
+    post:
+      summary: "[PLANEJADO — Entrega 4.2C] Avaliar impacto prévio da desativação de consultor (não é autorização definitiva)"
+      description: >-
+        Contrato planejado (ainda não implementado). Simula bloqueios (clientes e
+        jornadas ativos órfãos, últimos titulares pós-cascata em ambas as
+        permissões), impacto em cascata e perda das próprias permissões do
+        operador (AMB-05), retornando impact_fingerprint para revalidação atômica
+        obrigatória no endpoint definitivo de desativação.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdentityId"
       responses:
         "200":
-          description: Concessão revogada
+          description: Snapshot informativo de impacto e fingerprint para confirmação
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeactivationImpactResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
         "403":
-          description: Revogador não autorizado
+          description: Operador não possui permissão ativa deactivate_consultants
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+  /api/consultants/me/deactivation-impact:
+    post:
+      summary: "[PLANEJADO — Entrega 4.2C] Avaliar impacto prévio da autodesativação do próprio cadastro de consultor"
+      description: >-
+        Contrato planejado (ainda não implementado). Acessível a qualquer
+        consultor ativo (AMB-02). Não constitui autorização definitiva.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Snapshot informativo de impacto e fingerprint para confirmação
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeactivationImpactResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Identidade não possui cadastro de consultor ativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+  /api/consultants/{identityId}/deactivate:
+    post:
+      summary: "[PLANEJADO — Entrega 4.2C] Desativar consultor com confirmação, justificativa e reavaliação atômica do impacto"
+      description: >-
+        Contrato planejado (ainda não implementado). Reavalia atomicamente todas
+        as condições de autorização, continuidade, proteção pós-cascata dos
+        últimos titulares e o impact_fingerprint confirmado. Se o impacto tiver
+        mudado desde a confirmação apresentada ao operador, interrompe com 409
+        (deactivation_impact_changed) exigindo nova avaliação e confirmação.
+        Afeta exclusivamente o perfil Consultoria (RD12, AMB-06).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdentityId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsultantDeactivateRequest"
+      responses:
+        "200":
+          description: Consultor desativado atomicamente com auditoria registrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsultantLifecycleEventResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Operador sem permissão ativa deactivate_consultants
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "409":
+          description: >-
+            Bloqueio de negócio (cliente/jornada ativa órfã ou último titular
+            pós-cascata) ou impacto alterado desde a confirmação
+            (deactivation_impact_changed) exigindo nova avaliação e confirmação
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeactivationConflictResponse"
+        "422":
+          description: Confirmação ausente, justificativa vazia ou ciência de autoperda ausente
+  /api/consultants/me/deactivate:
+    post:
+      summary: "[PLANEJADO — Entrega 4.2C] Autodesativar próprio cadastro de consultor (AMB-02)"
+      description: >-
+        Contrato planejado (ainda não implementado). Disponível a qualquer
+        consultor ativo, reutilizando o mesmo núcleo atômico de reavaliação de
+        impacto, continuidade, proteção pós-cascata e preservação de Governança,
+        Operacional, Meu perfil e exclusão de conta (RD12, AMB-06).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsultantDeactivateRequest"
+      responses:
+        "200":
+          description: Autodesativação concluída atomicamente com auditoria registrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsultantLifecycleEventResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Identidade não possui cadastro de consultor ativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "409":
+          description: Bloqueio de continuidade/último titular ou impacto alterado desde a confirmação
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeactivationConflictResponse"
+        "422":
+          description: Confirmação ou justificativa inválida
+  /api/consultants/{identityId}/reactivate:
+    post:
+      summary: "[PLANEJADO — Entrega 4.2C] Reativar consultor desativado sem restaurar permissões ou acessos anteriores (AMB-01, RD14)"
+      description: >-
+        Contrato planejado (ainda não implementado). Acessível a qualquer titular
+        ativo de deactivate_consultants mediante confirmação explícita,
+        justificativa obrigatória e registro de auditoria; não exige novo convite
+        e não restaura permissões adicionais, clientes ou jornadas anteriores.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdentityId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsultantReactivateRequest"
+      responses:
+        "200":
+          description: Consultor reativado com auditoria e sem restauração automática de acessos/permissões
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsultantLifecycleEventResponse"
+        "401":
+          description: Token ausente ou sessão inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "403":
+          description: Operador sem permissão ativa deactivate_consultants
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "409":
+          description: Consultor já ativo ou excluído
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDetail"
+        "422":
+          description: Confirmação ou justificativa inválida
   /account-deletion/request:
     post:
       summary: Solicitar exclusão da própria conta
@@ -738,6 +1457,47 @@ components:
       schema:
         type: string
         format: uuid
+    GrantId:
+      name: grantId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdentityId:
+      name: identityId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ConsultantEntryKey:
+      name: entryKey
+      in: path
+      required: true
+      description: "[PLANEJADO — Entrega 4.1B] Chave opaca de entrada do diretório unificado (consultant:<identity_uuid> ou invite:<latest_invitation_uuid>; nunca e-mail bruto em URL)"
+      schema:
+        type: string
+        pattern: "^(consultant|invite):[0-9a-fA-F-]{36}$"
+    Page:
+      name: page
+      in: query
+      required: false
+      description: "[PLANEJADO — Entrega 4.1B] Número da página (base 1) para paginação retrocompatível"
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: page_size
+      in: query
+      required: false
+      description: "[PLANEJADO — Entrega 4.1B] Quantidade máxima de itens por página"
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
   schemas:
     HealthResponse:
       type: object
@@ -785,6 +1545,9 @@ components:
           type: boolean
         can_invite_consultants:
           type: boolean
+        can_deactivate_consultants:
+          type: boolean
+          description: "[PLANEJADO — Entrega 4.2B] Titularidade ativa de deactivate_consultants derivada de permission_grant"
         setup_available:
           type: boolean
     InitialConsultantRequest:
@@ -854,6 +1617,21 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ClientResponse"
+        page:
+          type: integer
+          minimum: 1
+          description: "[PLANEJADO — Entrega 4.1B / A1] Opcional para compatibilidade retroativa"
+        page_size:
+          type: integer
+          minimum: 1
+          description: "[PLANEJADO — Entrega 4.1B / A1] Opcional para compatibilidade retroativa"
+        total:
+          type: integer
+          minimum: 0
+          description: "[PLANEJADO — Entrega 4.1B / A1] Opcional para compatibilidade retroativa"
+        has_more:
+          type: boolean
+          description: "[PLANEJADO — Entrega 4.1B / A1] Opcional para compatibilidade retroativa"
     JourneyCreateRequest:
       type: object
       additionalProperties: false
@@ -917,14 +1695,554 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/JourneyResponse"
-    InclusionGrantCreate:
+        page:
+          type: integer
+          minimum: 1
+          description: "[PLANEJADO — Entrega 4.1B / A1] Opcional para compatibilidade retroativa"
+        page_size:
+          type: integer
+          minimum: 1
+          description: "[PLANEJADO — Entrega 4.1B / A1] Opcional para compatibilidade retroativa"
+        total:
+          type: integer
+          minimum: 0
+          description: "[PLANEJADO — Entrega 4.1B / A1] Opcional para compatibilidade retroativa"
+        has_more:
+          type: boolean
+          description: "[PLANEJADO — Entrega 4.1B / A1] Opcional para compatibilidade retroativa"
+    PlatformInvitationCreateRequest:
       type: object
       additionalProperties: false
-      required: [granteeIdentityId]
+      required: [invited_email]
       properties:
-        granteeIdentityId:
+        invited_email:
+          type: string
+          minLength: 3
+          maxLength: 254
+        expires_in_hours:
+          type: integer
+          minimum: 1
+          maximum: 720
+          default: 72
+    PlatformInvitationResponse:
+      type: object
+      required: [id, invited_email, status, expires_at, created_at, accepted_at, revoked_at]
+      properties:
+        id:
           type: string
           format: uuid
+        invited_email:
+          type: string
+        status:
+          type: string
+          enum: [pending, accepted, expired, revoked]
+        expires_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        accepted_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        revoked_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+    PlatformInvitationCreatedResponse:
+      allOf:
+        - $ref: "#/components/schemas/PlatformInvitationResponse"
+        - type: object
+          required: [invitation_token]
+          properties:
+            invitation_token:
+              type: string
+              description: Token bruto de uso único retornado apenas na criação ou geração de novo link (nunca armazenado nem recuperável posteriormente)
+    PlatformInvitationReissuedResponse:
+      description: "[PLANEJADO — Entrega 4.1C / AMB-10] Resposta de Convidar novamente com novo convite, token único e referência opcional ao convite pendente próprio revogado atomicamente"
+      allOf:
+        - $ref: "#/components/schemas/PlatformInvitationCreatedResponse"
+        - type: object
+          required: [superseded_invitation_id]
+          properties:
+            superseded_invitation_id:
+              type:
+                - string
+                - "null"
+              format: uuid
+    PlatformInvitationListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlatformInvitationResponse"
+        page:
+          type: integer
+          minimum: 1
+          description: "[PLANEJADO — Entrega 4.1B / A1] Opcional para compatibilidade retroativa"
+        page_size:
+          type: integer
+          minimum: 1
+          description: "[PLANEJADO — Entrega 4.1B / A1] Opcional para compatibilidade retroativa"
+        total:
+          type: integer
+          minimum: 0
+          description: "[PLANEJADO — Entrega 4.1B / A1] Opcional para compatibilidade retroativa"
+        has_more:
+          type: boolean
+          description: "[PLANEJADO — Entrega 4.1B / A1] Opcional para compatibilidade retroativa"
+    PlatformInvitationTokenRequest:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 16
+          maxLength: 256
+    PlatformInvitationPreviewResponse:
+      type: object
+      required: [valid, status, invited_email_hint, expires_at]
+      properties:
+        valid:
+          type: boolean
+        status:
+          type: string
+          enum: [pending, accepted, expired, revoked, invalid]
+        invited_email_hint:
+          type:
+            - string
+            - "null"
+        expires_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+    PlatformInvitationAcceptResponse:
+      type: object
+      required: [status, invitation_id, is_consultant, can_invite_consultants]
+      properties:
+        status:
+          type: string
+          enum: [accepted]
+        invitation_id:
+          type: string
+          format: uuid
+        is_consultant:
+          type: boolean
+        can_invite_consultants:
+          type: boolean
+    PlatformInvitationEventResponse:
+      type: object
+      description: "[PLANEJADO — Entrega 4.1C] Evento histórico de convite sem tokens brutos"
+      required: [id, event_type, link_generation, occurred_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        event_type:
+          type: string
+          enum: [issued, link_regenerated, accepted, revoked, expired]
+        reason:
+          type:
+            - string
+            - "null"
+          enum:
+            - manual
+            - superseded_by_reissue
+            - issuer_permission_revoked
+            - issuer_deactivated
+            - null
+        link_generation:
+          type: integer
+          minimum: 1
+        occurred_at:
+          type: string
+          format: date-time
+    PlatformInvitationDetailResponse:
+      description: "[PLANEJADO — Entrega 4.1C] Detalhes completos e histórico de convite sem token recuperável"
+      allOf:
+        - $ref: "#/components/schemas/PlatformInvitationResponse"
+        - type: object
+          required: [link_generation, last_link_generated_at, events]
+          properties:
+            link_generation:
+              type: integer
+              minimum: 1
+            last_link_generated_at:
+              type: string
+              format: date-time
+            events:
+              type: array
+              items:
+                $ref: "#/components/schemas/PlatformInvitationEventResponse"
+    AdditionalPermissionKind:
+      type: string
+      description: "[PLANEJADO — Entregas 4.2A/4.2B] Permissões adicionais independentes"
+      enum: [inclusion_consultants, deactivate_consultants]
+    ConsultantDirectoryStatus:
+      type: string
+      description: "[PLANEJADO — Entrega 4.1B / AMB-08] Situação atual puramente visual com precedência consultant_active/consultant_deactivated > invite_pending > invite_revoked/invite_expired mais recente"
+      enum:
+        - consultant_active
+        - consultant_deactivated
+        - invite_pending
+        - invite_revoked
+        - invite_expired
+    ConsultantDirectoryStatusCounts:
+      type: object
+      description: "[PLANEJADO — Entrega 4.1B / AMB-09] Contadores calculados exclusivamente sobre o conjunto autorizado ao operador"
+      required:
+        - consultant_active
+        - consultant_deactivated
+        - invite_pending
+        - invite_revoked
+        - invite_expired
+      properties:
+        consultant_active:
+          type: integer
+          minimum: 0
+        consultant_deactivated:
+          type: integer
+          minimum: 0
+        invite_pending:
+          type: integer
+          minimum: 0
+        invite_revoked:
+          type: integer
+          minimum: 0
+        invite_expired:
+          type: integer
+          minimum: 0
+    ConsultantSummaryResponse:
+      type: object
+      description: "[PLANEJADO — Entrega 4.1B, enriquecido em 4.1C/4.2A/4.2B/4.2C] Item consolidado por chave única da listagem principal de Consultores (AMB-08, AMB-09)"
+      required:
+        - entry_key
+        - entry_kind
+        - current_status
+        - display_name
+      properties:
+        entry_key:
+          type: string
+          pattern: "^(consultant|invite):[0-9a-fA-F-]{36}$"
+        entry_kind:
+          type: string
+          enum: [consultant, invited_person]
+        identity_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+          description: Preenchido apenas para consultores cadastrados (nunca inventado antes do cadastro — AMB-08)
+        display_name:
+          type:
+            - string
+            - "null"
+        email:
+          type:
+            - string
+            - "null"
+          description: Presente apenas quando o operador possui autorização compatível (ex. convidado emitido pelo próprio operador — AMB-09); omitido/nulo para consulta básica de consultores cadastrados
+        current_status:
+          $ref: "#/components/schemas/ConsultantDirectoryStatus"
+        latest_invitation_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+          description: Presente apenas para convites emitidos pelo próprio operador autorizado (AMB-07)
+        latest_invitation_expires_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        authorized_invitation_count:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          description: Contagem resumida exclusivamente de convites emitidos pelo próprio operador autorizado (AMB-07, AMB-09)
+        can_invite_consultants:
+          type:
+            - boolean
+            - "null"
+          description: Derivado de permission_grant SSOT (4.2A); preenchido apenas quando autorizado ao operador
+        can_deactivate_consultants:
+          type:
+            - boolean
+            - "null"
+          description: Derivado de permission_grant SSOT (4.2B); preenchido apenas quando autorizado ao operador
+    ConsultantDirectoryDetailResponse:
+      type: object
+      description: "[PLANEJADO — Entrega 4.1B, enriquecido em 4.1C/4.2A/4.2B/4.2C] Detalhes e blocos de histórico restritos às permissões efetivas do operador (AMB-07, AMB-09)"
+      required: [summary]
+      properties:
+        summary:
+          $ref: "#/components/schemas/ConsultantSummaryResponse"
+        invitation_history:
+          type:
+            - array
+            - "null"
+          description: Preenchido exclusivamente com convites emitidos pelo próprio operador enquanto titular de inclusion_consultants (sem tokens brutos); nulo/omitido caso contrário
+          items:
+            $ref: "#/components/schemas/PlatformInvitationDetailResponse"
+        lifecycle_history:
+          type:
+            - array
+            - "null"
+          description: Preenchido exclusivamente para titulares ativos de deactivate_consultants (inclui reason/justificativa — AMB-09); nulo/omitido caso contrário
+          items:
+            $ref: "#/components/schemas/ConsultantLifecycleEventResponse"
+        permission_history:
+          type:
+            - array
+            - "null"
+          description: Preenchido exclusivamente com concessões/revogações dos permission_kind detidos ativamente pelo operador (AMB-09); nulo/omitido caso contrário
+          items:
+            $ref: "#/components/schemas/PermissionGrantResponse"
+    ConsultantListResponse:
+      type: object
+      description: "[PLANEJADO — Entrega 4.1B, enriquecido em 4.1C/4.2A/4.2B/4.2C]"
+      required: [items, page, page_size, total, has_more, status_counts]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConsultantSummaryResponse"
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        has_more:
+          type: boolean
+        status_counts:
+          $ref: "#/components/schemas/ConsultantDirectoryStatusCounts"
+    PermissionGrantCreateRequest:
+      type: object
+      description: "[PLANEJADO — Entregas 4.2A/4.2B]"
+      additionalProperties: false
+      required: [grantee_identity_id, permission_kind]
+      properties:
+        grantee_identity_id:
+          type: string
+          format: uuid
+        permission_kind:
+          $ref: "#/components/schemas/AdditionalPermissionKind"
+    PermissionGrantResponse:
+      type: object
+      description: "[PLANEJADO — Entregas 4.2A/4.2B]"
+      required: [id, grantor_identity_id, grantee_identity_id, permission_kind, status, granted_at, revoked_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        grantor_identity_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        grantee_identity_id:
+          type: string
+          format: uuid
+        permission_kind:
+          $ref: "#/components/schemas/AdditionalPermissionKind"
+        status:
+          type: string
+          enum: [active, revoked]
+        granted_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+    PermissionGrantListResponse:
+      type: object
+      description: "[PLANEJADO — Entregas 4.2A/4.2B]"
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PermissionGrantResponse"
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        has_more:
+          type: boolean
+    PermissionRevocationResultResponse:
+      type: object
+      description: "[PLANEJADO — Entregas 4.2A/4.2B]"
+      required: [revoked_grant_ids, invalidated_invitation_count]
+      properties:
+        revoked_grant_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        invalidated_invitation_count:
+          type: integer
+          minimum: 0
+    ConsultantAssignmentRequest:
+      type: object
+      description: "[PLANEJADO — Entrega 4.2C]"
+      additionalProperties: false
+      required: [consultant_identity_id]
+      properties:
+        consultant_identity_id:
+          type: string
+          format: uuid
+    ImpactResourceRef:
+      type: object
+      description: "[PLANEJADO — Entrega 4.2C]"
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    DeactivationImpactResponse:
+      type: object
+      description: "[PLANEJADO — Entrega 4.2C] Pré-avaliação informativa (não é autorização definitiva)"
+      required:
+        - target_identity_id
+        - can_deactivate
+        - impact_fingerprint
+        - blocking_reasons
+        - orphan_active_clients
+        - orphan_active_journeys
+        - affected_grants_count
+        - pending_invitations_to_invalidate
+        - operator_will_lose_permissions
+      properties:
+        target_identity_id:
+          type: string
+          format: uuid
+        can_deactivate:
+          type: boolean
+        impact_fingerprint:
+          type: string
+          description: Hash determinístico do impacto calculado, obrigatório na confirmação definitiva para detecção de mudança concorrente
+        blocking_reasons:
+          type: array
+          items:
+            type: string
+            enum:
+              - last_inclusion_holder_after_cascade
+              - last_deactivation_holder_after_cascade
+              - orphan_active_clients
+              - orphan_active_journeys
+        orphan_active_clients:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImpactResourceRef"
+        orphan_active_journeys:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImpactResourceRef"
+        affected_grants_count:
+          type: integer
+          minimum: 0
+        pending_invitations_to_invalidate:
+          type: integer
+          minimum: 0
+        operator_will_lose_permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdditionalPermissionKind"
+    ConsultantDeactivateRequest:
+      type: object
+      description: "[PLANEJADO — Entrega 4.2C]"
+      additionalProperties: false
+      required: [confirmed, reason, impact_fingerprint]
+      properties:
+        confirmed:
+          type: boolean
+          const: true
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+        impact_fingerprint:
+          type: string
+          minLength: 16
+          maxLength: 128
+        acknowledge_self_permission_loss:
+          type: boolean
+          default: false
+    DeactivationConflictResponse:
+      type: object
+      description: "[PLANEJADO — Entrega 4.2C] Resposta 409 quando bloqueado ou quando impacto mudou desde a confirmação"
+      required: [detail, current_impact]
+      properties:
+        detail:
+          type: string
+          enum:
+            - deactivation_impact_changed
+            - deactivation_blocked
+            - consultant_already_deactivated
+        current_impact:
+          $ref: "#/components/schemas/DeactivationImpactResponse"
+    ConsultantReactivateRequest:
+      type: object
+      description: "[PLANEJADO — Entrega 4.2C]"
+      additionalProperties: false
+      required: [confirmed, reason]
+      properties:
+        confirmed:
+          type: boolean
+          const: true
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+    ConsultantLifecycleEventResponse:
+      type: object
+      description: "[PLANEJADO — Entrega 4.2C] Registro auditável sem credenciais nem PII desnecessária (justificativa reason restrita a titulares de deactivate_consultants — AMB-09)"
+      required: [id, event_type, target_identity_id, occurred_at, invalidated_invitation_count, revoked_grant_count]
+      properties:
+        id:
+          type: string
+          format: uuid
+        event_type:
+          type: string
+          enum: [deactivated, self_deactivated, reactivated]
+        target_identity_id:
+          type: string
+          format: uuid
+        reason:
+          type:
+            - string
+            - "null"
+          description: Justificativa obrigatória da desativação/reativação, visível exclusivamente a titulares ativos de deactivate_consultants (AMB-09)
+        occurred_at:
+          type: string
+          format: date-time
+        invalidated_invitation_count:
+          type: integer
+          minimum: 0
+        revoked_grant_count:
+          type: integer
+          minimum: 0
     UserSelfUpdate:
       type: object
       additionalProperties: false

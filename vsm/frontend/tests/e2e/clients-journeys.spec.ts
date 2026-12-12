@@ -33,6 +33,9 @@ async function mockAuthenticatedConsultant(
   await page.route("**/api/consultant/setup-status", (route) =>
     route.fulfill({ json: { available: false } }),
   );
+  await page.route("**/api/invitations/platform", (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
   await page.route("**/api/session", (route) =>
     route.fulfill({
       json: {

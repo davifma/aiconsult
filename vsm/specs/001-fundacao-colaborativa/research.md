@@ -1,6 +1,6 @@
 # Pesquisa técnica
 
-**Data:** 2026-12-09 (atualizada em 2026-12-11 com pesquisa oficial do Northflank)
+**Data:** 2026-12-09 (atualizada em 2026-12-11 com pesquisa oficial do Northflank e em 2026-12-12 com decisões arquiteturais da Constituição 1.4.0)
 
 **Objetivo:** registrar decisões compatíveis com documentação oficial atual e o plano gratuito.
 
@@ -89,6 +89,12 @@
 - Decisão: i18next com catálogos pt-BR e fallback.
 - Racional: separação de textos, carregamento incremental e preferência individual.
 - Evidência oficial da biblioteca: https://www.i18next.com/
+
+## Decisão: consolidação contextual no servidor e reemissão atômica sem alteração visual de schema (Constituição 1.4.0)
+
+- Decisão: atender a listagem principal unificada da tela **Consultores** (`FR-035C`–`FR-035G`, `AMB-08`, `AMB-09`) por meio de consulta consolidada, filtrada e paginada no servidor (RPC PostgreSQL somente leitura + serviço backend), sem criar tabela desnormalizada e sem transferir a carga integral dos registros para o navegador; e implementar **Convidar novamente** (`FR-031G`–`FR-031I`, `AMB-10`) reutilizando `public.platform_invitation` e o índice único parcial existente em uma única transação serializada (`pg_advisory_xact_lock` + `FOR UPDATE`), garantindo rollback automático do convite anterior caso a nova emissão falhe.
+- Racional: cumpre simultaneamente os Princípios XX e XXI (zero mudanças de schema motivadas por visualização, reforço de autorização nas camadas de Dados e Negócio e escalabilidade com paginação real) e preserva atomicidade estrita em concorrência sem novas dependências.
+- Alternativas rejeitadas: (a) criar tabela materializada/espelho de "pessoas convidadas" apenas para a UI (violaria Princípios XX.6 e XXI.6/XXI.11); (b) carregar todos os consultores e todos os convites no frontend para deduplicar e paginar no navegador (violaria carregamento sob demanda, paginação real e isolamento de dados); (c) revogar o convite anterior em uma chamada HTTP separada antes de criar o novo convite (arriscaria deixar o destinatário sem convite válido caso a segunda chamada falhasse, violando `AMB-10`).
 
 ## Alternativas rejeitadas
 

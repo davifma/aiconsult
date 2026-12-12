@@ -12,7 +12,7 @@ It does not mean implementation is complete.
 
 ## Constitution and Requirements Quality
 
-- [ ] CHK001 All applicable principles I through XIX are identified.
+- [ ] CHK001 All applicable principles I through XXI are identified.
 - [ ] CHK002 Each requirement has an acceptance criterion or a documented N/A justification.
 - [ ] CHK003 Vague requirements are converted into measurable, testable criteria.
 - [ ] CHK004 Specification, plan and tasks have consistent terminology and scope.
@@ -81,8 +81,26 @@ It does not mean implementation is complete.
 - [ ] CHK046 Pending items are classified into real delivery blockers, technical debts allowing continuity, and mandatory pre-publication requirements.
 - [ ] CHK047 Agent-independent continuity documents (`AGENTS.md`, `HANDOFF.md`, `TEST-STATUS.md`, `TECHNICAL-DEBT.md`) remain aligned with official Spec Kit artifacts.
 - [ ] CHK048 Full convergence verification via `/speckit-converge` is planned before closing the increment, distinct from incremental acceptance, versioning, CI approval and publication authorization.
-- [ ] CHK049 Failure-handling and regression practices enforce proportional architectural review (root cause, affected component architecture/interactions, related scenarios of the same problem class, and recorded decisions/evidence) without requiring unjustified refactoring when the existing architecture is adequate (Principles II and XIX).
-- [ ] CHK050 Verification criteria recognize that passing automated tests alone does not prove architectural consistency and prohibit accumulating unassessed point fixes across any component (Principles II and XIX).
+- [ ] CHK049 Failure-handling and regression practices enforce proportional architectural review identifying root cause and responsible layer, evaluating inter-layer contracts and related scenarios of the same problem class, fixing in the responsible layer with explicit justification for multi-layer changes, and recording decisions/evidence without authorizing generalized refactoring (Principles II, XIX and XX).
+- [ ] CHK050 Verification criteria recognize that passing automated tests alone does not prove architectural consistency, require independent layer testability, and prohibit accumulating unassessed point fixes or shifting responsibilities improperly across layers (Principles II, XIX and XX).
+
+## Layered Architecture and Separation of Responsibilities (Principle XX)
+
+- [ ] CHK051 Data, Business and Presentation layers (plus any justified intermediate layer) have clearly delimited responsibilities and well-defined communication contracts.
+- [ ] CHK052 Each architectural layer is independently testable, with contract/interaction verification planned where layers meet.
+- [ ] CHK053 No critical business rule, integrity constraint or security/authorization check depends exclusively on the Presentation layer.
+- [ ] CHK054 Any planned change to the data architecture/model is explicitly justified by a concrete data integrity, persistence, security or structural need.
+- [ ] CHK055 Any planned change spanning multiple layers includes an explicit technical justification for each affected layer and preserves existing contracts wherever possible.
+- [ ] CHK056 Visual-only or presentation-only changes do not trigger unjustified changes to business rules or the data model.
+
+## Presentation Independence and Contextual Organization (Principle XXI)
+
+- [ ] CHK057 Information is organized by user context and needs rather than mirroring physical storage structure.
+- [ ] CHK058 Unique-key entities (such as people, clients and journeys) appear once in primary contextual listings, highlighting current state, relevant information and summarized history.
+- [ ] CHK059 Complete available history is presented in detail views respecting access permissions, privacy and retention policies (while dedicated event, history or audit views may explicitly display multiple occurrences per entity).
+- [ ] CHK060 Filters, groupings, sorting and visual consolidations live in Presentation and its supporting query mechanisms without dictating storage structure or forcing unnecessary data/business changes.
+- [ ] CHK061 Visual consolidation preserves historical records and traceability and never replaces data integrity or authorization controls.
+- [ ] CHK062 Available UI actions reflect both the entity's current state and the operator's effective permissions, and Presentation never invents business identities, relationships or states.
 
 ## Notes
 
