@@ -244,7 +244,7 @@ test.describe("T053 parcial - Convites individuais de plataforma (Entrega 4.1)",
       });
     });
 
-    await page.route("**/auth/v1/signup", async (route) => {
+    await page.route("**/auth/v1/signup*", async (route) => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -388,7 +388,7 @@ test.describe("T053 parcial - Convites individuais de plataforma (Entrega 4.1)",
       });
     });
 
-    await page.route("**/auth/v1/signup", async (route) => {
+    await page.route("**/auth/v1/signup*", async (route) => {
       const body = route.request().postDataJSON() as { email?: string };
       const chosen =
         body.email === rightSession.user.email ? rightSession : wrongSession;

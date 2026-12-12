@@ -34,7 +34,7 @@ async function mockAuthAndSession(
       json: { detail: "invalid_bootstrap_code" },
     }),
   );
-  await page.route("**/auth/v1/signup", (route) =>
+  await page.route("**/auth/v1/signup*", (route) =>
     route.fulfill({
       json: {
         access_token: accessToken,

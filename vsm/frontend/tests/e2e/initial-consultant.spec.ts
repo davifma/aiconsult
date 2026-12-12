@@ -41,7 +41,7 @@ test("cadastra, configura o primeiro consultor, encerra e inicia nova sessão", 
       json: { status: "consultant_created" },
     });
   });
-  await page.route("**/auth/v1/signup", (route) =>
+  await page.route("**/auth/v1/signup*", (route) =>
     route.fulfill({
       json: {
         access_token: accessToken,
