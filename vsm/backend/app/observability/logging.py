@@ -77,15 +77,24 @@ class SensitiveDataRedactionFilter(logging.Filter):
     """Filtro de logging que redige segredos e PII na mensagem e nos argumentos do registro."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        try:
-            rendered = record.getMessage()
-            record.msg = redact_sensitive_text(rendered)
-            record.args = ()
-        except Exception:
+        if (
+            record.name == "uvicorn.access"
+            and isinstance(record.args, tuple)
+            and len(record.args) == 5
+        ):
             if isinstance(record.msg, str):
                 record.msg = redact_sensitive_text(record.msg)
-            if record.args:
-                record.args = _sanitize_arg(record.args)
+            record.args = _sanitize_arg(record.args)
+        else:
+            try:
+                rendered = record.getMessage()
+                record.msg = redact_sensitive_text(rendered)
+                record.args = ()
+            except Exception:
+                if isinstance(record.msg, str):
+                    record.msg = redact_sensitive_text(record.msg)
+                if record.args:
+                    record.args = _sanitize_arg(record.args)
         if record.exc_info:
             exc_info = sys.exc_info() if record.exc_info is True else record.exc_info
             if isinstance(exc_info, tuple) and exc_info[0] is not None:

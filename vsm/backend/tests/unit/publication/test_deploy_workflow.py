@@ -33,6 +33,10 @@ def test_controlled_deploy_workflow_enforces_mandatory_gates() -> None:
     assert "db reset" not in text
     assert "vsm/scripts/publication/smoke_online.py" in text
 
+    ci_workflow = (REPO_ROOT / ".github" / "workflows" / "vsm-ci.yml").read_text(encoding="utf-8")
+    assert "workflow_dispatch:" in ci_workflow
+    assert ".github/workflows/vsm-deploy.yml" in ci_workflow
+
 
 def test_runbook_and_restricted_controls_cover_nfr017f_and_m3() -> None:
     assert RUNBOOK.is_file(), "online-deployment-runbook.md must exist (T145)"

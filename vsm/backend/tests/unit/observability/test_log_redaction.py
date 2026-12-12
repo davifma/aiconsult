@@ -91,6 +91,48 @@ def test_logging_filter_redacts_exception_tracebacks_before_formatting() -> None
     assert "[REDACTED]" in output
 
 
+def test_logging_filter_preserves_uvicorn_access_formatter_args_and_redacts_path() -> None:
+    """Codex P2: preserva a tupla de 5 argumentos esperada por uvicorn.logging.AccessFormatter."""
+    from uvicorn.logging import AccessFormatter
+
+    stream = io.StringIO()
+    logger = logging.getLogger("uvicorn.access")
+    original_handlers = list(logger.handlers)
+    original_propagate = logger.propagate
+    original_level = logger.level
+    try:
+        logger.handlers.clear()
+        logger.propagate = False
+        logger.setLevel(logging.INFO)
+
+        handler = logging.StreamHandler(stream)
+        handler.addFilter(SensitiveDataRedactionFilter())
+        handler.setFormatter(
+            AccessFormatter('%(client_addr)s - "%(request_line)s" %(status_code)s', use_colors=False)
+        )
+        logger.addHandler(handler)
+
+        logger.info(
+            '%s - "%s %s HTTP/%s" %d',
+            "127.0.0.1:54321",
+            "GET",
+            "/?invite=raw-secret-access-token&email=teste@vsm.invalid",
+            "1.1",
+            200,
+        )
+
+        output = stream.getvalue()
+        assert "127.0.0.1:54321" in output
+        assert "200" in output
+        assert "raw-secret-access-token" not in output
+        assert "teste@vsm.invalid" not in output
+        assert "[REDACTED]" in output
+    finally:
+        logger.handlers[:] = original_handlers
+        logger.propagate = original_propagate
+        logger.setLevel(original_level)
+
+
 def test_configure_safe_logging_is_idempotent_and_attaches_filter() -> None:
     configure_safe_logging()
     configure_safe_logging()

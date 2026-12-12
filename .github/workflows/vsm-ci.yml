@@ -1,16 +1,19 @@
 name: VSM CI
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "vsm/**"
       - ".github/workflows/vsm-ci.yml"
+      - ".github/workflows/vsm-deploy.yml"
   push:
     branches:
       - main
     paths:
       - "vsm/**"
       - ".github/workflows/vsm-ci.yml"
+      - ".github/workflows/vsm-deploy.yml"
 
 permissions:
   contents: read
