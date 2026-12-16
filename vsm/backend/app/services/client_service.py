@@ -18,6 +18,7 @@ from app.security.authorization import (
     ClientAction,
     require_client_authorization,
 )
+from app.services.pagination import paginate_items
 
 ClientStatus = Literal["active", "inactive"]
 
@@ -71,6 +72,10 @@ class ClientResponse(BaseModel):
 
 class ClientListResponse(BaseModel):
     items: list[ClientResponse]
+    page: int | None = None
+    page_size: int | None = None
+    total: int | None = None
+    has_more: bool | None = None
 
 
 def _post_user_rpc(
@@ -178,6 +183,8 @@ def list_authorized_clients(
     url: str,
     anon_key: str,
     access_token: str,
+    page: int | None = None,
+    page_size: int | None = None,
 ) -> ClientListResponse:
     context = _build_consultant_context(
         url=url,
@@ -198,7 +205,9 @@ def list_authorized_clients(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="invalid_database_response",
         )
-    return ClientListResponse(items=[_parse_client_record(row) for row in rows])
+    parsed = [_parse_client_record(row) for row in rows]
+    items, meta = paginate_items(parsed, page=page, page_size=page_size)
+    return ClientListResponse(items=items, **meta)
 
 
 def create_authorized_client(

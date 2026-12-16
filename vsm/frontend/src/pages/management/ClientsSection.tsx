@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type Dispatch, type FormEvent, type KeyboardEvent, type SetStateAction } from "react";
 import { Building2, CheckCircle2, PauseCircle, PencilLine, Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "../../components/ui/Badge";
@@ -6,6 +6,7 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { FormField } from "../../components/ui/FormField";
 import { StatusBanner } from "../../components/ui/StatusBanner";
+import { fetchWithSessionRecovery } from "../../lib/sessionRecovery";
 
 export type ClientStatus = "active" | "inactive";
 
@@ -17,14 +18,13 @@ export type ClientRecord = {
   updated_at: string;
 };
 
-type ClientListPayload = {
-  items: ClientRecord[];
-};
-
 type ClientsSectionProps = {
   accessToken: string;
   apiBaseUrl: string;
-  onClientsChange?: (clients: ClientRecord[]) => void;
+  clients: ClientRecord[];
+  loadingList: boolean;
+  listError: string;
+  onClientsChange: Dispatch<SetStateAction<ClientRecord[]>>;
 };
 
 function formatDateTimePtBr(value: string): string {
@@ -41,14 +41,13 @@ function formatDateTimePtBr(value: string): string {
 export function ClientsSection({
   accessToken,
   apiBaseUrl,
+  clients,
+  loadingList,
+  listError,
   onClientsChange,
 }: ClientsSectionProps) {
   const { t } = useTranslation();
   const statusSelectId = useId();
-
-  const [clients, setClients] = useState<ClientRecord[]>([]);
-  const [loadingList, setLoadingList] = useState(true);
-  const [listError, setListError] = useState("");
   const [feedback, setFeedback] = useState<{ state: "success" | "error"; message: string } | null>(
     null,
   );
@@ -72,32 +71,7 @@ export function ClientsSection({
   const clientTriggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const editOriginClientIdRef = useRef<string | null>(null);
 
-  const loadClients = useCallback(async () => {
-    setLoadingList(true);
-    setListError("");
-    try {
-      const response = await fetch(`${apiBaseUrl}/api/clients`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      if (!response.ok) {
-        throw new Error("clients_load_failed");
-      }
-      const data = (await response.json()) as ClientListPayload;
-      setClients(Array.isArray(data.items) ? data.items : []);
-    } catch {
-      setListError(t("clients.loadError"));
-    } finally {
-      setLoadingList(false);
-    }
-  }, [accessToken, apiBaseUrl, t]);
-
-  useEffect(() => {
-    void loadClients();
-  }, [loadClients]);
-
-  useEffect(() => {
-    onClientsChange?.(clients);
-  }, [clients, onClientsChange]);
+  // Lista de clientes é gerenciada pelo hook compartilhado useAuthorizedClients
 
   const selectedClientId = selectedClient?.id ?? null;
 
@@ -194,7 +168,7 @@ export function ClientsSection({
         throw new Error("client_create_failed");
       }
       const created = (await response.json()) as ClientRecord;
-      setClients((previous) => [created, ...previous.filter((item) => item.id !== created.id)]);
+      onClientsChange((previous) => [created, ...previous.filter((item) => item.id !== created.id)]);
       setCreateName("");
       setShowCreateForm(false);
       setFeedback({ state: "success", message: t("clients.createdSuccess") });
@@ -215,8 +189,8 @@ export function ClientsSection({
     setShowCreateForm(false);
     setLoadingDetailId(clientId);
     try {
-      const response = await fetch(`${apiBaseUrl}/api/clients/${clientId}`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
+      const response = await fetchWithSessionRecovery(`${apiBaseUrl}/api/clients/${clientId}`, {
+        accessToken,
       });
       if (!response.ok) {
         throw new Error("client_detail_failed");
@@ -225,7 +199,10 @@ export function ClientsSection({
       setSelectedClient(detail);
       setEditName(detail.name);
       setEditStatus(detail.status);
-    } catch {
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return;
+      }
       setFeedback({ state: "error", message: t("clients.detailError") });
     } finally {
       setLoadingDetailId(null);
@@ -263,7 +240,7 @@ export function ClientsSection({
         throw new Error("client_update_failed");
       }
       const updated = (await response.json()) as ClientRecord;
-      setClients((previous) =>
+      onClientsChange((previous) =>
         previous.map((item) => (item.id === updated.id ? updated : item)),
       );
       setSelectedClient(updated);

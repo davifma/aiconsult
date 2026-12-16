@@ -15,6 +15,7 @@ async function setupAuthenticatedConsultantSession(
   options: {
     canInviteConsultants: boolean;
     invitations?: PlatformInvitationItem[];
+    revokeConflict409?: boolean;
   },
 ) {
   const invitations = [...(options.invitations ?? [])];
@@ -92,22 +93,59 @@ async function setupAuthenticatedConsultantSession(
     });
   });
 
+  let platformInvitationsGetCount = 0;
+
+  await page.route("**/api/consultants*", async (route) => {
+    const items = invitations.map((item) => ({
+      entry_key: `invite:${item.id}`,
+      entry_kind: "invited_person",
+      identity_id: null,
+      display_name: item.invited_email,
+      email: item.invited_email,
+      current_status: `invite_${item.status}`,
+      latest_invitation_id: item.id,
+      latest_invitation_expires_at: item.expires_at,
+      authorized_invitation_count: 1,
+      can_invite_consultants: null,
+      can_deactivate_consultants: null,
+    }));
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        items,
+        page: 1,
+        page_size: 20,
+        total: items.length,
+        has_more: false,
+        status_counts: {
+          consultant_active: 0,
+          consultant_deactivated: 0,
+          invite_pending: items.filter((item) => item.current_status === "invite_pending").length,
+          invite_expired: items.filter((item) => item.current_status === "invite_expired").length,
+          invite_revoked: items.filter((item) => item.current_status === "invite_revoked").length,
+        },
+      }),
+    });
+  });
+
   await page.route("**/api/invitations/platform", async (route) => {
     const method = route.request().method();
+    if (method === "GET") {
+      platformInvitationsGetCount += 1;
+      await route.fulfill({
+        status: 404,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "not_found" }),
+      });
+      return;
+    }
+
     if (!options.canInviteConsultants) {
       await route.fulfill({
         status: 403,
         contentType: "application/json",
         body: JSON.stringify({ detail: "inclusion_permission_required" }),
-      });
-      return;
-    }
-
-    if (method === "GET") {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ items: invitations }),
       });
       return;
     }
@@ -121,7 +159,7 @@ async function setupAuthenticatedConsultantSession(
         id: `00000000-0000-4000-8000-00000000f90${invitations.length + 1}`,
         invited_email: body.invited_email.trim().toLowerCase(),
         status: "pending",
-        expires_at: "2026-12-14T22:00:00+00:00",
+        expires_at: new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
         created_at: "2026-12-11T22:00:00+00:00",
         accepted_at: null,
         revoked_at: null,
@@ -148,48 +186,66 @@ async function setupAuthenticatedConsultantSession(
     }
     target.status = "revoked";
     target.revoked_at = "2026-12-11T22:15:00+00:00";
+    if (options.revokeConflict409) {
+      await route.fulfill({
+        status: 409,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "invitation_already_revoked" }),
+      });
+      return;
+    }
     await route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify(target),
     });
   });
+
+  return {
+    getPlatformInvitationsGetCount: () => platformInvitationsGetCount,
+  };
 }
 
 test.describe("T053 parcial - Convites individuais de plataforma (Entrega 4.1)", () => {
   test("emissor autorizado emite convite, exibe link único e revoga; consultor sem permissão não vê seção de convites", async ({
     page,
   }) => {
-    await setupAuthenticatedConsultantSession(page, { canInviteConsultants: true });
+    const sessionMock = await setupAuthenticatedConsultantSession(page, {
+      canInviteConsultants: true,
+    });
     await page.goto("/");
 
-    await expect(
-      page.getByRole("heading", { name: /convites de consultores/i }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: /área da consultoria/i })).toBeVisible();
+    expect(sessionMock.getPlatformInvitationsGetCount()).toBe(0);
+
+    await page.getByRole("link", { name: /^consultores$/i }).click();
+    await expect(page).toHaveURL(/\/consultores$/);
 
     await page.getByRole("button", { name: /convidar consultor/i }).click();
     await page.getByLabel(/e-mail do consultor convidado/i).fill("novo.e2e@vsm.invalid");
     await page.getByRole("button", { name: /emitir convite/i }).click();
 
-    await expect(
-      page.locator('[data-vsm-platform-invitation-list="issued"]').getByText("novo.e2e@vsm.invalid"),
-    ).toBeVisible();
+    await expect(page.getByText("novo.e2e@vsm.invalid").first()).toBeVisible();
     await expect(
       page.locator('input[readonly][value*="?invite=synthetic-e2e-platform-invite-token-41"]'),
     ).toBeVisible();
 
     await page.getByRole("button", { name: /revogar convite/i }).click();
     await expect(page.locator('[data-vsm-invitation-status="revoked"]')).toContainText(/revogado/i);
+    expect(sessionMock.getPlatformInvitationsGetCount()).toBe(0);
 
     // Consultor sem permissão adicional não vê a seção de emissão de convites
-    await setupAuthenticatedConsultantSession(page, { canInviteConsultants: false });
+    const restrictedMock = await setupAuthenticatedConsultantSession(page, {
+      canInviteConsultants: false,
+    });
     await page.goto("/");
     await expect(
       page.getByText(/sua conta não tem permissão para incluir consultores/i),
     ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: /convites de consultores/i }),
-    ).toHaveCount(0);
+    await page.getByRole("link", { name: /^consultores$/i }).click();
+    await expect(page).toHaveURL(/\/consultores$/);
+    await expect(page.getByRole("button", { name: /convidar consultor/i })).toHaveCount(0);
+    expect(restrictedMock.getPlatformInvitationsGetCount()).toBe(0);
   });
 
   test("mantém cadastro espontâneo bloqueado sem convite e permite ingresso exclusivo por convite válido sem herdar clientes, jornadas ou permissão adicional", async ({
@@ -227,7 +283,7 @@ test.describe("T053 parcial - Convites individuais de plataforma (Entrega 4.1)",
             valid: true,
             status: "pending",
             invited_email_hint: "c***@vsm.invalid",
-            expires_at: "2026-12-14T22:00:00+00:00",
+            expires_at: new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
           }),
         });
         return;
@@ -239,7 +295,7 @@ test.describe("T053 parcial - Convites individuais de plataforma (Entrega 4.1)",
           valid: false,
           status: "revoked",
           invited_email_hint: null,
-          expires_at: "2026-12-14T22:00:00+00:00",
+          expires_at: new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
         }),
       });
     });
@@ -328,12 +384,18 @@ test.describe("T053 parcial - Convites individuais de plataforma (Entrega 4.1)",
     await page.getByRole("button", { name: /criar conta e aceitar convite/i }).click();
 
     await expect(page.getByRole("heading", { name: /área da consultoria/i })).toBeVisible();
+    expect(page.url()).not.toContain("invite=");
     await expect(
       page.getByText(/sua conta não tem permissão para incluir consultores/i),
     ).toBeVisible();
-    await expect(page.getByText(/nenhum cliente autorizado cadastrado ainda/i)).toBeVisible();
+
+    await page.getByRole("link", { name: /^jornadas$/i }).click();
+    await expect(page).toHaveURL(/\/jornadas$/);
     await expect(page.getByText(/nenhuma jornada autorizada cadastrada ainda/i)).toBeVisible();
-    expect(page.url()).not.toContain("invite=");
+
+    await page.getByRole("link", { name: /^clientes$/i }).click();
+    await expect(page).toHaveURL(/\/clientes$/);
+    await expect(page.getByText(/nenhum cliente autorizado cadastrado ainda/i)).toBeVisible();
   });
 
   test("T167 / F04 e F05: bloqueia aceite com e-mail incorreto sem processamento indefinido e conclui aceite correto sem mensagens contraditórias", async ({
@@ -569,14 +631,53 @@ test.describe("T053 parcial - Convites individuais de plataforma (Entrega 4.1)",
     await page.route("**/api/journeys**", async (route) => {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [] }) });
     });
+    let platformInvitationsGetCount = 0;
+    await page.route("**/api/consultants*", async (route) => {
+      const mapped = invitations.map((item) =>
+        item.status === "pending" && currentClockMs >= Date.parse(item.expires_at)
+          ? { ...item, status: "expired" as const }
+          : item,
+      );
+      const items = mapped.map((item) => ({
+        entry_key: `invite:${item.id}`,
+        entry_kind: "invited_person",
+        identity_id: null,
+        display_name: item.invited_email,
+        email: item.invited_email,
+        current_status: `invite_${item.status}`,
+        latest_invitation_id: item.id,
+        latest_invitation_expires_at: item.expires_at,
+        authorized_invitation_count: 1,
+        can_invite_consultants: null,
+        can_deactivate_consultants: null,
+      }));
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          items,
+          page: 1,
+          page_size: 20,
+          total: items.length,
+          has_more: false,
+          status_counts: {
+            consultant_active: 0,
+            consultant_deactivated: 0,
+            invite_pending: items.filter((item) => item.current_status === "invite_pending").length,
+            invite_expired: items.filter((item) => item.current_status === "invite_expired").length,
+            invite_revoked: items.filter((item) => item.current_status === "invite_revoked").length,
+          },
+        }),
+      });
+    });
     await page.route("**/api/invitations/platform", async (route) => {
       if (route.request().method() === "GET") {
-        const mapped = invitations.map((item) =>
-          item.status === "pending" && currentClockMs >= Date.parse(item.expires_at)
-            ? { ...item, status: "expired" as const }
-            : item,
-        );
-        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: mapped }) });
+        platformInvitationsGetCount += 1;
+        await route.fulfill({
+          status: 404,
+          contentType: "application/json",
+          body: JSON.stringify({ detail: "not_found" }),
+        });
         return;
       }
       const body = route.request().postDataJSON() as { invited_email: string };
@@ -601,6 +702,9 @@ test.describe("T053 parcial - Convites individuais de plataforma (Entrega 4.1)",
     });
 
     await page.goto("/");
+    expect(platformInvitationsGetCount).toBe(0);
+    await page.getByRole("link", { name: /^consultores$/i }).click();
+    await expect(page).toHaveURL(/\/consultores$/);
     await page.getByRole("button", { name: /convidar consultor/i }).click();
     await page.getByLabel(/e-mail do consultor convidado/i).fill("expira.e2e@vsm.invalid");
     await page.getByLabel(/validade do convite/i).selectOption("24");
@@ -617,5 +721,35 @@ test.describe("T053 parcial - Convites individuais de plataforma (Entrega 4.1)",
     await expect(linkField).toHaveCount(0);
     await expect(page.getByRole("button", { name: /copiar link/i })).toHaveCount(0);
     await expect(page.locator('[data-vsm-invitation-status="expired"]')).toContainText(/expirado/i);
+  });
+
+  test("T154: revogação com conflito 409 invitation_already_revoked remove link efêmero, exibe feedback traduzido e recarrega diretório como revogado", async ({
+    page,
+  }) => {
+    await setupAuthenticatedConsultantSession(page, {
+      canInviteConsultants: true,
+      revokeConflict409: true,
+    });
+    await page.goto("/");
+
+    await page.getByRole("link", { name: /^consultores$/i }).click();
+    await expect(page).toHaveURL(/\/consultores$/);
+
+    await page.getByRole("button", { name: /convidar consultor/i }).click();
+    await page.getByLabel(/e-mail do consultor convidado/i).fill("novo.e2e@vsm.invalid");
+    await page.getByRole("button", { name: /emitir convite/i }).click();
+
+    const linkField = page.locator(
+      'input[readonly][value*="?invite=synthetic-e2e-platform-invite-token-41"]',
+    );
+    await expect(linkField).toBeVisible();
+
+    await page.getByRole("button", { name: /revogar convite/i }).click();
+
+    await expect(linkField).toHaveCount(0);
+    await expect(
+      page.getByText(/o convite para novo\.e2e@vsm\.invalid já foi revogado anteriormente/i),
+    ).toBeVisible();
+    await expect(page.locator('[data-vsm-invitation-status="revoked"]')).toContainText(/revogado/i);
   });
 });

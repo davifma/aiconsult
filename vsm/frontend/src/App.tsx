@@ -8,9 +8,8 @@ import { Card } from "./components/ui/Card";
 import { FormField } from "./components/ui/FormField";
 import { StatusBanner } from "./components/ui/StatusBanner";
 import { supabase } from "./lib/supabase";
-import { ClientsSection, type ClientRecord } from "./pages/management/ClientsSection";
-import { JourneysSection } from "./pages/management/JourneysSection";
-import { PlatformInvitationsSection } from "./pages/consultants/PlatformInvitationsSection";
+import { registerSessionExpiredHandler } from "./lib/sessionRecovery";
+import { ConsultancyAreas } from "./pages/management/ConsultancyAreas";
 
 type PlatformInvitationPreview = {
   valid: boolean;
@@ -196,7 +195,6 @@ export default function App() {
   const { t } = useTranslation();
   const [session, setSession] = useState<Session | null>(null);
   const [consultant, setConsultant] = useState<ConsultantSession | null>(null);
-  const [authorizedClients, setAuthorizedClients] = useState<ClientRecord[]>([]);
   const [setupAvailable, setSetupAvailable] = useState<boolean | null>(null);
   const [mode, setMode] = useState<"signup" | "signin">("signup");
   const [name, setName] = useState("");
@@ -296,13 +294,11 @@ export default function App() {
         if (!nextToken) {
           validatedAccessTokenRef.current = null;
           setConsultant(null);
-          setAuthorizedClients([]);
         }
         setError("");
       } else if (event === "SIGNED_OUT" && !nextToken) {
         validatedAccessTokenRef.current = null;
         setConsultant(null);
-        setAuthorizedClients([]);
         setError("");
       }
 
@@ -319,6 +315,26 @@ export default function App() {
     };
   }, [t]);
 
+  useEffect(() => {
+    registerSessionExpiredHandler(() => {
+      setNotice(t("app.sessionExpiredNotice"));
+      setNoticeState("info");
+      setError("");
+      if (supabase) {
+        void supabase.auth.signOut({ scope: "local" }).catch(() => {
+          // Ignora falha ao limpar armazenamento local e força retorno ao login
+        });
+      }
+      validatedAccessTokenRef.current = null;
+      sessionRef.current = null;
+      setSession(null);
+      setConsultant(null);
+    });
+    return () => {
+      registerSessionExpiredHandler(null);
+    };
+  }, [t]);
+
   const sessionAccessToken = session?.access_token ?? null;
 
   useEffect(() => {
@@ -326,7 +342,6 @@ export default function App() {
     if (!sessionAccessToken || !currentSession) {
       validatedAccessTokenRef.current = null;
       setConsultant(null);
-      setAuthorizedClients([]);
       return;
     }
 
@@ -358,7 +373,6 @@ export default function App() {
         sessionRef.current = null;
         setSession(null);
         setConsultant(null);
-        setAuthorizedClients([]);
       }
     }
 
@@ -810,7 +824,6 @@ export default function App() {
       setAcceptingInvite(false);
       setSession(null);
       setConsultant(null);
-      setAuthorizedClients([]);
       setError("");
       setNotice("");
       setNoticeState("info");
@@ -830,7 +843,6 @@ export default function App() {
       setAcceptingInvite(false);
       setSession(null);
       setConsultant(null);
-      setAuthorizedClients([]);
       setError("");
       setNotice("");
       setNoticeState("info");
@@ -955,24 +967,15 @@ export default function App() {
               )}
             </Card>
 
-            <div className="min-w-0 space-y-6">
-              {consultant.can_invite_consultants && (
-                <PlatformInvitationsSection
-                  accessToken={session.access_token}
-                  apiBaseUrl={apiBaseUrl}
-                />
-              )}
-              <ClientsSection
-                accessToken={session.access_token}
-                apiBaseUrl={apiBaseUrl}
-                onClientsChange={setAuthorizedClients}
-              />
-              <JourneysSection
-                accessToken={session.access_token}
-                apiBaseUrl={apiBaseUrl}
-                clients={authorizedClients}
-              />
-            </div>
+            <ConsultancyAreas
+              key={session.user?.id ?? consultant.identity.email}
+              accessToken={session.access_token}
+              apiBaseUrl={apiBaseUrl}
+              canInviteConsultants={consultant.can_invite_consultants}
+              displayName={consultant.identity.display_name}
+              email={consultant.identity.email}
+              isConsultant={consultant.is_consultant}
+            />
           </section>
         ) : (
           <section className="grid flex-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">

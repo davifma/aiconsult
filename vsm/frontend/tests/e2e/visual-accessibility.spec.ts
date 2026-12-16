@@ -240,37 +240,72 @@ test.describe("T134 - Acessibilidade, identidade visual e responsividade", () =>
         },
       }),
     );
+    const consultants = [
+      {
+        entry_key: "invite:00000000-0000-4000-8000-00000000f901",
+        entry_kind: "invited_person",
+        identity_id: null,
+        display_name: "convidado.existente.muito.extenso.f01@organizacao-exemplo-longa.vsm.invalid",
+        email: "convidado.existente.muito.extenso.f01@organizacao-exemplo-longa.vsm.invalid",
+        current_status: "invite_pending",
+        latest_invitation_id: "00000000-0000-4000-8000-00000000f901",
+        latest_invitation_expires_at: "2026-12-15T22:00:00+00:00",
+        authorized_invitation_count: 1,
+        can_invite_consultants: null,
+        can_deactivate_consultants: null,
+      },
+    ];
+    await page.route("**/api/consultants*", (route) =>
+      route.fulfill({
+        json: {
+          items: consultants,
+          page: 1,
+          page_size: 20,
+          total: consultants.length,
+          has_more: false,
+          status_counts: {
+            consultant_active: 0,
+            consultant_deactivated: 0,
+            invite_pending: consultants.length,
+            invite_expired: 0,
+            invite_revoked: 0,
+          },
+        },
+      }),
+    );
     await page.route("**/api/invitations/platform", (route) => {
       if (route.request().method() === "POST") {
+        const created = {
+          id: "00000000-0000-4000-8000-00000000f902",
+          invited_email: longInvitedEmail,
+          status: "pending",
+          expires_at: "2026-12-15T22:00:00+00:00",
+          created_at: "2026-12-12T10:00:00+00:00",
+          accepted_at: null,
+          revoked_at: null,
+          invitation_token: longInviteToken,
+        };
+        consultants.unshift({
+          entry_key: `invite:${created.id}`,
+          entry_kind: "invited_person",
+          identity_id: null,
+          display_name: created.invited_email,
+          email: created.invited_email,
+          current_status: "invite_pending",
+          latest_invitation_id: created.id,
+          latest_invitation_expires_at: created.expires_at,
+          authorized_invitation_count: 1,
+          can_invite_consultants: null,
+          can_deactivate_consultants: null,
+        });
         return route.fulfill({
           status: 201,
-          json: {
-            id: "00000000-0000-4000-8000-00000000f902",
-            invited_email: longInvitedEmail,
-            status: "pending",
-            expires_at: "2026-12-15T22:00:00+00:00",
-            created_at: "2026-12-12T10:00:00+00:00",
-            accepted_at: null,
-            revoked_at: null,
-            invitation_token: longInviteToken,
-          },
+          json: created,
         });
       }
       return route.fulfill({
-        json: {
-          items: [
-            {
-              id: "00000000-0000-4000-8000-00000000f901",
-              invited_email:
-                "convidado.existente.muito.extenso.f01@organizacao-exemplo-longa.vsm.invalid",
-              status: "pending",
-              expires_at: "2026-12-15T22:00:00+00:00",
-              created_at: "2026-12-12T09:00:00+00:00",
-              accepted_at: null,
-              revoked_at: null,
-            },
-          ],
-        },
+        status: 404,
+        json: { detail: "not_found" },
       });
     });
     await page.route("**/api/clients", (route) =>
@@ -314,8 +349,51 @@ test.describe("T134 - Acessibilidade, identidade visual e responsividade", () =>
     await page.getByLabel(/senha/i).fill("Synthetic-password-42");
     await page.getByRole("button", { name: /entrar/i }).click();
 
+    const assertNoHorizontalOverflow360 = async () => {
+      const layoutAudit = await page.evaluate(() => {
+        const htmlStyle = getComputedStyle(document.documentElement);
+        const bodyStyle = getComputedStyle(document.body);
+        const main = document.querySelector("main");
+        const section = document.querySelector("section");
+        return {
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+          htmlOverflowX: htmlStyle.overflowX,
+          bodyOverflowX: bodyStyle.overflowX,
+          mainOverflowX: main ? getComputedStyle(main).overflowX : "",
+          sectionOverflowX: section ? getComputedStyle(section).overflowX : "",
+        };
+      });
+
+      expect(
+        layoutAudit.scrollWidth,
+        `Overflow horizontal detectado em 360 px: scrollWidth=${layoutAudit.scrollWidth}, innerWidth=${layoutAudit.innerWidth}`,
+      ).toBeLessThanOrEqual(layoutAudit.innerWidth);
+      expect(["hidden", "clip"]).not.toContain(layoutAudit.htmlOverflowX);
+      expect(["hidden", "clip"]).not.toContain(layoutAudit.bodyOverflowX);
+      expect(["hidden", "clip"]).not.toContain(layoutAudit.mainOverflowX);
+      expect(["hidden", "clip"]).not.toContain(layoutAudit.sectionOverflowX);
+    };
+
     await expect(page.getByRole("heading", { name: /área da consultoria/i })).toBeVisible();
-    await expect(page.getByText(longClientName).first()).toBeVisible();
+    await page.getByRole("link", { name: /^clientes$/i }).click();
+    await expect(page).toHaveURL(/\/clientes$/);
+    await expect(
+      page.locator('[data-vsm-client-list="authorized"]').getByText(longClientName),
+    ).toBeVisible();
+    await assertNoHorizontalOverflow360();
+
+    await page.getByRole("link", { name: /^jornadas$/i }).click();
+    await expect(page).toHaveURL(/\/jornadas$/);
+    await expect(
+      page
+        .locator('[data-vsm-journey-list="authorized"]')
+        .getByText("Jornada Sintética ComIdentificadorMuitoExtensoSemEspacosParaValidarLayoutEm360px"),
+    ).toBeVisible();
+    await assertNoHorizontalOverflow360();
+
+    await page.getByRole("link", { name: /^consultores$/i }).click();
+    await expect(page).toHaveURL(/\/consultores$/);
 
     // Emite um convite longo para exibir também o painel de link único e o banner de feedback em 360 px
     await page.getByRole("button", { name: /convidar consultor/i }).click();
@@ -324,30 +402,7 @@ test.describe("T134 - Acessibilidade, identidade visual e responsividade", () =>
     await expect(page.getByLabel(/link do convite individual/i)).toHaveValue(
       new RegExp(`\\?invite=${longInviteToken}`),
     );
-
-    const layoutAudit = await page.evaluate(() => {
-      const htmlStyle = getComputedStyle(document.documentElement);
-      const bodyStyle = getComputedStyle(document.body);
-      const main = document.querySelector("main");
-      const section = document.querySelector("section");
-      return {
-        scrollWidth: document.documentElement.scrollWidth,
-        innerWidth: window.innerWidth,
-        htmlOverflowX: htmlStyle.overflowX,
-        bodyOverflowX: bodyStyle.overflowX,
-        mainOverflowX: main ? getComputedStyle(main).overflowX : "",
-        sectionOverflowX: section ? getComputedStyle(section).overflowX : "",
-      };
-    });
-
-    expect(
-      layoutAudit.scrollWidth,
-      `Overflow horizontal detectado em 360 px: scrollWidth=${layoutAudit.scrollWidth}, innerWidth=${layoutAudit.innerWidth}`,
-    ).toBeLessThanOrEqual(layoutAudit.innerWidth);
-    expect(["hidden", "clip"]).not.toContain(layoutAudit.htmlOverflowX);
-    expect(["hidden", "clip"]).not.toContain(layoutAudit.bodyOverflowX);
-    expect(["hidden", "clip"]).not.toContain(layoutAudit.mainOverflowX);
-    expect(["hidden", "clip"]).not.toContain(layoutAudit.sectionOverflowX);
+    await assertNoHorizontalOverflow360();
 
     // Garante preservação da usabilidade em desktop após os ajustes estruturais
     await page.setViewportSize({ width: 1280, height: 800 });

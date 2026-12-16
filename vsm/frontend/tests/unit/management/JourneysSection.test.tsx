@@ -6,6 +6,10 @@ import {
   JourneysSection,
   type JourneyRecord,
 } from "../../../src/pages/management/JourneysSection";
+import {
+  initialJourneysState,
+  journeysReducer,
+} from "../../../src/pages/management/journeysState";
 
 type Deferred<T> = {
   promise: Promise<T>;
@@ -1779,5 +1783,153 @@ describe("JourneysSection - regressão de corrida no filtro por cliente", () => 
     expect(
       screen.queryByRole("heading", { name: /consulta e edição da jornada/i }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("JourneysSection - Reaplicar filtro", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("Reaplicar filtro via fireEvent.change (todos e cliente) não dispara novo GET e preserva rascunho", async () => {
+    let listGetCount = 0;
+
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[0].id}`)) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => SIBIPIRUNA_JOURNEYS[0],
+        });
+      }
+      listGetCount += 1;
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA, CLIENT_VAZIO]}
+      />,
+    );
+
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+    expect(listGetCount).toBe(1);
+
+    const filterSelect = screen.getByLabelText(/filtrar por cliente/i);
+
+    // Reaplica "" (todos, mesmo valor inicial)
+    fireEvent.change(filterSelect, { target: { value: "" } });
+    expect(listGetCount).toBe(1);
+    expect(screen.queryByText(/carregando jornadas/i)).not.toBeInTheDocument();
+
+    // Seleciona cliente específico
+    fireEvent.change(filterSelect, { target: { value: CLIENT_SIBIPIRUNA.id } });
+    await waitFor(() => {
+      expect(listGetCount).toBe(2);
+    });
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+    // Abre Jornada 1 e altera rascunho antes de reaplicar o mesmo cliente
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[0]);
+    const nameInput = await screen.findByLabelText(/nome da jornada/i);
+    fireEvent.change(nameInput, { target: { value: "Rascunho Preservado" } });
+
+    // Reaplica o mesmo cliente: não deve disparar GET e deve preservar rascunho
+    fireEvent.change(filterSelect, { target: { value: CLIENT_SIBIPIRUNA.id } });
+    expect(listGetCount).toBe(2);
+    expect(screen.getByLabelText(/nome da jornada/i)).toHaveValue("Rascunho Preservado");
+    expect(screen.queryByText(/carregando jornadas/i)).not.toBeInTheDocument();
+  });
+
+  it("Reaplicar filtro via fireEvent.change não aborta detalhe em voo", async () => {
+    const detail2Deferred = createDeferred<{
+      ok: boolean;
+      status: number;
+      json: () => Promise<JourneyRecord>;
+    }>();
+    let listGetCount = 0;
+    let detail2Signal: AbortSignal | undefined;
+
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith(`/api/journeys/${SIBIPIRUNA_JOURNEYS[1].id}`)) {
+        detail2Signal = init?.signal ?? undefined;
+        return detail2Deferred.promise;
+      }
+      listGetCount += 1;
+      return Promise.resolve(jsonResponse(SIBIPIRUNA_JOURNEYS));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <JourneysSection
+        accessToken="synthetic-token"
+        apiBaseUrl=""
+        clients={[CLIENT_SIBIPIRUNA, CLIENT_VAZIO]}
+      />,
+    );
+
+    expect(await screen.findByText("Jornada Sibipiruna 1")).toBeInTheDocument();
+
+    const filterSelect = screen.getByLabelText(/filtrar por cliente/i);
+    fireEvent.change(filterSelect, { target: { value: CLIENT_SIBIPIRUNA.id } });
+    await waitFor(() => {
+      expect(listGetCount).toBe(2);
+    });
+
+    // Dispara detalhe em voo da Jornada 2
+    fireEvent.click(screen.getAllByRole("button", { name: /abrir e editar jornada/i })[1]);
+    expect(detail2Signal).toBeDefined();
+    expect(detail2Signal?.aborted).toBe(false);
+
+    // Reaplica o mesmo cliente: não deve disparar GET nem abortar o detalhe em voo
+    fireEvent.change(filterSelect, { target: { value: CLIENT_SIBIPIRUNA.id } });
+    expect(listGetCount).toBe(2);
+    expect(detail2Signal?.aborted).toBe(false);
+    expect(screen.queryByText(/carregando jornadas/i)).not.toBeInTheDocument();
+
+    await act(async () => {
+      detail2Deferred.resolve({
+        ok: true,
+        status: 200,
+        json: async () => SIBIPIRUNA_JOURNEYS[1],
+      });
+    });
+  });
+
+  it("Reaplicar filtro no reducer: FILTER_CHANGED com mesmo filterClientId retorna mesmo estado inclusive em erro e pendência", () => {
+    const errorState = {
+      ...initialJourneysState,
+      list: {
+        ...initialJourneysState.list,
+        filterClientId: CLIENT_SIBIPIRUNA.id,
+        status: "error" as const,
+        errorMessage: "Erro sintético ao carregar jornadas",
+      },
+    };
+    const nextFromError = journeysReducer(errorState, {
+      type: "FILTER_CHANGED",
+      filterClientId: CLIENT_SIBIPIRUNA.id,
+    });
+    expect(nextFromError).toBe(errorState);
+
+    const loadingState = {
+      ...initialJourneysState,
+      list: {
+        ...initialJourneysState.list,
+        filterClientId: "",
+        status: "loading" as const,
+        errorMessage: "",
+      },
+    };
+    const nextFromLoading = journeysReducer(loadingState, {
+      type: "FILTER_CHANGED",
+      filterClientId: "",
+    });
+    expect(nextFromLoading).toBe(loadingState);
   });
 });
