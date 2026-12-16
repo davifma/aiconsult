@@ -1,5 +1,23 @@
 # Dívida técnica, riscos e decisões pendentes
 
+## 15/12/2026 — 4.1B (T154/T156 concluídas `[x]`): consolidação pós-validação de Auth real isolado
+
+- **Pendências impeditivas para 4.1B:** nenhuma; `T154` e `T156` satisfeitas pelas evidências existentes (incluindo validação humana de 15/12, Vitest `83/83`, Playwright `35/35` e `validate-local-session.mjs` `1/1`).
+- **Dívidas e lacunas de registro não impeditivas:** ausência de `PATCH` real na validação isolada (`GET /api/journeys` `401→200` controlado em `validate-local-session.mjs`), lacuna de registro dos dois cenários não nomeados do relato manual de 15/12, duplicação da classificação de erro definitivo entre `App.tsx` e `sessionRecovery.ts`, duas leituras de `GET /api/session` e `GET /api/invitations/platform` sem recuperação, e `DP-004` adiada.
+
+## 15/12/2026 — 4.1B (T154/T156 abertas): recuperação de sessão após 401 em leitura
+
+- **Escopo e dívidas:** a classificação de erro definitivo de renovação permanece duplicada entre `App.tsx` e `frontend/src/lib/sessionRecovery.ts`. Permanecem sem recuperação duas leituras de `GET /api/session` (reconciliação do aceite de convite e releitura após configuração inicial) e `GET /api/invitations/platform` (não disparado em Consultores com `hideList`).
+- **Riscos e limitações:** a recuperação exige o par `(sub, session_id)` no JWT (falha fechada se ausente); cenários `A→B` e `A→A2` estão cobertos apenas com respostas simuladas e dados sintéticos, sem validação com Supabase real; os dois cenários pendentes do relato manual de 15/12 seguem sem identificação; sem novo aceite humano.
+
+## DP-004 — Resumos nos cards da Visão geral
+
+Em 15/12/2026, Davi pediu que cada card apresente um resumo útil da respectiva área. Em Consultores, por exemplo, mostrar o total e a distribuição entre ativos e inativos, respeitando a visibilidade do usuário. Definir os resumos das demais áreas quando a melhoria for priorizada. Adiada por decisão do produto, sem bloquear a 4.1B. Revisar FR-035B antes de implementar indicadores.
+
+## 4.1B — Isolamento de teste PostgreSQL em base local populada
+
+Pendência de testes, sem impedimento funcional identificado para Clientes. Em backend/tests/unit/data/test_identity_consultant.py, test_consultant_registration_is_distinct_and_optional falhou duas vezes na primeira contagem global (linha 106). O banco já tinha registros nas três tabelas. As linhas 109 e 119 repetem o pressuposto de base vazia para cadastro e preferência. A transação reverte a própria escrita, mas enxerga registros existentes. Na correção, restringir as três verificações às duas identidades sintéticas, mantendo a prova da opcionalidade e dos vínculos. Validar com dados prévios e rollback. Sem necessidade de alterar schema, regras de negócio ou apresentação.
+
 **Atualizado:** 2026-12-12. Este registro usa evidências existentes, a revisão de planejamento com Northflank, a Constituição **1.4.0** (21 princípios: separação em 3 camadas, organização contextual da apresentação e revisão arquitetural de 9 passos orientada à camada responsável diante de falhas), `ADR-14`, `OpenAPI 0.2.6`, riscos `R18–R20` e a sincronização das Entregas `4.1A`–`4.3` do Recorte 4.
 
 ## Impedimentos reais para a entrega atual

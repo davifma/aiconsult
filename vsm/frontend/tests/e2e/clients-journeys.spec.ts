@@ -33,8 +33,23 @@ async function mockAuthenticatedConsultant(
   await page.route("**/api/consultant/setup-status", (route) =>
     route.fulfill({ json: { available: false } }),
   );
-  await page.route("**/api/invitations/platform", (route) =>
-    route.fulfill({ json: { items: [] } }),
+  await page.route("**/api/consultants*", (route) =>
+    route.fulfill({
+      json: {
+        items: [],
+        page: 1,
+        page_size: 20,
+        total: 0,
+        has_more: false,
+        status_counts: {
+          consultant_active: 0,
+          consultant_deactivated: 0,
+          invite_pending: 0,
+          invite_expired: 0,
+          invite_revoked: 0,
+        },
+      },
+    }),
   );
   await page.route("**/api/session", (route) =>
     route.fulfill({
@@ -216,12 +231,25 @@ async function signInAsConsultant(page: Page) {
   await expect(page.getByRole("heading", { name: /área da consultoria/i })).toBeVisible();
 }
 
+async function openClientsRoute(page: Page) {
+  await page.getByRole("link", { name: /^clientes$/i }).click();
+  await expect(page).toHaveURL(/\/clientes$/);
+  await expect(page.getByRole("heading", { name: /clientes autorizados/i })).toBeVisible();
+}
+
+async function openJourneysRoute(page: Page) {
+  await page.getByRole("link", { name: /^jornadas$/i }).click();
+  await expect(page).toHaveURL(/\/jornadas$/);
+  await expect(page.getByRole("heading", { name: /^jornadas autorizadas$/i })).toBeVisible();
+}
+
 test.describe("T061 Parcela A - Gerenciamento de clientes (Recorte 2)", () => {
   test("cadastra, lista, consulta e atualiza cliente autorizado com validação acessível", async ({
     page,
   }) => {
     await mockAuthenticatedConsultant(page, []);
     await signInAsConsultant(page);
+    await openClientsRoute(page);
 
     await expect(page.getByRole("heading", { name: /clientes autorizados/i })).toBeVisible();
     await expect(page.getByText(/nenhum cliente autorizado cadastrado/i)).toBeVisible();
@@ -272,6 +300,7 @@ test.describe("T061 Parcela A - Gerenciamento de clientes (Recorte 2)", () => {
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await signInAsConsultant(page);
+    await openClientsRoute(page);
 
     await expect(
       page.locator('[data-vsm-client-list="authorized"]').getByText("Cliente Autorizado Alpha"),
@@ -349,6 +378,7 @@ test.describe("T061 Parcela A - Gerenciamento de clientes (Recorte 2)", () => {
     await mockAuthenticatedConsultant(page, twoClients);
     await page.setViewportSize({ width: 375, height: 812 });
     await signInAsConsultant(page);
+    await openClientsRoute(page);
 
     for (const viewport of [
       { width: 375, height: 812 },
@@ -427,6 +457,7 @@ test.describe("T061 Parcela B - Gerenciamento de jornadas (Recorte 3)", () => {
     ];
     await mockAuthenticatedConsultant(page, clients, { initialJourneys: [] });
     await signInAsConsultant(page);
+    await openJourneysRoute(page);
 
     await expect(page.getByRole("heading", { name: /jornadas autorizadas/i })).toBeVisible();
     await expect(page.getByText(/nenhuma jornada autorizada cadastrada/i)).toBeVisible();
@@ -532,6 +563,7 @@ test.describe("T061 Parcela B - Gerenciamento de jornadas (Recorte 3)", () => {
     await mockAuthenticatedConsultant(page, clients, { initialJourneys: journeys });
     await page.setViewportSize({ width: 375, height: 812 });
     await signInAsConsultant(page);
+    await openJourneysRoute(page);
 
     for (const viewport of [
       { width: 375, height: 812 },
@@ -652,6 +684,7 @@ test.describe("T061 Parcela B - Gerenciamento de jornadas (Recorte 3)", () => {
     });
 
     await signInAsConsultant(page);
+    await openJourneysRoute(page);
     await expect(page.getByText("Jornada Sibipiruna Alpha")).toBeVisible();
 
     const filterSelect = page.getByLabel(/filtrar por cliente/i);
@@ -673,5 +706,382 @@ test.describe("T061 Parcela B - Gerenciamento de jornadas (Recorte 3)", () => {
     await expect(page.getByText("Jornada Sibipiruna Alpha")).toBeVisible();
     await expect(page.getByText("Jornada Sibipiruna Beta")).toBeVisible();
     await expect(page.getByText(/nenhuma jornada encontrada para este cliente/i)).toHaveCount(0);
+  });
+});
+
+test.describe("T154 Parcela Clientes (4.1B) - Rota /clientes e isolamento da Área da Consultoria", () => {
+  test("isola / de Clientes e Jornadas, preserva filtro entre /jornadas e /clientes e suporta Voltar/Avançar", async ({
+    page,
+  }) => {
+    await mockAuthenticatedConsultant(page, [
+      {
+        id: "00000000-0000-4000-8000-00000000d010",
+        name: "Cliente Isolado Alpha",
+        status: "active",
+        created_at: "2026-12-10T17:00:00+00:00",
+        updated_at: "2026-12-10T17:00:00+00:00",
+      },
+    ]);
+
+    await signInAsConsultant(page);
+
+    // / não exibe Clientes autorizados nem Jornadas autorizadas
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { name: /^jornadas autorizadas$/i })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /clientes autorizados/i })).toHaveCount(0);
+
+    // Navega para /jornadas e seleciona cliente d010 em Filtrar por cliente antes de navegar (FR-035A)
+    await openJourneysRoute(page);
+    const filterSelect = page.getByLabel(/filtrar por cliente/i);
+    await filterSelect.selectOption("00000000-0000-4000-8000-00000000d010");
+    await expect(filterSelect).toHaveValue("00000000-0000-4000-8000-00000000d010");
+
+    // link Clientes -> /clientes com título Clientes autorizados, sem Jornadas ou convites
+    await openClientsRoute(page);
+    await expect(page.getByRole("heading", { name: /^jornadas autorizadas$/i })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /convites/i })).toHaveCount(0);
+
+    // link Jornadas -> /jornadas preservando filtro selecionado
+    await openJourneysRoute(page);
+    await expect(page.getByRole("heading", { name: /clientes autorizados/i })).toHaveCount(0);
+    await expect(page.getByLabel(/filtrar por cliente/i)).toHaveValue(
+      "00000000-0000-4000-8000-00000000d010",
+    );
+
+    // Voltar/Avançar do navegador entre Clientes e Jornadas
+    await page.goBack();
+    await expect(page).toHaveURL(/\/clientes$/);
+    await expect(page.getByRole("heading", { name: /clientes autorizados/i })).toBeVisible();
+
+    await page.goForward();
+    await expect(page).toHaveURL(/\/jornadas$/);
+    await expect(page.getByRole("heading", { name: /^jornadas autorizadas$/i })).toBeVisible();
+    await expect(page.getByLabel(/filtrar por cliente/i)).toHaveValue(
+      "00000000-0000-4000-8000-00000000d010",
+    );
+
+    // link Visão geral -> /visao-geral
+    await page.getByRole("link", { name: /visão geral/i }).click();
+    await expect(page).toHaveURL(/\/visao-geral$/);
+    await expect(page.getByRole("heading", { name: /^jornadas autorizadas$/i })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /clientes autorizados/i })).toHaveCount(0);
+  });
+
+  test("preserva /clientes na recarga e no acesso direto autenticado sem requisições das demais áreas", async ({
+    page,
+  }) => {
+    await mockAuthenticatedConsultant(page, [
+      {
+        id: "00000000-0000-4000-8000-00000000d011",
+        name: "Cliente Recarga Sintético",
+        status: "active",
+        created_at: "2026-12-10T17:00:00+00:00",
+        updated_at: "2026-12-10T17:00:00+00:00",
+      },
+    ]);
+
+    await signInAsConsultant(page);
+    await openClientsRoute(page);
+
+    const forbiddenRequestsOnReload: string[] = [];
+    page.on("request", (req) => {
+      const url = req.url();
+      if (url.includes("/api/journeys") || url.includes("/api/invitations/platform")) {
+        forbiddenRequestsOnReload.push(url);
+      }
+    });
+
+    // Recarga em /clientes
+    await page.reload();
+    await expect(page).toHaveURL(/\/clientes$/);
+    await expect(page.getByRole("heading", { name: /clientes autorizados/i })).toBeVisible();
+    await expect(page.getByText("Cliente Recarga Sintético")).toBeVisible();
+    expect(forbiddenRequestsOnReload).toEqual([]);
+
+    // Acesso direto autenticado em /clientes
+    await page.goto("/clientes");
+    await expect(page).toHaveURL(/\/clientes$/);
+    await expect(page.getByRole("heading", { name: /clientes autorizados/i })).toBeVisible();
+    await expect(page.getByText("Cliente Recarga Sintético")).toBeVisible();
+    expect(forbiddenRequestsOnReload).toEqual([]);
+  });
+
+  test("sem sessão não expõe dados em /clientes", async ({ page }) => {
+    const clientRequests: string[] = [];
+    await page.route("**/api/consultant/setup-status", (route) =>
+      route.fulfill({ json: { available: false } }),
+    );
+    await page.route("**/api/clients**", (route) => {
+      clientRequests.push(route.request().url());
+      return route.fulfill({ status: 401, json: { detail: "unauthorized" } });
+    });
+
+    await page.goto("/clientes");
+    await expect(page.getByLabel(/e-mail/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /clientes autorizados/i })).toHaveCount(0);
+    expect(clientRequests).toEqual([]);
+  });
+
+  test("mantém responsividade em 360px em /clientes e disponibiliza cliente criado ao retornar a Jornadas", async ({
+    page,
+  }) => {
+    await mockAuthenticatedConsultant(page, []);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await signInAsConsultant(page);
+    await openClientsRoute(page);
+
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(hasOverflow, "Overflow horizontal em 360x800 em /clientes").toBe(false);
+
+    await page.getByRole("button", { name: /novo cliente/i }).click();
+    await page.getByLabel(/nome do cliente/i).fill("Cliente 360 Retorno Jornadas");
+    await page.getByRole("button", { name: /cadastrar cliente/i }).click();
+    await expect(
+      page.locator('[data-vsm-client-list="authorized"]').getByText("Cliente 360 Retorno Jornadas"),
+    ).toBeVisible();
+
+    await openJourneysRoute(page);
+    await expect(
+      page.getByLabel(/filtrar por cliente/i).locator("option", {
+        hasText: "Cliente 360 Retorno Jornadas",
+      }),
+    ).toHaveCount(1);
+  });
+});
+
+test.describe("T154 Parcela Jornadas (4.1B) - Rota /jornadas e isolamento da Área da Consultoria", () => {
+  test("não exibe títulos nem dispara requisições a clientes e jornadas em /, marca link ativo com aria-current e carrega /jornadas sob demanda", async ({
+    page,
+  }) => {
+    const clientsAndJourneysRequests: string[] = [];
+    await mockAuthenticatedConsultant(page, [
+      {
+        id: "00000000-0000-4000-8000-00000000d020",
+        name: "Cliente Sob Demanda Sintético",
+        status: "active",
+        created_at: "2026-12-10T17:00:00+00:00",
+        updated_at: "2026-12-10T17:00:00+00:00",
+      },
+    ]);
+
+    const homeForbiddenRequests: string[] = [];
+    page.on("request", (req) => {
+      const url = req.url();
+      if (
+        url.includes("/api/clients") ||
+        url.includes("/api/journeys") ||
+        url.includes("/api/consultants") ||
+        url.includes("/api/invitations/platform")
+      ) {
+        clientsAndJourneysRequests.push(url);
+        homeForbiddenRequests.push(url);
+      }
+    });
+
+    await signInAsConsultant(page);
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { name: /clientes autorizados/i })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /^jornadas autorizadas$/i })).toHaveCount(0);
+    expect(clientsAndJourneysRequests).toEqual([]);
+    expect(homeForbiddenRequests).toEqual([]);
+
+    const forbiddenRequestsOnJourneys: string[] = [];
+    page.on("request", (req) => {
+      if (req.url().includes("/api/invitations/platform")) {
+        forbiddenRequestsOnJourneys.push(req.url());
+      }
+    });
+
+    await openJourneysRoute(page);
+    await expect(page.getByRole("link", { name: /^jornadas$/i })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(page.getByRole("heading", { name: /clientes autorizados/i })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /convites/i })).toHaveCount(0);
+    await expect(
+      page.getByLabel(/filtrar por cliente/i).locator("option", {
+        hasText: "Cliente Sob Demanda Sintético",
+      }),
+    ).toHaveCount(1);
+    await expect(page.getByText(/nenhuma jornada autorizada cadastrada/i)).toBeVisible();
+    expect(forbiddenRequestsOnJourneys).toEqual([]);
+  });
+
+  test("preserva /jornadas na recarga e no acesso direto autenticado com contexto de cliente", async ({
+    page,
+  }) => {
+    const client: ClientItem = {
+      id: "00000000-0000-4000-8000-00000000d021",
+      name: "Cliente Contexto Jornadas",
+      status: "active",
+      created_at: "2026-12-10T17:00:00+00:00",
+      updated_at: "2026-12-10T17:00:00+00:00",
+    };
+    await mockAuthenticatedConsultant(page, [client], {
+      initialJourneys: [
+        {
+          id: "00000000-0000-4000-8000-00000000e021",
+          client_id: client.id,
+          client_name: client.name,
+          name: "Jornada Contexto Recarga",
+          description: "Validação de recarga e acesso direto",
+          status: "active",
+          created_at: "2026-12-11T15:00:00+00:00",
+          updated_at: "2026-12-11T15:00:00+00:00",
+        },
+      ],
+    });
+
+    await signInAsConsultant(page);
+    await openJourneysRoute(page);
+
+    const forbiddenRequestsOnReloadAndDirect: string[] = [];
+    page.on("request", (req) => {
+      if (req.url().includes("/api/invitations/platform")) {
+        forbiddenRequestsOnReloadAndDirect.push(req.url());
+      }
+    });
+
+    await page.reload();
+    await expect(page).toHaveURL(/\/jornadas$/);
+    await expect(page.getByRole("heading", { name: /^jornadas autorizadas$/i })).toBeVisible();
+    await expect(page.getByText("Jornada Contexto Recarga")).toBeVisible();
+    await expect(
+      page.getByLabel(/filtrar por cliente/i).locator("option", {
+        hasText: "Cliente Contexto Jornadas",
+      }),
+    ).toHaveCount(1);
+    expect(forbiddenRequestsOnReloadAndDirect).toEqual([]);
+
+    await page.goto("/jornadas");
+    await expect(page).toHaveURL(/\/jornadas$/);
+    await expect(page.getByRole("heading", { name: /^jornadas autorizadas$/i })).toBeVisible();
+    await expect(page.getByText("Jornada Contexto Recarga")).toBeVisible();
+    await expect(
+      page.getByLabel(/filtrar por cliente/i).locator("option", {
+        hasText: "Cliente Contexto Jornadas",
+      }),
+    ).toHaveCount(1);
+    expect(forbiddenRequestsOnReloadAndDirect).toEqual([]);
+  });
+
+  test("mantém responsividade em 360px em /jornadas", async ({ page }) => {
+    await mockAuthenticatedConsultant(page, []);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await signInAsConsultant(page);
+    await openJourneysRoute(page);
+
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(hasOverflow, "Overflow horizontal em 360x800 em /jornadas").toBe(false);
+  });
+
+  test("sem sessão não expõe dados em /jornadas", async ({ page }) => {
+    const protectedRequests: string[] = [];
+    await page.route("**/api/consultant/setup-status", (route) =>
+      route.fulfill({ json: { available: false } }),
+    );
+    await page.route("**/api/clients**", (route) => {
+      protectedRequests.push(route.request().url());
+      return route.fulfill({ status: 401, json: { detail: "unauthorized" } });
+    });
+    await page.route("**/api/journeys**", (route) => {
+      protectedRequests.push(route.request().url());
+      return route.fulfill({ status: 401, json: { detail: "unauthorized" } });
+    });
+
+    await page.goto("/jornadas");
+    await expect(page.getByLabel(/e-mail/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^jornadas autorizadas$/i })).toHaveCount(0);
+    expect(protectedRequests).toEqual([]);
+  });
+
+  test("FalhaContexto: exibe erro de clientes autorizados em /jornadas quando /api/clients falha sem bloquear a listagem de jornadas", async ({
+    page,
+  }) => {
+    await mockAuthenticatedConsultant(page, [], {
+      initialJourneys: [
+        {
+          id: "00000000-0000-4000-8000-00000000e099",
+          client_id: "00000000-0000-4000-8000-00000000d099",
+          client_name: "Cliente Sintético Indisponível",
+          name: "Jornada Preservada Sem Contexto de Clientes",
+          description: "Listagem continua utilizável mesmo com falha em /api/clients",
+          status: "active",
+          created_at: "2026-12-11T15:00:00+00:00",
+          updated_at: "2026-12-11T15:00:00+00:00",
+        },
+      ],
+    });
+
+    await page.route("**/api/clients", (route) =>
+      route.fulfill({ status: 503, json: { detail: "synthetic_clients_unavailable" } }),
+    );
+
+    await signInAsConsultant(page);
+    await openJourneysRoute(page);
+
+    await expect(
+      page.getByText(/não foi possível carregar os clientes autorizados\. tente novamente\./i),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Jornada Preservada Sem Contexto de Clientes"),
+    ).toBeVisible();
+  });
+
+  test("Reaplicar filtro de cliente em /jornadas mantém lista sem spinner nem GET adicional", async ({
+    page,
+  }) => {
+    const client: ClientItem = {
+      id: "00000000-0000-4000-8000-00000000d201",
+      name: "Cliente Sintético Reaplicar",
+      status: "active",
+      created_at: "2026-12-11T15:00:00+00:00",
+      updated_at: "2026-12-11T15:00:00+00:00",
+    };
+    const journey: JourneyItem = {
+      id: "00000000-0000-4000-8000-00000000e201",
+      client_id: client.id,
+      client_name: client.name,
+      name: "Jornada Sintética Reaplicar",
+      description: "Jornada para validar reaplicação de filtro",
+      status: "active",
+      created_at: "2026-12-11T15:05:00+00:00",
+      updated_at: "2026-12-11T15:05:00+00:00",
+    };
+
+    await mockAuthenticatedConsultant(page, [client], {
+      initialJourneys: [journey],
+    });
+
+    let filteredGetCount = 0;
+    page.on("request", (request) => {
+      if (
+        request.method() === "GET" &&
+        request.url().includes(`/api/journeys?client_id=${client.id}`)
+      ) {
+        filteredGetCount += 1;
+      }
+    });
+
+    await signInAsConsultant(page);
+    await openJourneysRoute(page);
+
+    const filterSelect = page.getByLabel(/filtrar por cliente/i);
+    await filterSelect.selectOption(client.id);
+
+    await expect(page.getByText("Jornada Sintética Reaplicar")).toBeVisible();
+    expect(filteredGetCount).toBe(1);
+
+    await filterSelect.selectOption(client.id);
+
+    await expect(page.getByText("Jornada Sintética Reaplicar")).toBeVisible();
+    await expect(page.getByText(/carregando jornadas/i)).toHaveCount(0);
+    expect(filteredGetCount).toBe(1);
   });
 });

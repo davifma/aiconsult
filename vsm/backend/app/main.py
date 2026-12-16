@@ -4,12 +4,21 @@ from typing import Annotated, Any
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, FastAPI, Header, HTTPException, status
+from fastapi import APIRouter, FastAPI, Header, HTTPException, Path, Query, status
 from pydantic import BaseModel, ConfigDict
 
 from app.core.security import apply_security_middlewares
 from app.observability.logging import configure_safe_logging
 
+from app.services.consultant_directory_service import (
+    ENTRY_KEY_PATTERN,
+    ConsultantDirectoryDetailResponse,
+    ConsultantDirectoryStatus,
+    ConsultantListResponse,
+    get_consultant_directory_detail,
+    list_consultant_directory,
+    load_consultant_directory_context,
+)
 from app.services.client_service import (
     ClientCreateRequest,
     ClientListResponse,
@@ -267,14 +276,26 @@ def configure_initial_consultant(
     return {"status": "consultant_created"}
 
 
-@router.get("/api/clients", response_model=ClientListResponse)
+@router.get(
+    "/api/clients",
+    response_model=ClientListResponse,
+    response_model_exclude_unset=True,
+)
 def list_clients(
+    page: Annotated[int | None, Query(ge=1)] = None,
+    page_size: Annotated[int | None, Query(ge=1, le=100)] = None,
     authorization: Annotated[str | None, Header()] = None,
 ) -> ClientListResponse:
     token = _request_access_token(authorization)
     url, anon_key = _supabase_configuration()
     _auth_user(token, url, anon_key)
-    return list_authorized_clients(url=url, anon_key=anon_key, access_token=token)
+    return list_authorized_clients(
+        url=url,
+        anon_key=anon_key,
+        access_token=token,
+        page=page,
+        page_size=page_size,
+    )
 
 
 @router.post(
@@ -331,9 +352,15 @@ def update_client(
     )
 
 
-@router.get("/api/journeys", response_model=JourneyListResponse)
+@router.get(
+    "/api/journeys",
+    response_model=JourneyListResponse,
+    response_model_exclude_unset=True,
+)
 def list_journeys(
     client_id: UUID | None = None,
+    page: Annotated[int | None, Query(ge=1)] = None,
+    page_size: Annotated[int | None, Query(ge=1, le=100)] = None,
     authorization: Annotated[str | None, Header()] = None,
 ) -> JourneyListResponse:
     token = _request_access_token(authorization)
@@ -344,6 +371,8 @@ def list_journeys(
         url=url,
         anon_key=anon_key,
         access_token=token,
+        page=page,
+        page_size=page_size,
     )
 
 
@@ -404,8 +433,11 @@ def update_journey(
 @router.get(
     "/api/invitations/platform",
     response_model=PlatformInvitationListResponse,
+    response_model_exclude_unset=True,
 )
 def list_platform_invitations(
+    page: Annotated[int | None, Query(ge=1)] = None,
+    page_size: Annotated[int | None, Query(ge=1, le=100)] = None,
     authorization: Annotated[str | None, Header()] = None,
 ) -> PlatformInvitationListResponse:
     token = _request_access_token(authorization)
@@ -415,6 +447,8 @@ def list_platform_invitations(
         url=url,
         anon_key=anon_key,
         access_token=token,
+        page=page,
+        page_size=page_size,
     )
 
 
@@ -469,6 +503,55 @@ def preview_platform_invitation(
         request,
         url=url,
         anon_key=anon_key,
+    )
+
+
+@router.get("/api/consultants", response_model=ConsultantListResponse)
+def list_consultants(
+    status_filter: Annotated[
+        ConsultantDirectoryStatus | None, Query(alias="status")
+    ] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    authorization: Annotated[str | None, Header()] = None,
+) -> ConsultantListResponse:
+    token = _request_access_token(authorization)
+    url, anon_key = _supabase_configuration()
+    _auth_user(token, url, anon_key)
+    context = load_consultant_directory_context(
+        supabase_url=url, anon_key=anon_key, access_token=token
+    )
+    return list_consultant_directory(
+        supabase_url=url,
+        anon_key=anon_key,
+        access_token=token,
+        context=context,
+        status_filter=status_filter,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get(
+    "/api/consultants/{entry_key}",
+    response_model=ConsultantDirectoryDetailResponse,
+)
+def get_consultant_detail(
+    entry_key: Annotated[str, Path(pattern=ENTRY_KEY_PATTERN, max_length=48)],
+    authorization: Annotated[str | None, Header()] = None,
+) -> ConsultantDirectoryDetailResponse:
+    token = _request_access_token(authorization)
+    url, anon_key = _supabase_configuration()
+    _auth_user(token, url, anon_key)
+    context = load_consultant_directory_context(
+        supabase_url=url, anon_key=anon_key, access_token=token
+    )
+    return get_consultant_directory_detail(
+        supabase_url=url,
+        anon_key=anon_key,
+        access_token=token,
+        context=context,
+        entry_key=entry_key,
     )
 
 

@@ -1,5 +1,43 @@
 # Continuidade do desenvolvimento VSM
 
+**15/12/2026 — 4.1B (T154 e T156 concluídas `[x]`): validação de Auth real isolado.** Executada validação isolada com `postgres:17.12.0.006` (`tmpfs`), `gotrue:v2.199.0` (loopback), `@supabase/supabase-js` e `frontend/src/lib/sessionRecovery.ts` (`frontend/validate-local-session.mjs`, `PASS 1/1`), confirmando `sub` e `session_id` no JWT real, rotação de token após `401→200` controlado em `GET /api/journeys` e preservação da conta/sessão, com limpeza integral em `finally` e zero contato com o banco do VSM (sem `PATCH` real nessa validação). A validação humana de 15/12 já ocorreu (Davi julgou as telas satisfatórias, com `DP-004` adiada); os dois cenários não nomeados do relato original são apenas lacuna de registro, não bloqueio. `T154` e `T156` satisfeitas pelas evidências existentes (`54/168`); `4.1C` (`T157`) desbloqueada para próxima etapa quando autorizada (sem iniciar `4.1C` nem convergência integral nesta rodada).
+
+**15/12/2026 — 4.1B (T154/T156 abertas), correção de recuperação de sessão após 401 em leitura.** Corrigido na apresentação (`frontend/src/lib/sessionRecovery.ts`, `App.tsx`, `JourneysSection.tsx`, `useAuthorizedClients.ts`, `ClientsSection.tsx`, `ConsultantsDirectory.tsx`) o tratamento de 401 em leituras GET/HEAD com vínculo estrito ao par `(sub, session_id)` e coordenação por sessão, sem repetir escritas e com retorno explícito ao login em expiração definitiva (`invalid_grant`). Tester independente confirmou base com 2 falhas e 1 aprovação e candidata 3 final apta (3/3 E2E pós-edição sob filtro, uma renovação, PATCH único, expiração definitiva voltando ao login; 13/13 sondas sintéticas em Chromium incluindo trocas de conta e sessão, rotação válida, cancelamento e 403). Antigravity validou build, Vitest 83/83 e Playwright 35/35, todos com respostas simuladas e dados sintéticos. Validação com Supabase real, identificação dos dois cenários pendentes do relato original, aceite humano novo, convergência, CI e publicação permanecem pendentes. Ver [evidências](TEST-STATUS.md) e [dívidas](TECHNICAL-DEBT.md).
+
+**15/12/2026 — 4.1B.** Davi considerou as telas satisfatórias e registrou os resumos dos cards como DP-004 para depois. Antes do fechamento técnico, tratar a falha de sessão após edição em Jornadas e identificar os dois cenários pendentes do [relato do tester](TEST-STATUS.md). Preservar o filtro e a gravação já confirmada.
+
+**14/12/2026 — Consultores, 4.1B, aceito por Davi.** O Antigravity executou as skills oficiais speckit-tasks e speckit-implement via CLI autenticado. O Codex revisou as alterações, devolveu falhas, aplicou os arquivos aprovados e verificou o resultado. T168 concluída no código e no PostgreSQL local. T154 e T156 parciais. A página /consultores reúne a lista paginada, filtros, detalhe autorizado, emissão e revogação. Clientes e Jornadas permanecem aceitas. Ver [evidências](TEST-STATUS.md) e [tarefas](specs/001-fundacao-colaborativa/tasks.md).
+
+**Continuidade em 14/12/2026.** T155 concluída. Clientes, Jornadas e Convites aceitam paginação opcional no backend após autorização e filtros. A interface atual conserva a consulta completa nessas áreas. A navegação compartilhada da 4.1B inclui Visão geral em /visao-geral e Meu perfil em /meu-perfil, em leitura com dados da própria sessão. A edição depende de T044. Validar as cinco telas e a continuidade dos fluxos aceitos. T154 e T156 continuam abertas, sem aceite desta parcela ou convergência integral.
+
+**14/12/2026 — Aceite de Jornadas.** Após o reteste independente bem-sucedido, Davi aprovou a parcela Jornadas da 4.1B e autorizou avançar para Consultores. O aceite atualiza as pendências anteriores de Jornadas e não encerra a 4.1B.
+
+## 14/12/2026 — 4.1B, Jornadas, correção do filtro
+
+Davi informou sucesso no teste pessoal. O tester validou os fluxos principais e reproduziu o bloqueio ao reaplicar o cliente por automação. O Antigravity corrigiu a repetição de filtro na apresentação pelo speckit-implement. Codex revisou e verificou o cenário. Ver TEST-STATUS.md. No reteste local após a correção, o tester confirmou que reaplicar o mesmo cliente mantém a lista visível sem travamento. Resta o aceite explícito de Davi para a parcela Jornadas. Clientes permanece aceito.
+
+## 14/12/2026 — 4.1B, Jornadas disponível para aceite local
+
+Após o aceite de Clientes, Davi autorizou a separação de Jornadas. O Antigravity atualizou a decomposição com speckit-tasks e executou speckit-implement via CLI para as parcelas de T154 e T156. O Codex revisou os patches e validou a versão incorporada. A Área da Consultoria mantém os convites conforme permissão e a navegação para /clientes e /jornadas. As duas telas carregam sob demanda e preservam o filtro ao alternar. Consulte TEST-STATUS.md.
+
+Pendente o aceite humano de Jornadas. T154 e T156 integrais permanecem abertas, com T155 e T168 fora desta parcela. Sem commit, CI desta versão ou publicação.
+
+**14/12/2026 — Aceite humano.** Davi aprovou explicitamente a parcela Clientes da 4.1B e autorizou a separação de Jornadas. O aceite se restringe a Clientes e atualiza os registros anteriores de validação pendente.
+
+## 4.1B — Clientes com aceite humano formal
+
+Davi informou que seu teste pessoal deu certo. O tester confirmou todo o roteiro manual em desktop, com login, gravação e persistência no banco local. Ver TEST-STATUS.md para evidências e limites. A falha de isolamento de um teste de identidade está registrada em TECHNICAL-DEBT.md. Sem mudança de escopo ou encerramento de T154/T156 integrais.
+
+## 14/12/2026 — 4.1B, Clientes disponível para aceite local
+
+O Antigravity executou speckit-tasks (revisão da antecipação já registrada) e speckit-implement pelo CLI. A revisão técnica do Codex e os testes das parcelas Clientes de T154 e T156 estão concluídos. Este registro atualiza a situação das tentativas anteriores abaixo. Aguardando aceite humano específico. Sem commit, CI desta versão ou publicação.
+
+Em /, a Área da Consultoria mantém Jornadas e os convites permitidos. Clientes abre em /clientes. O componente autenticado ConsultancyAreas compartilha a lista autorizada entre as duas telas e preserva o filtro de Jornadas. Sem mudanças em Dados, Negócio, permissões ou contratos. Ver TEST-STATUS.md. T154 e T156 integrais permanecem abertas, assim como T155 e T168. A parcela não encerra a 4.1B, US3 ou o incremento.
+
+**14/12/2026 — Canal de orquestração validado em ambiente sintético.** Usar o Antigravity CLI autenticado pela conta para executar as skills oficiais e testes, com o Codex delimitando, revisando e verificando evidências. Ver scripts/README.md e TEST-STATUS.md. A cota diária do SDK não impede este canal. 4.1B permanece pausada nesta rodada. Na retomada, o Antigravity precisa revisar a decomposição anterior pelo speckit-tasks antes do RED. Nenhum aceite concedido.
+
+**14/12/2026 — 4.1B, Clientes (US3).** Autorizadas a continuidade com 9 itens de checklist abertos e a antecipação da parcela visual de Clientes (T154 → T156). Retomar na delegação RED ao Antigravity, bloqueada no SDK (ver TEST-STATUS.md). App.tsx ainda fornece a Jornadas os clientes emitidos por ClientsSection. Desacoplar a leitura autorizada da montagem dessa tela dentro da apresentação, sem mudar API, negócio ou persistência. Sem implementação ou aceite desta parcela.
+
 **Atualizado:** 2026-12-12  
 **Escopo:** desenvolvimento local + preparação da Trilha de Publicação Online Restrita (branch `feat/vsm-publicacao-restrita` sobre `main` `f1eb701` pós-merge do PR #5); Constituição **`1.4.0`** (21 princípios), tarefas (**`50/168`**); Entrega `4.1A` integrada à `main` (`T152`, `T167`, `T153`); `T111` A, `T038` A, `T084`, `T117` A, `T145`, `T147`, `T148` e `T149` implementados e GREEN aguardando PR/CI da trilha online + aprovação de `T149` + configuração externa `T146` → `T150`.
 
