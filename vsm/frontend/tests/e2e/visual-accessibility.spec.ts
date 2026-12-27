@@ -240,6 +240,7 @@ test.describe("T134 - Acessibilidade, identidade visual e responsividade", () =>
         },
       }),
     );
+    const futureExpiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
     const consultants = [
       {
         entry_key: "invite:00000000-0000-4000-8000-00000000f901",
@@ -249,7 +250,7 @@ test.describe("T134 - Acessibilidade, identidade visual e responsividade", () =>
         email: "convidado.existente.muito.extenso.f01@organizacao-exemplo-longa.vsm.invalid",
         current_status: "invite_pending",
         latest_invitation_id: "00000000-0000-4000-8000-00000000f901",
-        latest_invitation_expires_at: "2026-12-15T22:00:00+00:00",
+        latest_invitation_expires_at: futureExpiresAt,
         authorized_invitation_count: 1,
         can_invite_consultants: null,
         can_deactivate_consultants: null,
@@ -279,7 +280,7 @@ test.describe("T134 - Acessibilidade, identidade visual e responsividade", () =>
           id: "00000000-0000-4000-8000-00000000f902",
           invited_email: longInvitedEmail,
           status: "pending",
-          expires_at: "2026-12-15T22:00:00+00:00",
+          expires_at: futureExpiresAt,
           created_at: "2026-12-12T10:00:00+00:00",
           accepted_at: null,
           revoked_at: null,
