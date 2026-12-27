@@ -14,6 +14,7 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { FormField } from "../../components/ui/FormField";
 import { StatusBanner } from "../../components/ui/StatusBanner";
+import { fetchWithSessionRecovery } from "../../lib/sessionRecovery";
 import type { ClientRecord } from "./ClientsSection";
 import {
   initialJourneysState,
@@ -126,8 +127,8 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
     async function fetchAuthorizedJourneys() {
       try {
         const query = activeFilter ? `?client_id=${encodeURIComponent(activeFilter)}` : "";
-        const response = await fetch(`${apiBaseUrl}/api/journeys${query}`, {
-          headers: { Authorization: `Bearer ${accessToken}` },
+        const response = await fetchWithSessionRecovery(`${apiBaseUrl}/api/journeys${query}`, {
+          accessToken,
           signal: controller.signal,
         });
         if (!active || controller.signal.aborted) {
@@ -346,8 +347,8 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
     dispatch({ type: "INSPECT_STARTED", journeyId, inspectSeq });
 
     try {
-      const response = await fetch(`${apiBaseUrl}/api/journeys/${journeyId}`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
+      const response = await fetchWithSessionRecovery(`${apiBaseUrl}/api/journeys/${journeyId}`, {
+        accessToken,
         signal: controller.signal,
       });
       if (controller.signal.aborted) {
@@ -501,9 +502,13 @@ export function JourneysSection({ accessToken, apiBaseUrl, clients }: JourneysSe
             className="vsm-input"
             id={filterSelectId}
             onChange={(event) => {
+              const nextFilterClientId = event.target.value;
+              if (nextFilterClientId === stateRef.current.list.filterClientId) {
+                return;
+              }
               inspectAbortControllerRef.current?.abort();
               inspectAbortControllerRef.current = null;
-              dispatch({ type: "FILTER_CHANGED", filterClientId: event.target.value });
+              dispatch({ type: "FILTER_CHANGED", filterClientId: nextFilterClientId });
             }}
             value={list.filterClientId}
           >

@@ -74,6 +74,9 @@ function isInvitationEffectivelyPending(
 type PlatformInvitationsSectionProps = {
   accessToken: string;
   apiBaseUrl: string;
+  hideList?: boolean;
+  onInvitationCreated?: () => void;
+  revokedInvitationId?: string | null;
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -107,6 +110,9 @@ async function readErrorDetail(response: Response): Promise<string> {
 export function PlatformInvitationsSection({
   accessToken,
   apiBaseUrl,
+  hideList = false,
+  onInvitationCreated,
+  revokedInvitationId = null,
 }: PlatformInvitationsSectionProps) {
   const { t } = useTranslation();
   const expirySelectId = useId();
@@ -176,6 +182,13 @@ export function PlatformInvitationsSection({
   useEffect(() => {
     setCopiedLink(false);
   }, [ephemeralLink?.invitationId, ephemeralLink?.url]);
+
+  useEffect(() => {
+    if (revokedInvitationId && ephemeralLink?.invitationId === revokedInvitationId) {
+      setEphemeralLink(null);
+      setCopiedLink(false);
+    }
+  }, [ephemeralLink?.invitationId, revokedInvitationId]);
 
   useEffect(() => {
     const now = Date.now();
@@ -277,6 +290,11 @@ export function PlatformInvitationsSection({
   }
 
   useEffect(() => {
+    if (hideList) {
+      loadingListRef.current = false;
+      setLoadingList(false);
+      return;
+    }
     const requestSeq = loadRequestSeqRef.current + 1;
     loadRequestSeqRef.current = requestSeq;
 
@@ -349,7 +367,7 @@ export function PlatformInvitationsSection({
       active = false;
       controller.abort();
     };
-  }, [accessToken, apiBaseUrl, listRefreshTick, t]);
+  }, [accessToken, apiBaseUrl, hideList, listRefreshTick, t]);
 
   useEffect(() => {
     if (!showCreateForm) {
@@ -503,6 +521,7 @@ export function PlatformInvitationsSection({
         state: "success",
         message: t("invitations.createdSuccess", { email: created.invited_email }),
       });
+      onInvitationCreated?.();
     } catch {
       recordFeedback({
         id: "create",
@@ -847,6 +866,7 @@ export function PlatformInvitationsSection({
         </form>
       )}
 
+      {!hideList && (
       <div className="mt-6">
         {loadingList && <StatusBanner state="info">{t("invitations.loading")}</StatusBanner>}
 
@@ -921,6 +941,7 @@ export function PlatformInvitationsSection({
           </ul>
         )}
       </div>
+      )}
     </Card>
   );
 }

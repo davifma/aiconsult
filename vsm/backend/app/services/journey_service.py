@@ -18,6 +18,7 @@ from app.security.authorization import (
     JourneyAction,
     require_journey_authorization,
 )
+from app.services.pagination import paginate_items
 
 JourneyStatus = Literal["active", "inactive"]
 
@@ -95,6 +96,10 @@ class JourneyResponse(BaseModel):
 
 class JourneyListResponse(BaseModel):
     items: list[JourneyResponse]
+    page: int | None = None
+    page_size: int | None = None
+    total: int | None = None
+    has_more: bool | None = None
 
 
 def _post_user_rpc(
@@ -211,6 +216,8 @@ def list_authorized_journeys(
     url: str,
     anon_key: str,
     access_token: str,
+    page: int | None = None,
+    page_size: int | None = None,
 ) -> JourneyListResponse:
     context = _build_consultant_context(
         url=url,
@@ -235,7 +242,9 @@ def list_authorized_journeys(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="invalid_database_response",
         )
-    return JourneyListResponse(items=[_parse_journey_record(row) for row in rows])
+    parsed = [_parse_journey_record(row) for row in rows]
+    items, meta = paginate_items(parsed, page=page, page_size=page_size)
+    return JourneyListResponse(items=items, **meta)
 
 
 def create_authorized_journey(

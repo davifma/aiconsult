@@ -383,6 +383,9 @@ export function selectHasOutdatedEditorBase(state: JourneysState): boolean {
 export function journeysReducer(state: JourneysState, action: JourneysAction): JourneysState {
   switch (action.type) {
     case "FILTER_CHANGED": {
+      if (action.filterClientId === state.list.filterClientId) {
+        return state;
+      }
       return {
         ...state,
         list: {

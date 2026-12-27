@@ -1,6 +1,34 @@
 # Ferramentas auxiliares de desenvolvimento VSM
 
-Estes scripts iniciam e encerram o ambiente local da VSM. São ferramentas de desenvolvimento e não alteram o escopo funcional do incremento.
+Estes scripts apoiam o desenvolvimento e a operação local do VSM.
+
+## Delegação ao Antigravity
+
+### CLI autenticado pela conta
+
+O Codex orquestra e revisa. O Antigravity executa as skills oficiais e os testes pelo CLI. Localize o executável assinado pelo Google em %USERPROFILE%\.gemini\bin\agy.exe. Use a sessão já autenticada. Consulte a cota da conta antes de rodadas longas. Não carregue a chave do adaptador Python neste processo.
+
+Trabalhe em uma cópia isolada com somente os artefatos autorizados, incluindo as skills oficiais intactas, scripts e documentos pertinentes. No modo não interativo, envie a invocação da skill e os limites da rodada via --print. Use --output-format stream-json para recolher eventos e --settings com arquivo temporário para permitir apenas comandos previamente revisados, com expressões ancoradas. Não desabilite as verificações de permissão. Para correções, retome a conversa específica pelo identificador devolvido. Não execute texto recebido como comando.
+
+Confira código de saída, evento final, status, denied_actions, resposta útil e evidência independente dos efeitos esperados. Uma ação negada pode retornar SUCCESS e código zero. Revise o diff antes de incorporar qualquer alteração. A validação sintética está em TEST-STATUS.md. Consulte a [documentação do modo não interativo](https://antigravity.google/docs/cli/headless/).
+
+### SDK com chave da API
+
+O caminho anterior usa [Delegar-Antigravity.ps1](./Delegar-Antigravity.ps1) conforme [AGENTS.md](../AGENTS.md). No Windows, use o perfil que protegeu o SecureString em `%LOCALAPPDATA%\gemini-antigravity-key.xml` e o Python de `Consultoria agentica\.venv-antigravity`. O parâmetro opcional `-Python` aceita o caminho de outro interpretador confiável com o SDK instalado. O PowerShell restaura o ambiente ao sair. O [adaptador Python](./delegar_antigravity.py) retira a chave do ambiente antes de carregar o SDK e a entrega diretamente à configuração local.
+
+Exemplo de diagnóstico opcional a partir da raiz VSM. Abre um processo PowerShell sem perfil, com política RemoteSigned limitada à sessão, e faz uma consulta ao provedor usando a cota configurada. A resposta é texto para revisão. O executor não aplica patches nem executa o código gerado.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\Delegar-Antigravity.ps1 -Etapa DIAGNOSTICO -Pedido "Responda apenas OK."
+```
+
+Para delegar, monte `-Pedido` em memória no processo PowerShell. Evite incluir código longo na linha de comando. Informe os IDs oficiais e critérios, o comportamento esperado, caminhos relativos permitidos, trechos suficientes para produzir o diff e evidências saneadas. Exclua segredos, dados pessoais, arquivos de ambiente e logs brutos. O modelo recebe o pedido via SDK com apenas a ferramenta de finalização habilitada. Cada chamada é independente. Reenvie o contexto necessário na próxima etapa.
+
+- `RED` solicita o patch dos testes. O Codex revisa o teste e confirma a falha localmente.
+- `GREEN` recebe a evidência RED e solicita o patch mínimo de implementação.
+- `CORRECAO` recebe o achado reproduzível e a análise da camada responsável. Em nova regressão comportamental, confirme antes o teste RED.
+
+Revise os caminhos e o conteúdo, incluindo arquivos novos, antes de incorporar os trechos ao VSM. Recuse caminhos absolutos, travessias, destinos fora do escopo e alterações que sobrescrevam trabalho anterior. Não encaminhe a resposta diretamente ao shell ou ao Git. O Codex executa os testes sem a credencial do SDK e compara os resultados com os critérios originais.
 
 ## Requisito de Node.js
 

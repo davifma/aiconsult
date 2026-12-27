@@ -34,6 +34,11 @@ class PlatformInvitationAction(StrEnum):
     REVOKE = "platform_invitation:revoke"
 
 
+class ConsultantDirectoryAction(StrEnum):
+    LIST = "consultant_directory:list"
+    READ_DETAIL = "consultant_directory:read_detail"
+
+
 @dataclass(frozen=True)
 class AuthorizationContext:
     identity_id: str
@@ -188,4 +193,46 @@ def require_platform_invitation_authorization(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=decision.reason or "inclusion_permission_required",
+        )
+
+
+def authorize_consultant_directory_action(
+    context: AuthorizationContext,
+    action: ConsultantDirectoryAction,
+    *,
+    entry_kind: str | None = None,
+) -> AuthorizationDecision:
+    """Decide se o contexto autenticado pode consultar o diretório unificado Consultores.
+
+    Qualquer consultor ativo pode listar e consultar consultores cadastrados
+    (apenas nome e situação). Entradas de pessoas convidadas (`invite:`) e seus
+    históricos exigem permissão ativa de incluir consultores (AMB-07, AMB-09).
+    """
+    if not context.identity_id or not context.is_active_consultant:
+        return AuthorizationDecision(allowed=False, reason="consultant_profile_required")
+    if (
+        action == ConsultantDirectoryAction.READ_DETAIL
+        and entry_kind == "invite"
+        and not context.can_invite_consultants
+    ):
+        return AuthorizationDecision(
+            allowed=False, reason="inclusion_permission_required"
+        )
+    return AuthorizationDecision(allowed=True)
+
+
+def require_consultant_directory_authorization(
+    context: AuthorizationContext,
+    action: ConsultantDirectoryAction,
+    *,
+    entry_kind: str | None = None,
+) -> None:
+    """Impõe a decisão de autorização do diretório Consultores, lançando HTTP 403 quando negada."""
+    decision = authorize_consultant_directory_action(
+        context, action, entry_kind=entry_kind
+    )
+    if not decision.allowed:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=decision.reason or "consultant_profile_required",
         )

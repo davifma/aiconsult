@@ -21,6 +21,7 @@ from app.security.authorization import (
     PlatformInvitationAction,
     require_platform_invitation_authorization,
 )
+from app.services.pagination import paginate_items
 
 PlatformInvitationStatus = Literal["pending", "accepted", "expired", "revoked"]
 PlatformInvitationPreviewStatus = Literal[
@@ -120,6 +121,10 @@ class PlatformInvitationCreatedResponse(PlatformInvitationResponse):
 
 class PlatformInvitationListResponse(BaseModel):
     items: list[PlatformInvitationResponse]
+    page: int | None = None
+    page_size: int | None = None
+    total: int | None = None
+    has_more: bool | None = None
 
 
 class PlatformInvitationPreviewResponse(BaseModel):
@@ -289,6 +294,8 @@ def list_issued_platform_invitations(
     url: str,
     anon_key: str,
     access_token: str,
+    page: int | None = None,
+    page_size: int | None = None,
 ) -> PlatformInvitationListResponse:
     context = _build_consultant_context(
         url=url, anon_key=anon_key, access_token=access_token
@@ -307,9 +314,9 @@ def list_issued_platform_invitations(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="invalid_database_response",
         )
-    return PlatformInvitationListResponse(
-        items=[_parse_invitation(row) for row in rows]
-    )
+    parsed = [_parse_invitation(row) for row in rows]
+    items, meta = paginate_items(parsed, page=page, page_size=page_size)
+    return PlatformInvitationListResponse(items=items, **meta)
 
 
 def create_individual_platform_invitation(
