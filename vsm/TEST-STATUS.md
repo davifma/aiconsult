@@ -1,5 +1,14 @@
 # Estado de testes e verificações
 
+## 27/12/2026 — Rodada operacional pré-4.1C (orquestração stdlib Windows + calibração real `agy`)
+
+- **RED → GREEN sintético (`python -B scripts/test_orquestracao.py`):** RED confirmado antes de cada correção (incluindo slugs literais `gemini-4-carbon-low/medium/high`, rejeição de `carbon-low` isolado e preflight local sem segunda aprovação humana); após correções, **GREEN (`13/13`, código 0)** em diretórios temporários descartáveis sem contato com o repositório original nem rede externa.
+- **Calibração ponta a ponta real (`python -B scripts/test_orquestracao.py --real`):** **GREEN (`2/2` chamadas reais, código 0)** com `C:\Users\davif\.gemini\bin\agy.exe` autenticado pela conta (sem chaves de API, sem ferramentas, sem subagentes, em cópia temporária descartável, `gemini-4-neon-low`):
+  - Curta: `4.292 s` (parede `7.562 s`), `11.709` tokens (`11.671` entrada / `38` saída), `status=SUCCESS`, `denied_actions=[]`, resposta `"OK"`.
+  - Contexto redundante equivalente: `4.139 s` (parede `7.718 s`), `12.554` tokens (`12.518` entrada / `36` saída), `status=SUCCESS`, `denied_actions=[]`, resposta `"OK"`.
+  - Comparação honesta: `-845` tokens (`-6,73%`); tempo no envelope `+0.153 s` (`+3,7%`, dentro do ruído de rede; parede `-0.156 s`).
+- **Limites:** a calibração real cobriu exclusivamente pedido trivial sem ferramentas; não executa skills de produto nem GitHub Actions; sem alteração de produto, specs, skills, workflows ou repositório original; sem reexecução de suítes de produto já aprovadas.
+
 ## 15/12/2026 — Validação isolada com Supabase Auth real (4.1B, T154/T156 concluídas `[x]`)
 
 - **Validação isolada (`frontend/validate-local-session.mjs`):** **PASS (`1/1`)** com `postgres:17.12.0.006` (`tmpfs`), `gotrue:v2.199.0` em loopback, `@supabase/supabase-js` e `sessionRecovery.ts` reais contra `GET /api/journeys` controlado (`401 → 200`, `attempts: 2`), confirmando `sub` e `session_id` no JWT real, rotação de token e preservação de conta/sessão, com limpeza automática de containers e rede em `finally` e sem contato com o banco do VSM.
