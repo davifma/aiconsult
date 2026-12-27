@@ -602,8 +602,9 @@ class TestOrquestracaoVSM(unittest.TestCase):
             agy_bin=fake_agy,
         )
         (destino / "AGENTS.md").unlink()
+        marcador_chave_sintetica = "".join(("-----", "BEGIN ", "PRIVATE KEY", "-----"))
         (destino / "scripts" / "README.md").write_text(
-            "-----BEGIN PRIVATE KEY-----\nsintetico\n", encoding="utf-8"
+            f"{marcador_chave_sintetica}\nsintetico\n", encoding="utf-8"
         )
 
         consolidado = orq.consolidar_resultado(

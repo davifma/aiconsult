@@ -2,6 +2,7 @@
 
 ## 27/12/2026 — Rodada operacional pré-4.1C (orquestração stdlib Windows + calibração real `agy`)
 
+- **Correção `secret-scan` (PR14 `ab47d60`):** RED confirmado em `python -B vsm/scripts/security/secret_scan.py` (código 1, falso positivo sintético `private_key_block` em `vsm/scripts/test_orquestracao.py:606`). Revisão arquitetural manteve `secret_scan.py`, `vsm-ci.yml` e proteções intactos, montando o marcador sintético em tempo de execução no teste. Pós-correção: **GREEN** em `python -B vsm/scripts/security/secret_scan.py` (código 0, zero achados) e regressão **GREEN (`13/13`, código 0)** em `python -B vsm/scripts/test_orquestracao.py`.
 - **RED → GREEN sintético (`python -B scripts/test_orquestracao.py`):** RED confirmado antes de cada correção (incluindo slugs literais `gemini-4-carbon-low/medium/high`, rejeição de `carbon-low` isolado e preflight local sem segunda aprovação humana); após correções, **GREEN (`13/13`, código 0)** em diretórios temporários descartáveis sem contato com o repositório original nem rede externa.
 - **Calibração ponta a ponta real (`python -B scripts/test_orquestracao.py --real`):** **GREEN (`2/2` chamadas reais, código 0)** com `C:\Users\davif\.gemini\bin\agy.exe` autenticado pela conta (sem chaves de API, sem ferramentas, sem subagentes, em cópia temporária descartável, `gemini-4-neon-low`):
   - Curta: `4.292 s` (parede `7.562 s`), `11.709` tokens (`11.671` entrada / `38` saída), `status=SUCCESS`, `denied_actions=[]`, resposta `"OK"`.
